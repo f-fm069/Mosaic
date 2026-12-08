@@ -1988,16 +1988,7 @@ private fun LegacySidebarScaffold(
                     val renderItem: @Composable (DrawerItem) -> Unit = { item ->
                         key(item.route) {
                             Column {
-                                if (item.sectionStart) {
-                                    Box(
-                                        Modifier
-                                            .offset(x = NuvioTheme.spacing.md)
-                                            .width(itemWidth)
-                                            .padding(horizontal = 12.dp, vertical = 5.dp)
-                                            .height(1.dp)
-                                            .background(Color.White.copy(alpha = 0.14f))
-                                    )
-                                }
+                                // Mosaic: no divider lines between menu sections.
                                 LegacySidebarButton(
                                     label = item.label,
                                     iconRes = item.iconRes,

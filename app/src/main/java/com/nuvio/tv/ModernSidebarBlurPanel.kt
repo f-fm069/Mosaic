@@ -208,16 +208,7 @@ internal fun ModernSidebarBlurPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (item.sectionStart) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(0.8f)
-                                .padding(vertical = 5.dp)
-                                .height(1.dp)
-                                .graphicsLayer { alpha = sidebarLabelAlpha }
-                                .background(Color.White.copy(alpha = 0.14f))
-                        )
-                    }
+                    // Mosaic: no divider lines between menu sections.
                     SidebarNavigationItem(
                         label = item.label,
                         iconRes = item.iconRes,
