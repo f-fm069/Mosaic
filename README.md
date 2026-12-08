@@ -212,7 +212,7 @@ Much of Live TV, Sports and On Demand's heavy start-up work runs on low-priority
 If you sideload the APK and want the extra step from the community "make sideloaded Nuvio faster" guide, you can force a full AOT compile on the TV:
 
 ```sh
-adb shell cmd package compile -m speed -f app.onetube.tv
+adb shell cmd package compile -m speed -f io.github.f_fm069.mosaic
 ```
 
 This is optional, only affects that device, and has to be re-run after every update. `scripts/adb-speed-compile.sh` and `scripts/adb-speed-compile.ps1` wrap the command and print the result. See **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)** for details.
