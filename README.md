@@ -2,7 +2,9 @@
 
 <img src="assets/branding/nuvio-one-tv-banner.png" alt="Nuvio One" width="820" />
 
-# Nuvio One
+# Mosaic
+
+> Mosaic is an unofficial fork of [Nuvio One](https://github.com/zoga2o3-ops/Nuvio-One), itself based on [NuvioTV](https://github.com/NuvioMedia/NuvioTV). Licensed under GPL-3.0; original copyright notices are retained. Not affiliated with NuvioMedia.
 
 **Movies and shows, live TV, sports, YouTube and music in one app for Google TV, Android TV and Fire TV.**
 

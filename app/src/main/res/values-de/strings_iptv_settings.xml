@@ -10,7 +10,7 @@
     <string name="iptv_settings_playback">"Wiedergabe"</string>
     <string name="iptv_settings_on_demand">"On Demand"</string>
     <string name="iptv_settings_movies_and_shows_from_your_provider">"Filme und Serien von deinem Anbieter"</string>
-    <string name="iptv_settings_how_live_tv_shows_up_in_the_rest">"Wie Live-TV im Rest von Nuvio erscheint"</string>
+    <string name="iptv_settings_how_live_tv_shows_up_in_the_rest">"Wie Live-TV im Rest von Mosaic erscheint"</string>
     <string name="iptv_settings_integration">"Integration"</string>
     <string name="iptv_settings_always">"Immer"</string>
     <string name="iptv_settings_with_player_controls">"Mit den Player-Steuerelementen"</string>
@@ -358,7 +358,7 @@
     <string name="iptv_settings_clear_posters_and_show_info_2">"Poster und Sendungsinfos löschen?"</string>
     <string name="iptv_settings_live_tv_forgets_every_poster_and_show_description">"Live-TV vergisst alle gefundenen Poster und Sendungsbeschreibungen. Sie werden beim Stöbern erneut aus deinen Addons geholt."</string>
     <string name="iptv_settings_posters_and_show_info_cleared">"Poster und Sendungsinfos gelöscht"</string>
-    <string name="iptv_settings_home_screen_nuvio">"Startbildschirm &amp; Nuvio"</string>
+    <string name="iptv_settings_home_screen_nuvio">"Startbildschirm &amp; Mosaic"</string>
     <string name="iptv_settings_the_live_tv_row_inside_nuvio_s_home">"Die Live-TV-Reihe auf Nuvios Startseite und das Menü"</string>
     <string name="iptv_settings_rows_on_your_tv_s_home_screen">"Reihen auf dem Startbildschirm deines Fernsehers"</string>
     <string name="iptv_settings_card_shape">"Kartenform"</string>
@@ -396,7 +396,7 @@
     <string name="iptv_settings_search_from_the_guide_shows">"Suche im Programmführer zeigt"</string>
     <string name="iptv_settings_channels_and_shows_in_the_guide">"Sender und Sendungen im Programmführer"</string>
     <string name="iptv_settings_movies_series_2">"Filme &amp; Serien"</string>
-    <string name="iptv_settings_titles_from_your_nuvio_addons">"Titel aus deinen Nuvio-Addons"</string>
+    <string name="iptv_settings_titles_from_your_nuvio_addons">"Titel aus deinen Mosaic-Addons"</string>
     <string name="iptv_settings_your_provider_s_own_movies_and_series">"Die eigenen Filme und Serien deines Anbieters"</string>
     <string name="iptv_settings_search_from_on_demand_shows">"Suche in On Demand zeigt"</string>
     <string name="iptv_settings_streams_list">"Streamliste"</string>
@@ -563,15 +563,15 @@
     <string name="iptv_settings_restore_from_google_drive_2">"Aus Google Drive wiederherstellen"</string>
     <string name="iptv_settings_replace_this_tv_s_setup_with_the_saved">"Die Einrichtung dieses Fernsehers durch die gespeicherte Kopie ersetzen"</string>
     <string name="iptv_settings_stop_syncing_on_this_tv_your_backup_stays">"Synchronisierung auf diesem Fernseher beenden (deine Sicherung bleibt in Drive)"</string>
-    <string name="iptv_settings_sign_in_to_nuvio_to_use_it">"Melde dich bei Nuvio an, um es zu nutzen"</string>
+    <string name="iptv_settings_sign_in_to_nuvio_to_use_it">"Melde dich bei Mosaic an, um es zu nutzen"</string>
     <string name="iptv_settings_setup_sync">"Einrichtung synchronisieren"</string>
-    <string name="iptv_settings_sign_in_to_your_nuvio_account_settings_account">"Melde dich bei deinem Nuvio-Konto an (Einstellungen → Konto), und deine Live-TV-Einrichtung folgt dir auf jeden Fernseher, auf dem du angemeldet bist. Sonst ist nichts einzurichten."</string>
+    <string name="iptv_settings_sign_in_to_your_nuvio_account_settings_account">"Melde dich bei deinem Mosaic-Konto an (Einstellungen → Konto), und deine Live-TV-Einrichtung folgt dir auf jeden Fernseher, auf dem du angemeldet bist. Sonst ist nichts einzurichten."</string>
     <string name="iptv_settings_your_playlists_including_their_logins_guides_favorites_sports">"Deine Playlists (samt Logins), Programmführer, Favoriten, Sport- und Kalenderauswahl sowie Live-TV-Einstellungen werden gespeichert und auf jedem Gerät, auf dem du angemeldet bist, gleich gehalten. Sobald es an ist, wählst du aus, was einbezogen wird."</string>
     <string name="iptv_settings_save_this_tv_s_setup_and_keep_every">"Die Einrichtung dieses Fernsehers speichern und alle Geräte gleich halten"</string>
     <string name="iptv_settings_import_from_google_drive_2">"Aus Google Drive importieren"</string>
     <string name="iptv_settings_bring_your_google_drive_backup_over_to_this">"Deine Google-Drive-Sicherung auf diesen Fernseher übernehmen und speichern"</string>
     <string name="iptv_settings_keeps_your_playlists_and_settings_the_same_on">"Hält deine Playlists und Einstellungen auf jedem Gerät gleich, auf dem du angemeldet bist."</string>
-    <string name="iptv_settings_the_nuvio_sign_in_this_setup_follows">"Die Nuvio-Anmeldung, der diese Einrichtung folgt"</string>
+    <string name="iptv_settings_the_nuvio_sign_in_this_setup_follows">"Die Mosaic-Anmeldung, der diese Einrichtung folgt"</string>
     <string name="iptv_settings_signed_in">"Angemeldet"</string>
     <string name="iptv_settings_what_to_sync">"Was synchronisiert wird"</string>
     <string name="iptv_settings_sync_now">"Jetzt synchronisieren"</string>
@@ -629,7 +629,7 @@
     <string name="iptv_settings_last">"Zuletzt"</string>
     <string name="iptv_settings_live_tv_channels">"Live-TV-Sender"</string>
     <string name="iptv_settings_on_demand_your_provider">"On Demand (dein Anbieter)"</string>
-    <string name="iptv_settings_nuvio_catalogs_addons">"Nuvio-Kataloge (Addons)"</string>
+    <string name="iptv_settings_nuvio_catalogs_addons">"Mosaic-Kataloge (Addons)"</string>
     <string name="iptv_settings_up_down_to_move_it_ok_to_put">"Hoch / Runter zum Verschieben, OK zum Ablegen"</string>
     <string name="iptv_settings_moving">"Wird verschoben"</string>
     <string name="iptv_settings_source_counts">"%1$s · %2$s"</string>
@@ -692,9 +692,9 @@
     <string name="iptv_settings_group_tags_clear">"Alle löschen"</string>
     <string name="iptv_settings_group_tags_done">"Fertig"</string>
     <string name="iptv_settings_restore_from_file">"Aus Datei wiederherstellen"</string>
-    <string name="iptv_settings_restore_from_file_hint">"Wähle eine Nuvio-Live-TV-Sicherung (.json) von einem USB-Laufwerk oder aus Downloads."</string>
+    <string name="iptv_settings_restore_from_file_hint">"Wähle eine Mosaic-Live-TV-Sicherung (.json) von einem USB-Laufwerk oder aus Downloads."</string>
     <string name="iptv_settings_restore_from_file_confirm">"Dies ersetzt das Live-TV-Setup dieses TVs durch die gewählte Sicherung."</string>
-    <string name="iptv_settings_restore_file_invalid">"Diese Datei ist keine Nuvio-Live-TV-Sicherung."</string>
+    <string name="iptv_settings_restore_file_invalid">"Diese Datei ist keine Mosaic-Live-TV-Sicherung."</string>
     <string name="iptv_settings_restore_file_empty">"Diese Sicherung enthält keine Wiedergabelisten oder Guides."</string>
     <string name="iptv_settings_restore_file_done">"Live-TV-Setup wiederhergestellt."</string>
     <string name="iptv_settings_restore_file_failed">"Diese Datei konnte nicht gelesen werden."</string>
@@ -728,8 +728,8 @@
     <string name="iptv_sync_host_combine">"Kombinieren Sie beides"</string>
     <string name="iptv_sync_host_use_saved">"Verwenden Sie das gespeicherte Setup"</string>
     <string name="iptv_settings_live_tv_badge_help">"Zeigen Sie das Live-TV-Logo auf dem Symbol an"</string>
-    <string name="iptv_settings_badge_on">"Ein: das Nuvio One Live TV-Symbol und das Banner in der von Ihnen gewählten Farbe"</string>
-    <string name="iptv_settings_badge_off">"Aus: Nuvio One-Symbole in der von Ihnen gewählten Farbe"</string>
+    <string name="iptv_settings_badge_on">"Ein: das Mosaic Live TV-Symbol und das Banner in der von Ihnen gewählten Farbe"</string>
+    <string name="iptv_settings_badge_off">"Aus: Mosaic-Symbole in der von Ihnen gewählten Farbe"</string>
     <string name="iptv_settings_stalker_portal_1_s">"Stalker-Portal „%1$s“"</string>
     <string name="iptv_settings_1_s_and_its_guide">"%1$s und sein Leitfaden"</string>
     <string name="iptv_settings_guide_link_optional">"Guide-Link (EPG) (optional)"</string>

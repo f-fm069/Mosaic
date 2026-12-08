@@ -207,7 +207,7 @@ android {
         val updateRepo = (findProperty("livetvUpdateRepo") as String?)
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?: "zoga2o3-ops/Nuvio-One"
+            ?: "f-fm069/Mosaic"
         buildConfigField("String", "GITHUB_OWNER", "\"${updateRepo.substringBefore('/', "")}\"")
         buildConfigField("String", "GITHUB_REPO", "\"${updateRepo.substringAfter('/', "")}\"")
     }
@@ -464,7 +464,7 @@ androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
         // -PlivetvDebugAppId=<id> installs a debug build next to another copy (own data, own icon).
-        val debugAppId = (findProperty("livetvDebugAppId") as String?)?.takeIf { it.isNotBlank() } ?: "com.nuvio.livetv"
+        val debugAppId = (findProperty("livetvDebugAppId") as String?)?.takeIf { it.isNotBlank() } ?: "de.godigit.mosaic.debug"
         variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else debugAppId)
     }
     // Live TV fork: release builds get their own app ID too, so they install next to official
@@ -474,7 +474,7 @@ androidComponents {
         // Test builds (-PlivetvTestBuild=true) get their own ID, so they install next to the
         // real app instead of replacing it.
         val testBuild = (findProperty("livetvTestBuild") as String?)?.toBoolean() == true
-        if (!isPlaystore) variant.applicationId.set(if (testBuild) "app.onetube.tv.test" else "app.onetube.tv")
+        if (!isPlaystore) variant.applicationId.set(if (testBuild) "de.godigit.mosaic.test" else "de.godigit.mosaic")
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->
