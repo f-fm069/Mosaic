@@ -939,7 +939,7 @@ private fun MusicBrand(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(9.dp))
         Text(
-            text = "Nuvio One Music",
+            text = "Mosaic Music",
             color = MusicPalette.text,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
