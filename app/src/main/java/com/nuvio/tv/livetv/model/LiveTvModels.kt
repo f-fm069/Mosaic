@@ -602,7 +602,7 @@ data class LiveTvSettings(
     /** On Demand: show each title once, even when the provider lists several copies. */
     val vodMergeDuplicates: Boolean = true,
     /** On Demand: how categories are sorted unless you picked one for that category (VodSort name). */
-    val vodDefaultSort: String = "DEFAULT",
+    val vodDefaultSort: String = "NEWEST",
     /** Recordings: where new ones are saved ("" = this device, else a storage volume's id). */
     val recordingStorage: String = "",
     /** Recordings: when storage runs low, "STOP" (stop recording) or "DELETE_OLDEST". */
