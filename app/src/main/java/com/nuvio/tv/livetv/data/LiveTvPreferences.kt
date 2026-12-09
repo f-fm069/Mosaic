@@ -999,7 +999,7 @@ class LiveTvPreferences @Inject constructor(
         if (me <= 1) {
             p[Keys.sideMenuHidden] = s.sideMenuHidden
         } else {
-            val seen = p[own(Keys.sideMenuHidden, me)] ?: p[Keys.sideMenuHidden] ?: ""
+            val seen = p[own(Keys.sideMenuHidden, me)] ?: p[Keys.sideMenuHidden] ?: LiveTvSettings().sideMenuHidden
             if (s.sideMenuHidden != seen) p[own(Keys.sideMenuHidden, me)] = s.sideMenuHidden
         }
         p[Keys.calendarInMenu] = s.calendarInMenu

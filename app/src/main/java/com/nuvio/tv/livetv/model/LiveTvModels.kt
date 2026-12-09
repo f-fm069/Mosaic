@@ -540,7 +540,7 @@ data class LiveTvSettings(
      */
     val sideMenuOrder: String = "",
     /** Pages taken off the side menu (ids as above; Live TV, Sports and On Demand use their own switches). */
-    val sideMenuHidden: String = "",
+    val sideMenuHidden: String = "search,library,music",
     /** Calendar in the side menu even before any show's bell is rung. */
     val calendarInMenu: Boolean = false,
     /** Side menu: the thin line above the first Live TV page. */
