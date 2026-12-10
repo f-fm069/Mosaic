@@ -374,9 +374,7 @@ internal fun LiveTvSettingsContent(
     val installedAddons by viewModel.installedAddons.collectAsStateWithLifecycle()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val user by viewModel.userState.collectAsStateWithLifecycle()
-    val groupTags by viewModel.groupTags.collectAsStateWithLifecycle()
-    val scanningGroupTags by viewModel.scanningGroupTags.collectAsStateWithLifecycle()
-    val groupTagChannelCount by viewModel.groupTagChannelCount.collectAsStateWithLifecycle()
+    val countries by viewModel.countries.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<LiveDialog?>(null) }
@@ -692,9 +690,13 @@ internal fun LiveTvSettingsContent(
                     SettingsActionRow(context.getString(R.string.iptv_settings_hidden_channels), context.getString(R.string.iptv_settings_channels_you_hid_select_one_to_show_it), "${user.hiddenChannels.size}", leadingIcon = Icons.Default.VisibilityOff, onClick = { dialog = LiveDialog.HiddenChannels })
                     SettingsActionRow(context.getString(R.string.iptv_settings_hidden_groups), context.getString(R.string.iptv_settings_groups_you_hid_select_one_to_show_it), "${user.hiddenGroups.size}", leadingIcon = Icons.Default.VisibilityOff, onClick = { dialog = LiveDialog.HiddenGroups })
                     SettingsActionRow(
-                        title = context.getString(R.string.iptv_settings_filter_by_group_tag),
-                        subtitle = context.getString(R.string.iptv_settings_filter_by_group_tag_subtitle),
-                        value = context.getString(R.string.iptv_settings_group_tags_selected, user.groupTagFilters.size),
+                        title = context.getString(R.string.iptv_settings_countries_title),
+                        subtitle = context.getString(R.string.iptv_settings_countries_subtitle),
+                        value = if (user.countryFilterOn) {
+                            context.getString(R.string.iptv_settings_countries_shown, user.visibleCountries.size - 1)
+                        } else {
+                            context.getString(R.string.iptv_settings_countries_all)
+                        },
                         leadingIcon = Icons.Default.FilterAlt,
                         onClick = { dialog = LiveDialog.GroupTags }
                     )
@@ -2233,15 +2235,15 @@ internal fun LiveTvSettingsContent(
             onUnhideAll = { viewModel.unhideAllGroups(); close() },
             onDismiss = close
         )
-        LiveDialog.GroupTags -> GroupTagsDialog(
-            tags = groupTags,
-            selected = user.groupTagFilters,
-            scanning = scanningGroupTags,
-            channelCount = groupTagChannelCount,
-            onScan = viewModel::scanGroupTags,
-            onToggle = viewModel::setGroupTagFilter,
-            onHideAll = { viewModel.setAllGroupTagFilters(groupTags.map { it.label }) },
-            onClear = viewModel::clearGroupTagFilters,
+        LiveDialog.GroupTags -> CountriesDialog(
+            countries = countries,
+            filterOn = user.countryFilterOn,
+            visible = user.visibleCountries,
+            onScan = viewModel::scanCountries,
+            onToggle = viewModel::setCountryVisible,
+            onShowAll = viewModel::showAllCountries,
+            onHideAll = viewModel::hideAllCountries,
+            onReset = viewModel::resetCountryFilter,
             onDismiss = close
         )
         LiveDialog.PlaylistVisibility -> PlaylistVisibilityDialog(

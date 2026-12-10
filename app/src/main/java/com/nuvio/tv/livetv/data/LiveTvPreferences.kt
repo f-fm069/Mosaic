@@ -249,6 +249,8 @@ class LiveTvPreferences @Inject constructor(
         /** Playlist source ids this profile hides; the sources themselves stay shared. */
         val hiddenPlaylists = stringSetPreferencesKey("hidden_playlists")
         val groupTagFilters = stringSetPreferencesKey("group_tag_filters")
+        /** Country codes this profile shows (plus a "#ON" marker once chosen). */
+        val visibleCountries = stringSetPreferencesKey("visible_countries")
         val favorites = stringPreferencesKey("favorites")
         val recent = stringPreferencesKey("recent")
         /** Recently watched channel -> the group it was opened from, as JSON. */
@@ -287,7 +289,7 @@ class LiveTvPreferences @Inject constructor(
     )
     private val personalSetKeys: List<Preferences.Key<Set<String>>> = listOf(
         Keys.hiddenChannels, Keys.hiddenGroups, Keys.hiddenPlaylists, Keys.groupTagFilters,
-        Keys.vodHiddenCategories
+        Keys.visibleCountries, Keys.vodHiddenCategories
     )
 
     /**
@@ -747,7 +749,8 @@ class LiveTvPreferences @Inject constructor(
             v[Keys.hiddenChannels] ?: emptySet(),
             hiddenGroups,
             kept,
-            v[Keys.groupTagFilters] ?: emptySet()
+            v[Keys.groupTagFilters] ?: emptySet(),
+            v[Keys.visibleCountries] ?: emptySet()
         )
         })
     }.distinctUntilChanged()
@@ -766,6 +769,7 @@ class LiveTvPreferences @Inject constructor(
             hiddenGroups = p[Keys.hiddenGroups] ?: emptySet(),
             hiddenPlaylists = p[Keys.hiddenPlaylists] ?: emptySet(),
             groupTagFilters = p[Keys.groupTagFilters] ?: emptySet(),
+            visibleCountries = p[Keys.visibleCountries] ?: emptySet(),
             favorites = decodeStringList(p[Keys.favorites]),
             recent = decodeStringList(p[Keys.recent]),
             recentGroups = decodeStringMap(p[Keys.recentGroups]),
@@ -1610,6 +1614,29 @@ class LiveTvPreferences @Inject constructor(
         store.edit { it[my(Keys.groupTagFilters)] = clean }
     }
 
+    /** Shows or hides one country. Choosing the first country switches the country filter on. */
+    suspend fun setCountryVisible(code: String, visible: Boolean) {
+        val value = code.trim()
+        if (value.isEmpty()) return
+        store.edit { p ->
+            val cur = p[my(Keys.visibleCountries)] ?: emptySet()
+            p[my(Keys.visibleCountries)] =
+                if (visible) cur + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON + value else cur - value
+        }
+    }
+
+    /** Switches the country filter on and shows exactly [codes] ("Show all" / "Hide all"). */
+    suspend fun setVisibleCountries(codes: Collection<String>) {
+        store.edit {
+            it[my(Keys.visibleCountries)] = codes.toSet() + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON
+        }
+    }
+
+    /** Back to no country filter: every country is shown. */
+    suspend fun clearCountryFilter() {
+        store.edit { it[my(Keys.visibleCountries)] = emptySet() }
+    }
+
     suspend fun clearGroupTagFilters() {
         store.edit { it[my(Keys.groupTagFilters)] = emptySet() }
     }
@@ -2147,13 +2174,19 @@ data class HiddenView(
     val channels: Set<String>,
     val groups: Set<String>,
     val kept: Set<String> = emptySet(),
-    val tags: Set<String> = emptySet()
+    val tags: Set<String> = emptySet(),
+    val countries: Set<String> = emptySet()
 ) {
     private val tagMatcher: com.nuvio.tv.livetv.model.LiveTvGroupTags.Matcher by lazy {
         com.nuvio.tv.livetv.model.LiveTvGroupTags.Matcher(tags)
     }
 
-    fun matchesTag(groupTitle: String): Boolean = tags.isNotEmpty() && tagMatcher.matches(groupTitle)
+    private val countryMatcher: com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher by lazy {
+        com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(countries)
+    }
+
+    fun matchesTag(groupTitle: String): Boolean =
+        (tags.isNotEmpty() && tagMatcher.matches(groupTitle)) || countryMatcher.hides(groupTitle)
 }
 
 data class HiddenEverywhere(private val views: List<HiddenView>) {

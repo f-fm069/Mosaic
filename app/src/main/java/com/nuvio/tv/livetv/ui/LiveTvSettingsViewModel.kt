@@ -242,6 +242,31 @@ class LiveTvSettingsViewModel @Inject constructor(
         }
     }
 
+    private val _countries = MutableStateFlow<List<LiveTvGroupTags.Tag>>(emptyList())
+    internal val countries: StateFlow<List<LiveTvGroupTags.Tag>> = _countries.asStateFlow()
+
+    /** Lists the country codes found at the start of the loaded group titles. */
+    fun scanCountries() {
+        viewModelScope.launch {
+            val channels = repository.channels.value
+            _countries.value = withContext(Dispatchers.Default) { LiveTvGroupTags.scanCountries(channels) }
+        }
+    }
+
+    fun setCountryVisible(code: String, visible: Boolean) =
+        viewModelScope.launch { prefs.setCountryVisible(code, visible) }
+
+    fun showAllCountries() =
+        viewModelScope.launch { prefs.setVisibleCountries(_countries.value.map { it.label }) }
+
+    fun hideAllCountries() = viewModelScope.launch { prefs.setVisibleCountries(emptyList()) }
+
+    /** Back to showing every country; also drops any old group-tag filter. */
+    fun resetCountryFilter() = viewModelScope.launch {
+        prefs.clearCountryFilter()
+        prefs.clearGroupTagFilters()
+    }
+
     fun setGroupTagFilter(tag: String, enabled: Boolean) =
         viewModelScope.launch { prefs.setGroupTagFilter(tag, enabled) }
 

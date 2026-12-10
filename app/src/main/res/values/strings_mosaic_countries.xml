@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_settings_countries_title">"Countries"</string>
+    <string name="iptv_settings_countries_subtitle">"Choose the countries to show. Everything else is hidden."</string>
+    <string name="iptv_settings_countries_hint">"On = shown. Everything else is hidden, new countries too. Nothing chosen yet: all are shown. Favorites always stay visible."</string>
+    <string name="iptv_settings_countries_other">"Other"</string>
+    <string name="iptv_settings_countries_show_all">"Show all"</string>
+    <string name="iptv_settings_countries_reset">"Reset"</string>
+    <string name="iptv_settings_countries_all">"All"</string>
+    <string name="iptv_settings_countries_shown">"%1$d shown"</string>
+    <string name="iptv_settings_countries_empty">"No channels loaded yet."</string>
+</resources>

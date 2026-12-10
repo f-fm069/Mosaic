@@ -50,6 +50,46 @@ internal object LiveTvGroupTags {
         }.sortedBy { it.label.lowercase() }
     }
 
+    /** Entry for groups whose title has no country code before "|" or ":". */
+    const val OTHER_KEY = "*"
+
+    /** Marker stored in the visible-countries set: the country filter is switched on. */
+    const val FILTER_ON = "#ON"
+
+    private val countryPrefix = Regex("^\\s*([^|:]{1,12}?)\\s*[|:]")
+
+    /** "US| Sports" and "US: Sports" give "US"; a title without such a prefix gives [OTHER_KEY]. */
+    fun countryKey(groupTitle: String): String {
+        val code = countryPrefix.find(groupTitle)?.groupValues?.get(1)?.trim()?.uppercase().orEmpty()
+        return code.ifEmpty { OTHER_KEY }
+    }
+
+    /** Every country code at the start of a group title, once, with channel and group counts. */
+    fun scanCountries(channels: List<LiveChannel>): List<Tag> {
+        val channelKeys = HashMap<String, MutableSet<String>>()
+        val groupIds = HashMap<String, MutableSet<String>>()
+        val byTitle = HashMap<String, String>()
+        channels.forEach { channel ->
+            val key = byTitle.getOrPut(channel.group) { countryKey(channel.group) }
+            channelKeys.getOrPut(key) { HashSet() } += channel.key
+            groupIds.getOrPut(key) { HashSet() } += channel.groupId
+        }
+        return channelKeys.map { (key, keys) ->
+            Tag(label = key, channelCount = keys.size, groupCount = groupIds[key]?.size ?: 0)
+        }.sortedWith(compareBy({ it.label == OTHER_KEY }, { it.label.lowercase() }))
+    }
+
+    /** Hides groups whose country is not in [visible]; only meaningful while [FILTER_ON] is set. */
+    class CountryMatcher(private val visible: Set<String>) {
+        private val on = FILTER_ON in visible
+        private val cache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+        fun hides(groupTitle: String): Boolean {
+            if (!on) return false
+            return cache.getOrPut(groupTitle) { countryKey(groupTitle) !in visible }
+        }
+    }
+
     fun matches(groupTitle: String, tags: Set<String>): Boolean =
         Matcher(tags).matches(groupTitle)
 

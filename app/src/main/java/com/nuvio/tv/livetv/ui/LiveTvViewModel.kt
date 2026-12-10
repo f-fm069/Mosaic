@@ -506,7 +506,7 @@ class LiveTvViewModel @Inject constructor(
 
     /** Every channel in the current group, hidden ones included, for Manage visibility. */
     fun channelsWithHidden(): List<LiveChannel> {
-        val user = userState.value.copy(hiddenChannels = emptySet(), groupTagFilters = emptySet())
+        val user = userState.value.copy(hiddenChannels = emptySet(), groupTagFilters = emptySet(), visibleCountries = emptySet())
         return buildUi(
             displayChannels.value, user, settings.value,
             session.currentGroupId.value ?: uiState.value.selectedGroupId, "", true
@@ -515,9 +515,24 @@ class LiveTvViewModel @Inject constructor(
 
     /** Every group you can hide (not Favorites, Recently watched or All), hidden ones included. */
     fun groupsWithHidden(): List<ChannelGroup> {
-        val user = userState.value.copy(hiddenGroups = emptySet(), groupTagFilters = emptySet())
+        val user = userState.value.copy(hiddenGroups = emptySet(), groupTagFilters = emptySet(), visibleCountries = emptySet())
         return buildUi(displayChannels.value, user, settings.value, uiState.value.selectedGroupId, "", true)
             .groups.filter { !it.special && !it.id.startsWith(ChannelGroup.CUSTOM_PREFIX) }
+    }
+
+    /** Country codes at the start of the group titles, for the country picker in Manage visibility. */
+    fun scanCountries(): List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag> =
+        com.nuvio.tv.livetv.model.LiveTvGroupTags.scanCountries(displayChannels.value)
+
+    fun setCountryVisible(code: String, visible: Boolean) =
+        viewModelScope.launch { prefs.setCountryVisible(code, visible) }
+
+    fun setVisibleCountries(codes: List<String>) =
+        viewModelScope.launch { prefs.setVisibleCountries(codes) }
+
+    fun resetCountryFilter() = viewModelScope.launch {
+        prefs.clearCountryFilter()
+        prefs.clearGroupTagFilters()
     }
 
     fun saveGroupVisibility(inList: List<ChannelGroup>, hidden: Set<String>) = viewModelScope.launch {
@@ -1725,7 +1740,8 @@ internal fun sameForLiveTvLists(a: LiveUserState, b: LiveUserState): Boolean =
     a.favorites == b.favorites && a.recent == b.recent &&
         a.hiddenChannels == b.hiddenChannels && a.hiddenGroups == b.hiddenGroups &&
         a.hiddenPlaylists == b.hiddenPlaylists &&
-        a.groupTagFilters == b.groupTagFilters && a.lockedGroups == b.lockedGroups && a.customGroups == b.customGroups &&
+        a.groupTagFilters == b.groupTagFilters && a.visibleCountries == b.visibleCountries &&
+        a.lockedGroups == b.lockedGroups && a.customGroups == b.customGroups &&
         a.channelOrder == b.channelOrder && a.groupOrder == b.groupOrder &&
         a.channelCopies == b.channelCopies
 

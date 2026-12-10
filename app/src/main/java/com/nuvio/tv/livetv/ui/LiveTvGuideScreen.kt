@@ -455,6 +455,7 @@ private fun LiveTvGuideScreenBody(
     // Manage visibility for groups: every group (hidden ones too) and which ones are hidden.
     var groupVisibilityList by remember { mutableStateOf<List<ChannelGroup>?>(null) }
     var groupHiddenPending by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var countriesOpen by remember { mutableStateOf(false) }
     // Parental controls: the group waiting for its PIN (and whether that removes the lock).
     var pinGroup by remember { mutableStateOf<ChannelGroup?>(null) }
     var pinWrong by remember { mutableStateOf(false) }
@@ -1967,6 +1968,23 @@ private fun LiveTvGuideScreenBody(
             }
         }
 
+        if (groupVisibilityList != null && countriesOpen) {
+            val countryList = remember { viewModel.scanCountries() }
+            com.nuvio.tv.ui.screens.settings.CountriesDialog(
+                countries = countryList,
+                filterOn = user.countryFilterOn,
+                visible = user.visibleCountries,
+                onScan = {},
+                onToggle = viewModel::setCountryVisible,
+                onShowAll = { viewModel.setVisibleCountries(countryList.map { it.label }) },
+                onHideAll = { viewModel.setVisibleCountries(emptyList()) },
+                onReset = viewModel::resetCountryFilter,
+                onDismiss = {
+                    countriesOpen = false
+                    scope.launch { delay(120); runCatching { groupVisibilityActionsFocus.requestFocus() } }
+                }
+            )
+        }
         if (groupVisibilityList != null) {
             Column(
                 modifier = Modifier
@@ -2002,6 +2020,7 @@ private fun LiveTvGuideScreenBody(
                         }
                     },
                     onDone = ::finishGroupVisibility,
+                    onCountries = { countriesOpen = true },
                 )
                 LiveText(stringResource(R.string.iptv_ge_hint_actions), color = NuvioTheme.colors.TextSecondary, size = 12.sp)
                 LiveText(stringResource(R.string.iptv_ge_hint_actions2), color = NuvioTheme.colors.TextSecondary, size = 12.sp)
@@ -3362,27 +3381,54 @@ private fun VisibilityBulkActions(
     onReturnToFirst: () -> Unit,
     onReturnToList: () -> Unit,
     onDone: () -> Unit,
+    /** Opens the country picker (group visibility only); null = no third button. */
+    onCountries: (() -> Unit)? = null,
 ) {
     val secondFocus = remember { FocusRequester() }
+    val thirdFocus = remember { FocusRequester() }
+    var current by remember { mutableIntStateOf(0) }
     Row(
         modifier = Modifier.padding(vertical = 8.dp).onPreviewKeyEvent { event ->
             val down = event.type == KeyEventType.KeyDown
             when (event.key) {
                 Key.DirectionUp -> { if (down) onReturnToList(); true }
                 Key.DirectionDown -> { if (down) onReturnToFirst(); true }
-                Key.DirectionLeft -> { if (down) firstFocus.requestFocus(); true }
-                Key.DirectionRight -> { if (down) secondFocus.requestFocus(); true }
+                Key.DirectionLeft -> {
+                    if (down) { if (current == 2) secondFocus.requestFocus() else firstFocus.requestFocus() }
+                    true
+                }
+                Key.DirectionRight -> {
+                    if (down) {
+                        if (current == 0) secondFocus.requestFocus()
+                        else if (current == 1 && onCountries != null) thirdFocus.requestFocus()
+                    }
+                    true
+                }
                 Key.Back -> { if (down) onDone(); true }
                 else -> false
             }
         },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LiveFocusRow(modifier = Modifier.width(128.dp).focusRequester(firstFocus), onClick = onSelectAll) { focused ->
+        LiveFocusRow(
+            modifier = Modifier.width(128.dp).focusRequester(firstFocus).onFocusChanged { if (it.hasFocus) current = 0 },
+            onClick = onSelectAll
+        ) { focused ->
             LiveText(stringResource(R.string.action_select_all), color = focusedTextColor(focused), size = 13.sp)
         }
-        LiveFocusRow(modifier = Modifier.width(148.dp).focusRequester(secondFocus), onClick = onDeselectAll) { focused ->
+        LiveFocusRow(
+            modifier = Modifier.width(148.dp).focusRequester(secondFocus).onFocusChanged { if (it.hasFocus) current = 1 },
+            onClick = onDeselectAll
+        ) { focused ->
             LiveText(stringResource(R.string.iptv_guide_deselect_all), color = focusedTextColor(focused), size = 13.sp)
+        }
+        if (onCountries != null) {
+            LiveFocusRow(
+                modifier = Modifier.width(112.dp).focusRequester(thirdFocus).onFocusChanged { if (it.hasFocus) current = 2 },
+                onClick = onCountries
+            ) { focused ->
+                LiveText(stringResource(R.string.iptv_settings_countries_title), color = focusedTextColor(focused), size = 13.sp)
+            }
         }
     }
 }

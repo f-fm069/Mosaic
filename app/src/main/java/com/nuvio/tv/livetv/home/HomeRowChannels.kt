@@ -64,6 +64,7 @@ private fun rowUser(u: LiveUserState): LiveUserState = LiveUserState(
     hiddenChannels = u.hiddenChannels, hiddenGroups = u.hiddenGroups,
     hiddenPlaylists = u.hiddenPlaylists,
     groupTagFilters = u.groupTagFilters,
+    visibleCountries = u.visibleCountries,
     favorites = u.favorites, recent = u.recent, lockedGroups = u.lockedGroups,
     customGroups = u.customGroups, channelOrder = u.channelOrder,
     channelCopies = u.channelCopies, groupOrder = u.groupOrder

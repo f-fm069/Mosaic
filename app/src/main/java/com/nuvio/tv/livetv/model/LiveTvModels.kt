@@ -693,6 +693,11 @@ data class LiveUserState(
     val hiddenPlaylists: Set<String> = emptySet(),
     /** Group-title tags to hide ("AR", "Arabic", "Hindi"...). Empty = no tag filter. */
     val groupTagFilters: Set<String> = emptySet(),
+    /**
+     * Country codes to show (the text before "|" or ":" in a group title; "*" = no code).
+     * Holds [LiveTvGroupTags.FILTER_ON] once you chose countries; everything else is hidden then.
+     */
+    val visibleCountries: Set<String> = emptySet(),
     val favorites: List<String> = emptyList(),
     val recent: List<String> = emptyList(),
     /** Recently watched channel key -> the group it was last opened from (your own group, Favorites…). */
@@ -747,9 +752,16 @@ data class LiveUserState(
 
     /** True when [channel] is hidden by the group-tag filter, unless it is in [kept]. */
     fun hidesByGroupTag(channel: LiveChannel, kept: Collection<String> = favorites): Boolean =
-        groupTagFilters.isNotEmpty() &&
-            channel.key !in kept &&
-            groupTagMatcher.matches(channel.group)
+        channel.key !in kept &&
+            ((groupTagFilters.isNotEmpty() && groupTagMatcher.matches(channel.group)) ||
+                countryMatcher.hides(channel.group))
+
+    private val countryMatcher: LiveTvGroupTags.CountryMatcher by lazy {
+        LiveTvGroupTags.CountryMatcher(visibleCountries)
+    }
+
+    /** True once you picked countries to show. */
+    val countryFilterOn: Boolean get() = LiveTvGroupTags.FILTER_ON in visibleCountries
 }
 
 /** "Remind me" on an upcoming show. */

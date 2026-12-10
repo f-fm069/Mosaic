@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_settings_countries_title">"Länder"</string>
+    <string name="iptv_settings_countries_subtitle">"Wähle die Länder, die du sehen willst. Alles andere ist ausgeblendet."</string>
+    <string name="iptv_settings_countries_hint">"Ein = sichtbar. Alles andere ist ausgeblendet, neue Länder auch. Noch nichts gewählt: alles sichtbar. Favoriten bleiben immer sichtbar."</string>
+    <string name="iptv_settings_countries_other">"Sonstige"</string>
+    <string name="iptv_settings_countries_show_all">"Alle einblenden"</string>
+    <string name="iptv_settings_countries_reset">"Zurücksetzen"</string>
+    <string name="iptv_settings_countries_all">"Alle"</string>
+    <string name="iptv_settings_countries_shown">"%1$d sichtbar"</string>
+    <string name="iptv_settings_countries_empty">"Noch keine Sender geladen."</string>
+</resources>

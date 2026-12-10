@@ -25,12 +25,15 @@ internal fun liveTvChannelVisibility(
     val kept = user.keptChannelKeys
     val tagMatcher = user.groupTagFilters.takeIf { it.isNotEmpty() }
         ?.let { com.nuvio.tv.livetv.model.LiveTvGroupTags.Matcher(it) }
+    val countryMatcher = user.takeIf { it.countryFilterOn }
+        ?.let { com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(it.visibleCountries) }
     // A hidden playlist group can still supply custom groups, but never the all-channels picker.
     // A playlist hidden for this profile is removed at the source, before groups are built.
     val notHidden = channels.filter {
         it.sourceId !in user.hiddenPlaylists &&
             it.key !in user.hiddenChannels &&
-            (tagMatcher == null || it.key in kept || !tagMatcher.matches(it.group))
+            (tagMatcher == null || it.key in kept || !tagMatcher.matches(it.group)) &&
+            (countryMatcher == null || it.key in kept || !countryMatcher.hides(it.group))
     }
     // Older setups (and the Drive backup) keep plain group names, while a TV with more than
     // one playlist uses "playlistId::group" ids. Match both, or restored hidden groups look
@@ -76,6 +79,7 @@ internal fun allowedLiveTvChannelsFlow(
         previous.hiddenChannels == next.hiddenChannels && previous.hiddenGroups == next.hiddenGroups &&
             previous.hiddenPlaylists == next.hiddenPlaylists &&
             previous.groupTagFilters == next.groupTagFilters &&
+            previous.visibleCountries == next.visibleCountries &&
             previous.lockedGroups == next.lockedGroups && previous.customGroups == next.customGroups
     },
     settings.distinctUntilChanged { previous, next ->

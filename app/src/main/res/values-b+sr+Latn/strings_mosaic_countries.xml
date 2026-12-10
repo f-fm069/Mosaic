@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_settings_countries_title">"Države"</string>
+    <string name="iptv_settings_countries_subtitle">"Izaberi države koje želiš da vidiš. Sve ostalo je skriveno."</string>
+    <string name="iptv_settings_countries_hint">"Uključeno = vidljivo. Sve ostalo je skriveno, i nove države. Ništa izabrano: sve je vidljivo. Favoriti uvek ostaju vidljivi."</string>
+    <string name="iptv_settings_countries_other">"Ostalo"</string>
+    <string name="iptv_settings_countries_show_all">"Prikaži sve"</string>
+    <string name="iptv_settings_countries_reset">"Poništi"</string>
+    <string name="iptv_settings_countries_all">"Sve"</string>
+    <string name="iptv_settings_countries_shown">"%1$d vidljivo"</string>
+    <string name="iptv_settings_countries_empty">"Kanali još nisu učitani."</string>
+</resources>
