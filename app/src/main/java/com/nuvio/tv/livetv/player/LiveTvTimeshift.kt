@@ -90,7 +90,7 @@ class LiveTvTimeshift(private val context: Context) {
         /** Open the stream again when it ends (live); false for a replay, which simply ends. */
         reconnect: Boolean = true,
         /** How it's named in the Start-Up Report. */
-        label: String = "Pause buffer",
+        label: String = "Pausenpuffer",
         /** HLS, live: how far behind live the player was (where you paused); null: the usual few pieces. */
         leadMs: Long? = null,
         /** HLS with separate sound: the language being listened to. */
@@ -163,7 +163,7 @@ class LiveTvTimeshift(private val context: Context) {
         dir: File,
         keepMinutes: Int?,
         reconnect: Boolean = true,
-        label: String = "Pause buffer",
+        label: String = "Pausenpuffer",
         refreshStream: (suspend () -> StalkerPlayback)? = null,
         initialPolicy: StalkerMediaPolicy? = null,
     ) {
@@ -192,7 +192,7 @@ class LiveTvTimeshift(private val context: Context) {
                     val fresh = if (attempt > 1) refreshStream?.invoke() else null
                     if (fresh?.mimeType == StalkerMimeProbe.DASH || fresh?.mimeType == StalkerMimeProbe.HLS) {
                         recording = false
-                        throw java.io.IOException("The Stalker stream changed its buffer format. Retry playback.")
+                        throw java.io.IOException("Der Stalker-Stream hat sein Pufferformat geändert. Wiedergabe erneut versuchen.")
                     }
                     if (fresh != null) { if (policy !== fresh.policy) policy?.retire(); policy = fresh.policy }
                     val c = LiveHttp.open(fresh?.url ?: url, fresh?.headers ?: headers, 20_000, policy)

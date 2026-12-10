@@ -512,7 +512,7 @@ private fun GlassTimeline(t: PanelTimeline, grabbed: Boolean, hint: Boolean = fa
     val colors = NuvioTheme.colors
     val span = (t.endMs - t.startMs).coerceAtLeast(1L).toFloat()
     fun frac(ms: Long) = ((ms - t.startMs) / span).coerceIn(0f, 1f)
-    val left = t.leftLabel.removePrefix("From ")
+    val left = t.leftLabel.removePrefix("Von ")
     val right = t.rightLabel.removePrefix("Live ")
     val scrubber = t.liveMs != null || grabbed
     Row(verticalAlignment = Alignment.CenterVertically) {

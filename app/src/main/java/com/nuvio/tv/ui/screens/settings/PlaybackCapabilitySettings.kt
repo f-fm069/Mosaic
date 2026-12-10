@@ -43,15 +43,15 @@ internal fun PlaybackCapabilitySection(
     }
 
     val current = report
-    SettingsSectionLabel(text = "This device")
+    SettingsSectionLabel(text = "Dieses Gerät")
     SettingsNote(
-        text = "Checked on this TV. The hardware's claims are a guide, not a guarantee: " +
+        text = "Auf diesem Fernseher geprüft. Die Angaben der Hardware sind ein Anhaltspunkt, keine Garantie: " +
             "a real file is the only way to prove a format plays, especially Dolby Vision and DTS."
     )
 
     if (checking || current == null) {
         SettingsActionRow(
-            title = "Checking what this device supports…",
+            title = "Prüfe, was dieses Gerät unterstützt…",
             subtitle = null,
             value = null,
             enabled = false,
@@ -59,14 +59,14 @@ internal fun PlaybackCapabilitySection(
         )
     } else {
         SettingsActionRow(
-            title = "Display",
+            title = "Anzeige",
             subtitle = buildString {
                 append(
                     if (current.displayModesKnown) {
                         "Refresh-rate switching: ${yesNo(current.frameRateSwitching)} · " +
                             "resolution switching: ${yesNo(current.resolutionSwitching)}"
                     } else {
-                        "This box does not report its display modes."
+                        "Diese Box meldet ihre Anzeigemodi nicht."
                     }
                 )
                 if (current.refreshRates.size > 1) {
@@ -84,49 +84,49 @@ internal fun PlaybackCapabilitySection(
         SettingsActionRow(
             title = "HDR",
             subtitle = if (current.hdrTypes.isEmpty()) {
-                "No HDR types reported by the display. HDR titles will be tone-mapped to SDR."
+                "Das Display meldet keine HDR-Typen. HDR-Titel werden auf SDR heruntergerechnet."
             } else {
-                "Reported by the TV over HDMI. Dolby Vision needs both the TV and the player to support it."
+                "Vom Fernseher über HDMI gemeldet. Dolby Vision braucht Unterstützung von Fernseher und Player."
             },
             value = current.hdrTypes.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "SDR only",
             onClick = { generation++ }
         )
         SettingsActionRow(
-            title = "Video decoding",
+            title = "Video-Dekodierung",
             subtitle = codecDetail(current.supportedVideoLabels, current.missingVideoLabels),
-            value = current.supportedVideoLabels.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "None reported",
+            value = current.supportedVideoLabels.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Keine gemeldet",
             onClick = { generation++ }
         )
         SettingsActionRow(
-            title = "Audio decoding",
+            title = "Audio-Dekodierung",
             subtitle = codecDetail(current.supportedAudioLabels, current.missingAudioLabels) +
                 " The app's built-in FFmpeg decoder also handles AC-3, E-AC-3, DTS, DTS-HD and " +
-                "TrueHD when the device has no platform decoder.",
-            value = current.supportedAudioLabels.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "None reported",
+                "TrueHD, wenn das Gerät keinen Plattform-Decoder hat.",
+            value = current.supportedAudioLabels.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Keine gemeldet",
             onClick = { generation++ }
         )
         SettingsActionRow(
-            title = "Audio passthrough",
-            subtitle = "Bitstream formats the current output reports it can carry to a receiver.",
+            title = "Audio-Passthrough",
+            subtitle = "Bitstream-Formate, die der aktuelle Ausgang laut Meldung an einen Receiver weitergeben kann.",
             value = current.passthroughLabels.takeIf { it.isNotEmpty() }?.joinToString(", ")
-                ?: "None reported",
+                ?: "Keine gemeldet",
             onClick = { generation++ }
         )
         SettingsActionRow(
-            title = "Audio output",
+            title = "Audioausgabe",
             subtitle = outputDetail(current),
-            value = current.audioOutputs.firstOrNull()?.typeName ?: "No output reported",
+            value = current.audioOutputs.firstOrNull()?.typeName ?: "Keine Ausgabe gemeldet",
             onClick = { generation++ }
         )
-        SettingsNote(text = "Tap any row to check again after changing a TV or receiver setting.")
+        SettingsNote(text = "Tippe auf eine Zeile, um nach einer Änderung an Fernseher oder Receiver erneut zu prüfen.")
 
         val suggestions = capabilitySuggestions(current, settings)
-        SettingsSectionLabel(text = "Suggested settings")
+        SettingsSectionLabel(text = "Vorgeschlagene Einstellungen")
         if (suggestions.isEmpty()) {
-            SettingsNote(text = "No changes suggested. The playback settings already match this device.")
+            SettingsNote(text = "Keine Änderungen vorgeschlagen. Die Wiedergabeeinstellungen passen bereits zu diesem Gerät.")
         } else {
             SettingsNote(
-                text = "Suggestions only — nothing is changed until you pick one. Each one opens here, " +
+                text = "Nur Vorschläge — nichts wird geändert, bis du einen wählst. Jeder öffnet sich hier, " +
                     "so you can undo it in the section above."
             )
             suggestions.forEach { suggestion ->
@@ -144,20 +144,20 @@ internal fun PlaybackCapabilitySection(
 private fun yesNo(value: Boolean): String = if (value) "yes" else "no"
 
 private fun codecDetail(supported: List<String>, missing: List<String>): String = when {
-    missing.isEmpty() -> "Every format checked has a decoder on this device."
+    missing.isEmpty() -> "Für jedes geprüfte Format gibt es auf diesem Gerät einen Decoder."
     supported.isEmpty() -> "No decoder found for any of: ${missing.joinToString(", ")}."
     else -> "No decoder for: ${missing.joinToString(", ")}."
 }
 
 private fun outputDetail(report: DeviceCapabilities.Report): String {
-    if (report.audioOutputs.isEmpty()) return "No output device reported."
+    if (report.audioOutputs.isEmpty()) return "Kein Ausgabegerät gemeldet."
     val extra = report.audioOutputs.drop(1).joinToString(", ") { output ->
         if (output.maxChannels > 0) "${output.typeName} · ${output.maxChannels} ch" else output.typeName
     }
     val encodings = report.audioOutputs.first().encodings.takeIf { it.isNotEmpty() }
         ?.joinToString(", ")
     return buildString {
-        append("Highest channel count: ${report.maxAudioChannels}.")
+        append("Höchste Kanalzahl: ${report.maxAudioChannels}.")
         if (encodings != null) append(" Encodings: $encodings.")
         if (extra.isNotBlank()) append(" Also: $extra.")
     }
@@ -167,7 +167,7 @@ private data class CapabilitySuggestion(
     val key: String,
     val title: String,
     val detail: String,
-    val actionLabel: String = "Apply",
+    val actionLabel: String = "Übernehmen",
     val apply: suspend PlaybackSettingsViewModel.() -> Unit
 )
 
@@ -181,39 +181,39 @@ private fun capabilitySuggestions(
     if (report.displayModesKnown && report.frameRateSwitching && !afrOn) {
         suggestions += CapabilitySuggestion(
             key = "afr_off",
-            title = "Match the display refresh rate to the video",
-            detail = "This display reports more than one refresh rate. Matching it reduces judder on " +
+            title = "Bildwiederholrate des Displays an das Video anpassen",
+            detail = "Dieses Display meldet mehr als eine Bildwiederholrate. Anpassen verringert Ruckeln bei " +
                 "24 fps films and keeps the TV from doing its own conversion.",
-            actionLabel = "Turn on",
+            actionLabel = "Einschalten",
             apply = { setFrameRateMatchingMode(FrameRateMatchingMode.START_STOP) }
         )
     }
     if (report.displayModesKnown && !report.frameRateSwitching && afrOn) {
         suggestions += CapabilitySuggestion(
             key = "afr_unsupported",
-            title = "Turn off refresh-rate matching",
-            detail = "This display reports a single refresh rate, so matching cannot change anything " +
+            title = "Anpassen der Bildwiederholrate ausschalten",
+            detail = "Dieses Display meldet nur eine Bildwiederholrate, daher kann Anpassen nichts ändern " +
                 "and only adds a mode switch when playback starts.",
-            actionLabel = "Turn off",
+            actionLabel = "Ausschalten",
             apply = { setFrameRateMatchingMode(FrameRateMatchingMode.OFF) }
         )
     }
     if (report.displayModesKnown && report.resolutionSwitching && !settings.resolutionMatchingEnabled) {
         suggestions += CapabilitySuggestion(
             key = "resolution_off",
-            title = "Match the display resolution to the video",
-            detail = "This display reports more than one resolution. Matching avoids the TV scaling " +
+            title = "Auflösung des Displays an das Video anpassen",
+            detail = "Dieses Display meldet mehr als eine Auflösung. Anpassen vermeidet, dass der Fernseher skaliert " +
                 "1080p content up to 4K and back.",
-            actionLabel = "Turn on",
+            actionLabel = "Einschalten",
             apply = { setResolutionMatchingEnabled(true) }
         )
     }
     if (report.displayModesKnown && !report.resolutionSwitching && settings.resolutionMatchingEnabled) {
         suggestions += CapabilitySuggestion(
             key = "resolution_unsupported",
-            title = "Turn off resolution matching",
-            detail = "This display reports a single resolution, so matching cannot change anything.",
-            actionLabel = "Turn off",
+            title = "Anpassen der Auflösung ausschalten",
+            detail = "Dieses Display meldet nur eine Auflösung, daher kann Anpassen nichts ändern.",
+            actionLabel = "Ausschalten",
             apply = { setResolutionMatchingEnabled(false) }
         )
     }
@@ -223,10 +223,10 @@ private fun capabilitySuggestions(
     if (hardwareHevcOrAv1 && settings.decoderPriority == 2) {
         suggestions += CapabilitySuggestion(
             key = "hardware_decoder",
-            title = "Prefer the device decoder",
-            detail = "Hardware HEVC/AV1 decoding is available. The app decoder uses more CPU, can lose " +
+            title = "Gerätedecoder bevorzugen",
+            detail = "Hardware-HEVC/AV1-Dekodierung ist verfügbar. Der App-Decoder braucht mehr CPU, kann " +
                 "HDR output and may not keep up with 4K.",
-            actionLabel = "Prefer device",
+            actionLabel = "Gerät bevorzugen",
             apply = { setDecoderPriority(1) }
         )
     }
@@ -237,10 +237,10 @@ private fun capabilitySuggestions(
     ) {
         suggestions += CapabilitySuggestion(
             key = "downmix_stereo",
-            title = "Downmix to 2.0 for this output",
+            title = "Für diesen Ausgang auf 2.0 heruntermischen",
             detail = "The output reports at most ${report.maxAudioChannels} channels. A 7.1 downmix is " +
                 "folded by the TV anyway; setting 2.0 keeps the mix predictable.",
-            actionLabel = "Set 2.0",
+            actionLabel = "2.0 festlegen",
             apply = {
                 setDownmixEnabled(true)
                 setAudioOutputChannels(AudioOutputChannels.CHANNELS_2_0)

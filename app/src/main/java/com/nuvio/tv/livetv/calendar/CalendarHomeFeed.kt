@@ -88,7 +88,7 @@ object CalendarHomeFeed {
                     videoId = e.contentId,
                     season = null,
                     episode = null,
-                    episodeTitle = appContext?.withAppLocale()?.getString(R.string.iptv_cal_out_home) ?: "Out to watch at home",
+                    episodeTitle = appContext?.withAppLocale()?.getString(R.string.iptv_cal_out_home) ?: "Zum Ansehen zu Hause verfügbar",
                     position = 0L,
                     duration = 0L,
                     lastWatched = at,
@@ -145,7 +145,7 @@ object CalendarHomeFeed {
         return when {
             now in g.startMs until g.stopMs -> "On ${g.channelName} now"
             aired -> null
-            g.startMs > now -> "On ${g.channelName} " +
+            g.startMs > now -> "Auf ${g.channelName} " +
                 DateTimeFormatter.ofPattern("h:mm a").format(Instant.ofEpochMilli(g.startMs).atZone(ZoneId.systemDefault()))
             else -> null
         }

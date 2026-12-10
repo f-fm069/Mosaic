@@ -354,22 +354,22 @@ object YouTubeSettings {
         YouTubeCompatibility.deviceProfile(context).compatibilityHeight
 
     fun compatibilityLabel(context: Context, mode: String = compatibilityMode(context)): String = when (mode) {
-        COMPATIBILITY_ON -> "On"
-        COMPATIBILITY_OFF -> "Off"
+        COMPATIBILITY_ON -> "An"
+        COMPATIBILITY_OFF -> "Aus"
         else -> if (compatibilityActive(context)) "Auto (${compatibilityMaxHeight(context)}p)" else "Auto"
     }
 
     fun compatibilityDescription(context: Context, mode: String = compatibilityMode(context)): String = when (mode) {
         COMPATIBILITY_ON ->
-            "Always prefer H.264 and cap the starting quality for smoother playback."
+            "Immer H.264 bevorzugen und die Startqualität begrenzen, für flüssigere Wiedergabe."
         COMPATIBILITY_OFF ->
-            "Full codec and quality selection. Pick Automatic to let this device choose again."
+            "Volle Codec- und Qualitätsauswahl. Wähle Automatisch, damit das Gerät wieder selbst entscheidet."
         else -> {
             val profile = YouTubeCompatibility.deviceProfile(context)
             if (profile.needsCompatibility) {
                 "This device starts with H.264 and ${profile.compatibilityHeight}p (${profile.reason.lowercase()})."
             } else {
-                "This device can use its best codecs and resolution."
+                "Dieses Gerät kann seine besten Codecs und die höchste Auflösung nutzen."
             }
         }
     }

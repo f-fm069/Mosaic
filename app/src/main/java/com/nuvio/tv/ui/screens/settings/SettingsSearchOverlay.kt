@@ -80,25 +80,25 @@ internal fun SettingsSearchOverlay(
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
             ) {
                 SettingsDetailHeader(
-                    title = "Search settings",
-                    subtitle = "Find a setting by name — subtitles, HDR, buffer, CloudStream…"
+                    title = "Einstellungen durchsuchen",
+                    subtitle = "Einstellung nach Namen finden — Untertitel, HDR, Puffer, CloudStream…"
                 )
 
                 NuvioTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = "Type to search settings…",
+                    placeholder = "Einstellungen durchsuchen…",
                     focusRequester = fieldFocus,
                     imeAction = androidx.compose.ui.text.input.ImeAction.Search
                 )
 
                 when {
                     query.isBlank() -> SettingsNote(
-                        text = "Try “subtitles”, “audio”, “HDR”, “buffer”, “plugins” or “CloudStream”."
+                        text = "Probiere „Untertitel“, „Audio“, „HDR“, „Puffer“, „Plugins“ oder „CloudStream“."
                     )
                     results.isEmpty() -> SettingsNote(
-                        text = "No settings match “$query”."
+                        text = "Keine Einstellung passt zu „$query“."
                     )
                     else -> LazyColumn(
                         modifier = Modifier
@@ -121,7 +121,7 @@ internal fun SettingsSearchOverlay(
                 }
 
                 Text(
-                    text = "Press Back to close search.",
+                    text = "Drücke Zurück, um die Suche zu schließen.",
                     style = MaterialTheme.typography.bodySmall,
                     color = NuvioTheme.colors.TextTertiary
                 )

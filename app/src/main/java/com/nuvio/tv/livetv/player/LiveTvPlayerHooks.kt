@@ -75,7 +75,7 @@ class LiveTvPlayerHooks @Inject constructor(
         // HLS try, about a second, on every replay), then try HLS again.
         playback.onCatchupHlsUnsupported = { sourceId ->
             scope.launch {
-                com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: this provider doesn't do HLS replays; using TS for the next week")
+                com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: dieser Anbieter bietet keine HLS-Wiederholungen; nächste Woche wird TS genutzt")
                 val now = System.currentTimeMillis()
                 prefs.updatePlaylists { l -> l.map { if (it.id == sourceId) it.copy(catchupNoHlsSince = now) else it } }
             }
@@ -83,12 +83,12 @@ class LiveTvPlayerHooks @Inject constructor(
         playback.onCatchupLinkWorked = { sourceId, form ->
             // The "other clock" link can play (an earlier show) even when it's wrong: never put it first.
             if ("+clock" !in form && catchupForms.put(sourceId, form) != form && form != "hls" && form != "ts") {
-                com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: this provider answers the \"$form\" kind of link; trying it first from now on")
+                com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: dieser Anbieter nutzt die Link-Art „$form“; wird ab jetzt zuerst damit versucht")
             }
         }
         playback.onCatchupHlsWorks = { sourceId ->
             if ((playlistNoHls.value[sourceId] ?: 0L) > 0L) scope.launch {
-                com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: HLS replays work on this provider again")
+                com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: HLS-Wiederholungen funktionieren bei diesem Anbieter wieder")
                 prefs.updatePlaylists { l -> l.map { if (it.id == sourceId) it.copy(catchupNoHlsSince = 0L) else it } }
             }
         }

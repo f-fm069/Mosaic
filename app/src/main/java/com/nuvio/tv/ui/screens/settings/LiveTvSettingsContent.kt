@@ -576,7 +576,7 @@ internal fun LiveTvSettingsContent(
                         leadingIcon = Icons.Default.Add,
                         onClick = { dialog = LiveDialog.AddXtream }
                     )
-                    SubHeading("Add-on Channels")
+                    SubHeading("Add-on-Kanäle")
                     addonChannels.filter { it.enabled }.forEach { src ->
                         SettingsActionRow(
                             title = "${src.addonName} · ${src.catalogName}",
@@ -584,14 +584,14 @@ internal fun LiveTvSettingsContent(
                                 context, src.enabled, src.lastUpdatedMs, src.lastError,
                                 "${src.channelCount} channels"
                             ),
-                            value = "On",
+                            value = "An",
                             leadingIcon = Icons.Default.LiveTv,
                             onClick = { dialog = LiveDialog.AddonChannels }
                         )
                     }
                     SettingsActionRow(
-                        title = "Add Live TV from Add-ons",
-                        subtitle = "Use the Live TV catalogs your installed addons provide. A channel's stream is looked up when you open it.",
+                        title = "Live TV aus Add-ons hinzufügen",
+                        subtitle = "Nutze die Live-TV-Kataloge deiner installierten Add-ons. Der Stream eines Kanals wird beim Öffnen gesucht.",
                         leadingIcon = Icons.Default.Add,
                         onClick = { dialog = LiveDialog.AddonChannels }
                     )
@@ -2050,7 +2050,7 @@ internal fun LiveTvSettingsContent(
                 title = context.getString(R.string.iptv_storage_network_share),
                 fields = listOf(
                     FormField(context.getString(R.string.iptv_settings_server), "192.168.1.10", existing?.host.orEmpty()),
-                    FormField(context.getString(R.string.iptv_rec_smb_share), "Recordings", existing?.share.orEmpty()),
+                    FormField(context.getString(R.string.iptv_rec_smb_share), "Aufnahmen", existing?.share.orEmpty()),
                     FormField(context.getString(R.string.iptv_rec_smb_folder), "Nuvio", existing?.folder.orEmpty()),
                     FormField(context.getString(R.string.iptv_settings_username), "", existing?.username.orEmpty()),
                     FormField(context.getString(R.string.iptv_settings_password), "", existing?.password.orEmpty()),
@@ -2061,8 +2061,8 @@ internal fun LiveTvSettingsContent(
                 preserveWhitespaceAt = setOf(4),
                 validate = { v ->
                     when {
-                        v[0].isBlank() -> "Enter the server name or IP address."
-                        v[1].isBlank() -> "Enter the share name."
+                        v[0].isBlank() -> "Gib den Servernamen oder die IP-Adresse ein."
+                        v[1].isBlank() -> "Gib den Freigabenamen ein."
                         (v[5].toIntOrNull() ?: 0) !in 1..65535 -> "The port must be a number from 1 to 65535."
                         else -> null
                     }
@@ -2379,10 +2379,10 @@ internal fun LiveTvSettingsContent(
             onDismiss = close
         )
         LiveDialog.GroupSortChoice -> SettingsSingleChoiceDialog(
-            title = "Group order",
+            title = "Reihenfolge der Gruppen",
             options = listOf(
-                SettingsPickerOption("custom", "Your order", "Follows Reorder Groups; anything you haven't moved stays in playlist order"),
-                SettingsPickerOption("playlist", "Playlist order", "The groups in the order the playlist lists them"),
+                SettingsPickerOption("custom", "Deine Reihenfolge", "Folgt „Gruppen neu ordnen“; was du nicht verschoben hast, bleibt in der Playlist-Reihenfolge"),
+                SettingsPickerOption("playlist", "Playlist-Reihenfolge", "Die Gruppen in der Reihenfolge, in der die Playlist sie auflistet"),
                 SettingsPickerOption("name", "Name (A–Z)")
             ),
             selectedValue = s.groupSort.takeIf { it == "playlist" || it == "name" } ?: "custom",
@@ -2837,7 +2837,7 @@ private fun AddFromPhoneDialog(viewModel: LiveTvSettingsViewModel, onDismiss: ()
                     }
                 }
                 "stalker" -> {
-                    val name = e.name.ifBlank { "Stalker portal" }
+                    val name = e.name.ifBlank { "Stalker-Portal" }
                     val config = e.stalker ?: error("no portal")
                     viewModel.addStalker(name, config, importVod = e.includeVod, importLive = e.includeLive, epgUrl = e.epgUrl)
                     receipt(R.string.iptv_settings_stalker_portal_1_s, name).let {
@@ -3204,13 +3204,13 @@ private fun AddonChannelsDialog(
     }
     NuvioDialog(
         onDismiss = onDismiss,
-        title = "Add-on channels",
-        subtitle = "Pick the Live TV catalogs to show in the guide. A channel's stream is looked up when you open it.",
+        title = "Add-on-Kanäle",
+        subtitle = "Wähle die Live-TV-Kataloge, die im Programmführer angezeigt werden. Der Stream eines Kanals wird beim Öffnen gesucht.",
         width = 620.dp
     ) {
         if (options.isEmpty()) {
             Text(
-                "No installed add-on has a Live TV catalog.",
+                "Kein installiertes Add-on hat einen Live-TV-Katalog.",
                 color = NuvioTheme.colors.TextSecondary
             )
         } else {
@@ -3238,7 +3238,7 @@ private fun AddonChannelsDialog(
             }
         }
         SettingsDialogActionRow {
-            SettingsDialogActionButton(text = "Done", onClick = onDismiss, primary = true)
+            SettingsDialogActionButton(text = "Fertig", onClick = onDismiss, primary = true)
         }
     }
 }

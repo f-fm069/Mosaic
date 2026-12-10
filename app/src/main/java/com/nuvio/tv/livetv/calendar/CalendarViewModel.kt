@@ -84,8 +84,8 @@ class CalendarViewModel @Inject constructor(
                 when {
                     f.isAiring && on -> "${f.name} is on your Calendar"
                     f.isAiring -> "${f.name} taken off your Calendar"
-                    on -> "Bell on: new episodes of ${f.name} will show on Home and in your Calendar"
-                    else -> "Bell turned off for ${f.name}"
+                    on -> "Glocke an: neue Folgen von ${f.name} erscheinen auf der Startseite und im Kalender"
+                    else -> "Glocke für ${f.name} ausgeschaltet"
                 }
             )
         }
@@ -183,7 +183,7 @@ class CalendarViewModel @Inject constructor(
     suspend fun fresh(e: CalendarEntry): CalendarEntry = repo.rematch(e)
 
     fun forgetSaved(pickKey: String) {
-        viewModelScope.launch { repo.forgetSaved(pickKey); LiveTvNotice.show("Forgotten: the Calendar finds the channel itself again") }
+        viewModelScope.launch { repo.forgetSaved(pickKey); LiveTvNotice.show("Vergessen: der Kalender findet den Kanal wieder selbst") }
     }
 
     fun setOkAction(action: String) {

@@ -464,7 +464,7 @@ class CalendarRepository @Inject constructor(
             updatedAt = if (fetch) System.currentTimeMillis() else _state.value.updatedAt.takeIf { it > 0 } ?: System.currentTimeMillis(),
             showCount = shows.size + movies.size
         )
-        if (fetch) LiveTvLoadReport.add("Calendar: ${shows.size} shows and ${movies.size} movies, $looked looked up again, ${sorted.size} dates")
+        if (fetch) LiveTvLoadReport.add("Kalender: ${shows.size} Serien und ${movies.size} Filme, $looked erneut abgefragt, ${sorted.size} Termine")
         publishHome()
         scope.launch { applyPlans() }
     }
@@ -549,7 +549,7 @@ class CalendarRepository @Inject constructor(
             } else ev.title
             val score = when (ev.state) {
                 com.nuvio.tv.livetv.sports.GameState.POST ->
-                    if (ss.hideScores || !ev.hasScore) "Final" else "Final · " + sides.joinToString("–") { it.score.orEmpty() }
+                    if (ss.hideScores || !ev.hasScore) "Endstand" else "Endstand · " + sides.joinToString("–") { it.score.orEmpty() }
                 com.nuvio.tv.livetv.sports.GameState.LIVE ->
                     if (ss.hideScores || !ev.hasScore) "Live" else "Live · " + sides.joinToString("–") { it.score.orEmpty() } + (ev.status?.let { " · $it" } ?: "")
                 else -> null
@@ -604,7 +604,7 @@ class CalendarRepository @Inject constructor(
                     background = null,
                     airMs = ev.startMs.takeIf { ev.hasTime },
                     day = d,
-                    note = if (multi) "Day ${days.indexOf(d) + 1} of ${days.size}" else null,
+                    note = if (multi) "Tag ${days.indexOf(d) + 1} von ${days.size}" else null,
                     network = ev.broadcasts.firstOrNull() ?: league?.short,
                     reasons = setOf(CalendarReason.TEAM),
                     runtimeMin = ((end - ev.startMs) / 60_000L).toInt().takeIf { it > 0 },
@@ -747,13 +747,13 @@ class CalendarRepository @Inject constructor(
         )
         val home = dates.digital
         dates.theater?.takeIf { !it.isBefore(from) && !it.isAfter(to) }?.let { t ->
-            out += entry(t, CalendarTag.IN_THEATERS, home?.let { "At home ${fmt(it)}" } ?: "Not out to watch at home yet")
+            out += entry(t, CalendarTag.IN_THEATERS, home?.let { "Zu Hause ${fmt(it)}" } ?: "Noch nicht zum Ansehen zu Hause verfügbar")
         }
         home?.takeIf { !it.isBefore(from) && !it.isAfter(to) }?.let { h ->
-            out += entry(h, CalendarTag.AT_HOME, dates.theater?.let { "In theaters ${fmt(it)}" })
+            out += entry(h, CalendarTag.AT_HOME, dates.theater?.let { "Im Kino ${fmt(it)}" })
         }
         if (home == null) dates.disc?.takeIf { !it.isBefore(from) && !it.isAfter(to) }?.let { b ->
-            out += entry(b, CalendarTag.ON_DISC, dates.theater?.let { "In theaters ${fmt(it)}" })
+            out += entry(b, CalendarTag.ON_DISC, dates.theater?.let { "Im Kino ${fmt(it)}" })
         }
         return out
     }
@@ -775,7 +775,7 @@ class CalendarRepository @Inject constructor(
             val s = settings.value
             val list = runCatching { sources.airingOn(day, s.calendarCountry.ifBlank { "US" }) }.getOrNull()
             if (list == null) {
-                _airing.value = AiringToday(day, emptyList(), false, "Couldn't get today's shows. Check your connection.")
+                _airing.value = AiringToday(day, emptyList(), false, "Die heutigen Sendungen konnten nicht geladen werden. Prüfe deine Verbindung.")
                 return@launch
             }
             val followed = follows.value.flatMap { listOfNotNull(it.id, it.imdbId) }.toSet()
@@ -841,7 +841,7 @@ class CalendarRepository @Inject constructor(
 
     private val guideWork = CalendarGuideWork(
         scope,
-        onFailure = { error -> LiveTvLoadReport.add("Calendar: guide refresh failed (${error.javaClass.simpleName})") }
+        onFailure = { error -> LiveTvLoadReport.add("Kalender: Aktualisierung des Programmführers fehlgeschlagen (${error.javaClass.simpleName})") }
     ) { matchGuideNow() }
 
     private fun matchGuide() {
@@ -943,7 +943,7 @@ class CalendarRepository @Inject constructor(
         showChannel(e.contentId)?.let { return "Using ${name(it)} for ${e.title} (you set it)" to showPickKey(e.contentId) }
         val k = pickKey(e.network) ?: return null
         val v = channelPicks.value[k] ?: return null
-        return "Always using ${name(v)} for ${e.network}" to k
+        return "Immer ${name(v)} für ${e.network}" to k
     }
 
     /** A channel you told the Calendar to use: for a network ("Comedy Central"), or for one show. */
@@ -1202,7 +1202,7 @@ class CalendarRepository @Inject constructor(
         val ch = liveRepo.channels.value.firstOrNull { it.key == hit.channelKey } ?: return "That channel is no longer in your playlist"
         if (isRecording(hit)) {
             scheduler.cancel(hit.channelKey, hit.startMs)
-            return "Recording cancelled"
+            return "Aufnahme abgebrochen"
         }
         // Moving it to another channel: the same episode isn't recorded twice.
         channelsOf(entry).filter { it.channelKey != hit.channelKey && isRecording(it) }
@@ -1215,11 +1215,11 @@ class CalendarRepository @Inject constructor(
 
     /** Sets the episode to record from your guide. Returns a message to show. */
     fun record(entry: CalendarEntry): String {
-        val g = entry.guide ?: return "This episode isn't in your guide"
+        val g = entry.guide ?: return "Diese Folge ist nicht in deinem Programm"
         val ch = liveRepo.channels.value.firstOrNull { it.key == g.channelKey } ?: return "That channel is no longer in your playlist"
         if (isRecording(entry)) {
             scheduler.cancel(g.channelKey, g.startMs)
-            return "Recording cancelled"
+            return "Aufnahme abgebrochen"
         }
         return scheduler.add(ch, EpgProgram(startMs = g.startMs, stopMs = g.stopMs, title = g.title))
     }
@@ -1292,10 +1292,10 @@ class CalendarRepository @Inject constructor(
         val exists = reminders.value.any { it.channelKey == hit.channelKey && it.startMs == hit.startMs }
         return if (exists) {
             prefs.removeReminder(hit.channelKey, hit.startMs)
-            "Reminder cancelled"
+            "Erinnerung abgebrochen"
         } else {
             prefs.addReminder(com.nuvio.tv.livetv.model.Reminder(hit.channelKey, hit.channelName, hit.title.ifBlank { e.title }, hit.startMs))
-            "You'll be reminded when ${e.title} starts on ${hit.channelName}"
+            "Du wirst erinnert, wenn ${e.title} auf ${hit.channelName} beginnt"
         }
     }
 
@@ -1314,7 +1314,7 @@ class CalendarRepository @Inject constructor(
         }
         if (on) ensureOnCalendar(e)
         val what = if (kind == CalendarPlan.RECORD) "record it" else "remind you"
-        return if (on) "${e.title}: set to $what as soon as it's in your guide" else "Cancelled"
+        return if (on) "${e.title}: set to $what as soon as it's in your guide" else "Abgebrochen"
     }
 
     /**
@@ -1339,11 +1339,11 @@ class CalendarRepository @Inject constructor(
                 val start = tag.substringAfterLast('|').toLongOrNull() ?: return@forEach
                 if (start > now) scheduler.cancel(ch, start)
             }
-            return "Stopped recording new episodes of ${e.title}"
+            return "Aufnahme neuer Folgen von ${e.title} beendet"
         }
         ensureOnCalendar(e)
         applyPlans()
-        return "Recording every new episode of ${e.title} as it shows up in your guide"
+        return "Jede neue Folge von ${e.title} wird aufgenommen, sobald sie in deinem Programm erscheint"
     }
 
     /** A plan needs the show on the Calendar (to know its episodes): its bell is rung if it isn't. */
@@ -1395,7 +1395,7 @@ class CalendarRepository @Inject constructor(
                             val ch = channelOf(hit) ?: return@forEach
                             scheduler.add(ch, EpgProgram(startMs = hit.startMs, stopMs = hit.stopMs, title = hit.title.ifBlank { e.title }))
                             newTags += tag
-                            LiveTvLoadReport.add("Calendar: new episode of ${e.title} (${e.episodeCode.orEmpty()}) set to record on ${hit.channelName}")
+                            LiveTvLoadReport.add("Kalender: neue Folge von ${e.title} (${e.episodeCode.orEmpty()}) wird auf ${hit.channelName} aufgenommen")
                         }
                     if (newTags.isNotEmpty()) added[p.id] = newTags
                 }
@@ -1465,13 +1465,13 @@ class CalendarRepository @Inject constructor(
     /** Rings or un-rings the bell from Live TV. Returns a message to show. */
     suspend fun toggleLiveBell(t: LiveTitle, p: EpgProgram, ch: com.nuvio.tv.livetv.model.LiveChannel?): String {
         if (t.kind == "series") {
-            val id = t.followId ?: return "Couldn't find \"${t.name}\" to follow"
+            val id = t.followId ?: return "„${t.name}“ zum Folgen nicht gefunden"
             val existing = follows.value.firstOrNull { it.id == id || (t.imdb != null && (it.id == t.imdb || it.imdbId == t.imdb)) }
             val on = toggleFollow(existing ?: CalendarFollow(id = id, type = "series", name = t.name, poster = t.poster, imdbId = t.imdb))
-            return if (on) "Bell on: new episodes of ${t.name} will show on Home and in your Calendar" else "Bell turned off for ${t.name}"
+            return if (on) "Glocke an: neue Folgen von ${t.name} erscheinen auf der Startseite und im Kalender" else "Glocke für ${t.name} ausgeschaltet"
         }
         if (ch == null) return "Couldn't tell which channel this is on"
-        if (p.stopMs <= System.currentTimeMillis()) return "This movie has already aired"
+        if (p.stopMs <= System.currentTimeMillis()) return "Dieser Film wurde bereits ausgestrahlt"
         val id = CalendarFollow.airingId(ch.key, p.startMs)
         val existing = follows.value.firstOrNull { it.id == id }
         val on = toggleFollow(existing ?: CalendarFollow(

@@ -87,7 +87,7 @@ internal fun TabOrderEditor(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            text = "Up and Down choose a tab. Press OK to pick it up, move it, then OK to put it down. Back when you're done.",
+            text = "Hoch und Runter wählen einen Tab. Mit OK aufnehmen, verschieben, dann mit OK ablegen. Zurück, wenn du fertig bist.",
             style = MaterialTheme.typography.bodyMedium,
             color = NuvioTheme.colors.TextSecondary,
             modifier = Modifier.padding(bottom = 4.dp)

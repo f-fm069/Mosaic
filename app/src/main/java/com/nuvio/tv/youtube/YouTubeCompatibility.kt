@@ -53,11 +53,11 @@ internal data class YouTubeDeviceProfile(
     /** A short explanation for the settings screen and diagnostics. */
     val reason: String
         get() = when {
-            !hasHardwareAvc -> "Limited hardware decoding"
-            !hasHardwareVp9 -> "No hardware VP9 decoder"
+            !hasHardwareAvc -> "Eingeschränkte Hardware-Dekodierung"
+            !hasHardwareVp9 -> "Kein Hardware-VP9-Decoder"
             maxVp9Height != null && maxVp9Height < 1080 -> "VP9 limited to ${maxVp9Height}p"
             lowRamDevice || totalRamBytes in 1L..ONE_AND_HALF_GB -> "Low memory"
-            else -> "Full hardware decoding"
+            else -> "Volle Hardware-Dekodierung"
         }
 }
 

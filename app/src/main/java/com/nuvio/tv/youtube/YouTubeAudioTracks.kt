@@ -54,7 +54,7 @@ internal object YouTubeAudioTracks {
     /** The manifest with its sound tracks named and ordered; the manifest as it was if anything goes wrong. */
     fun tidy(manifest: ByteArray): ByteArray = runCatching {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(ByteArrayInputStream(manifest))
-        val period = doc.getElementsByTagName("Period").item(0) ?: return@runCatching manifest
+        val period = doc.getElementsByTagName("Zeitraum").item(0) ?: return@runCatching manifest
         fun kids(n: Node, name: String) = (0 until n.childNodes.length).map { n.childNodes.item(it) }.filter { it.nodeName == name }
         fun attr(n: Node, a: String) = (n as? Element)?.getAttribute(a).orEmpty()
         val audioSets = kids(period, "AdaptationSet").filter { s ->
@@ -72,12 +72,12 @@ internal object YouTubeAudioTracks {
             val element = set as Element
             element.setAttribute("lang", track.code)
             // A readable name, and the roles: "main" is what plays by default; the others are alternatives.
-            kids(set, "Label").forEach { set.removeChild(it) }
-            kids(set, "Role").forEach { set.removeChild(it) }
-            val label = doc.createElement("Label").apply {
+            kids(set, "Bezeichnung").forEach { set.removeChild(it) }
+            kids(set, "Rolle").forEach { set.removeChild(it) }
+            val label = doc.createElement("Bezeichnung").apply {
                 textContent = language(track.code) + (track.kind.label.takeIf { it.isNotBlank() }?.let { " \u00B7 $it" } ?: "")
             }
-            val role = doc.createElement("Role").apply {
+            val role = doc.createElement("Rolle").apply {
                 setAttribute("schemeIdUri", ROLE_SCHEME)
                 setAttribute("value", when {
                     isDefault(track) -> "main"

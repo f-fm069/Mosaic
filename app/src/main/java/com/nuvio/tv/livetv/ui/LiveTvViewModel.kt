@@ -388,7 +388,7 @@ class LiveTvViewModel @Inject constructor(
             .filter { !com.nuvio.tv.livetv.parental.ParentalControls.isLocked(it.groupId, it.group, s, user.lockedGroups) }
             .sortedBy { if (it.sourceId != failed.sourceId) 0 else 1 }
             .firstOrNull() ?: return false
-        com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Channel ${failed.name} won't play: switched to ${pick.name} (${pick.group})")
+        com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Kanal ${failed.name} lässt sich nicht abspielen: gewechselt zu ${pick.name} (${pick.group})")
         com.nuvio.tv.livetv.record.LiveTvNotice.show("${failed.name} isn't working right now. Switched to ${pick.name} from ${pick.group}.")
         lastBackupPick = pick.key
         switchingToBackup = true
@@ -432,7 +432,7 @@ class LiveTvViewModel @Inject constructor(
         }?.let { rec ->
             if (playback.playingChannel?.key != channel.key) {
                 com.nuvio.tv.livetv.record.LiveTvNotice.show(
-                    "Recording \"${rec.title}\" is using a connection to this provider. If this channel doesn't play, your account may allow only one at a time."
+                    "Die Aufnahme „${rec.title}“ nutzt eine Verbindung zu diesem Anbieter. Wenn dieser Kanal nicht läuft, erlaubt dein Konto vielleicht nur eine gleichzeitig."
                 )
             }
         }
@@ -868,7 +868,7 @@ class LiveTvViewModel @Inject constructor(
 
     /** What "from the beginning" means here: the whole show (catch-up), or from where the recording began. */
     fun restartLabel(channel: LiveChannel): String =
-        if (catchupStartPossible(channel)) "Watch from the beginning" else "Watch from the start of the recording"
+        if (catchupStartPossible(channel)) "Von Anfang an ansehen" else "Vom Anfang der Aufnahme ansehen"
 
     /** Restarts the show that's on now, from its beginning (catch-up), or from the start of the running recording. */
     fun watchFromStart(channel: LiveChannel): Boolean {
@@ -1158,7 +1158,7 @@ class LiveTvViewModel @Inject constructor(
         channel: LiveChannel? = null,
         /** The show on screen (fast lane); false for fetching ahead of time (slow lane). */
         urgent: Boolean = true
-    ): String? = if (!settings.value.showPosters) null // "Show posters" off: logo only, no lookups
+    ): String? = if (!settings.value.showPosters) null // "Serienposter" off: logo only, no lookups
     // Sports: the channel's logo (game titles found random films and shows).
     else if (com.nuvio.tv.livetv.data.LiveTvPosterResolver.isSports(channel, program)) null
     else if (channel != null && com.nuvio.tv.livetv.data.LiveTvPosterResolver.isChannelFiller(channel, program)) {
@@ -1458,7 +1458,7 @@ class LiveTvViewModel @Inject constructor(
     fun toggleScheduled(channel: LiveChannel, program: EpgProgram): String {
         if (scheduler.isScheduled(channel.key, program)) {
             scheduler.cancel(channel.key, program.startMs)
-            return "Recording cancelled"
+            return "Aufnahme abgebrochen"
         }
         // On now, on a channel without catch-up: record it now (sharing the connection if you're
         // watching it). With catch-up, the whole show is saved from catch-up after it ends.
@@ -1473,7 +1473,7 @@ class LiveTvViewModel @Inject constructor(
     fun toggleSeries(channel: LiveChannel, program: EpgProgram, newOnly: Boolean = false): String {
         scheduler.seriesFor(channel.key, titleMarks(program.title).title)?.let {
             scheduler.removeSeries(it.id)
-            return "Stopped recording \"${it.title}\""
+            return "Aufnahme von „${it.title}“ beendet"
         }
         return scheduler.addSeries(channel, program, newOnly)
     }
@@ -1493,7 +1493,7 @@ class LiveTvViewModel @Inject constructor(
     fun toggleRecording(channel: LiveChannel): String {
         recorder.activeFor(channel.key)?.let { running ->
             recorder.stop(running.id)
-            return "Recording stopped. It's in Recordings."
+            return "Aufnahme beendet. Sie ist unter Aufnahmen."
         }
         return startRecording(channel, showEndStopMs(channel) ?: (System.currentTimeMillis() + 60 * 60_000L))
     }
@@ -1512,7 +1512,7 @@ class LiveTvViewModel @Inject constructor(
      * fill the drive). Returns a message to show.
      */
     fun startRecording(channel: LiveChannel, stopAtMs: Long?): String {
-        recorder.activeFor(channel.key)?.let { return "This channel is already recording" }
+        recorder.activeFor(channel.key)?.let { return "Dieser Kanal wird bereits aufgenommen" }
         val now = System.currentTimeMillis()
         val show = currentProgram(channel.key, now)?.takeIf { !LiveTvRepository.isPlaceholderTitle(it.title) }
         val untilStopped = stopAtMs == null
@@ -1536,8 +1536,8 @@ class LiveTvViewModel @Inject constructor(
         )
         if (watching) playback.playFromRecording(recorder.playlistFile(rec), url = if (rec.smb) recorder.playUrl(rec) else null)
         val until = if (untilStopped) "you stop it" else formatClock(stopAt, settings.value.use24HourClock)
-        return if (recorder.freeBytes() < needed) "Recording \"$title\" until $until. Storage is low, so it may stop early."
-        else "Recording \"$title\" until $until"
+        return if (recorder.freeBytes() < needed) "Aufnahme „$title“ bis $until. Der Speicher ist knapp, sie kann früher enden."
+        else "Aufnahme „$title“ bis $until"
     }
 
     fun currentProgram(channelKey: String, at: Long = _now.value): EpgProgram? =
@@ -1623,7 +1623,7 @@ class LiveTvViewModel @Inject constructor(
         if (playback.crashedWhileStarting != key || session.crashNoticeShown) return false
         session.crashNoticeShown = true
         val name = displayChannels.value.firstOrNull { it.key == key }?.name ?: "the last channel"
-        com.nuvio.tv.livetv.record.LiveTvNotice.show("Live TV closed while $name was starting last time, so it wasn't started again. Pick it to try again.")
+        com.nuvio.tv.livetv.record.LiveTvNotice.show("Live TV wurde beim letzten Mal geschlossen, als $name startete, deshalb wurde es nicht erneut gestartet. Wähle es, um es noch einmal zu versuchen.")
         com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Start-up: the app closed while $name was starting last time; not starting it by itself")
         return true
     }
@@ -1795,10 +1795,10 @@ internal fun buildUi(
     }
 
     val groups = mutableListOf<ChannelGroup>()
-    groups += ChannelGroup(ChannelGroup.SEARCH, "Search", 0, special = true)
-    if (s.showFavoritesGroup) groups += ChannelGroup(ChannelGroup.FAVORITES, "Favorites", favorites.size, special = true)
-    if (s.showRecentGroup) groups += ChannelGroup(ChannelGroup.RECENT, "Recently watched", recent.size, special = true)
-    if (s.showAllChannelsGroup) groups += ChannelGroup(ChannelGroup.ALL, "All channels", visible.size, special = true)
+    groups += ChannelGroup(ChannelGroup.SEARCH, "Suche", 0, special = true)
+    if (s.showFavoritesGroup) groups += ChannelGroup(ChannelGroup.FAVORITES, "Favoriten", favorites.size, special = true)
+    if (s.showRecentGroup) groups += ChannelGroup(ChannelGroup.RECENT, "Zuletzt gesehen", recent.size, special = true)
+    if (s.showAllChannelsGroup) groups += ChannelGroup(ChannelGroup.ALL, "Alle Kanäle", visible.size, special = true)
 
     // Your own groups first, then the playlist's groups, then the saved order on top.
     val regular = mutableListOf<ChannelGroup>()

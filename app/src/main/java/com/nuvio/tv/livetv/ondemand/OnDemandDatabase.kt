@@ -19,14 +19,14 @@ private const val DUP_KEY = "CASE WHEN tmdb IS NOT NULL AND tmdb != '' THEN 't' 
 
 /** How On Demand lists are sorted (the bar above the posters). */
 enum class VodSort(val label: String) {
-    DEFAULT("Provider's Order"),
+    DEFAULT("Reihenfolge des Anbieters"),
     NAME_AZ("A–Z"),
     NAME_ZA("Z–A"),
-    NEWEST("Newest Release"),
-    OLDEST("Oldest Release"),
-    RECENTLY_ADDED("Recently Added"),
-    RATING("Highest Rated"),
-    SHUFFLE("Shuffle");
+    NEWEST("Neueste Veröffentlichung"),
+    OLDEST("Älteste Veröffentlichung"),
+    RECENTLY_ADDED("Zuletzt hinzugefügt"),
+    RATING("Am besten bewertet"),
+    SHUFFLE("Zufallswiedergabe");
 
     /**
      * The SQL order. Titles with no year (or no rating) go at the end, so they don't fill the

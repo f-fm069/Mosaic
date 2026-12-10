@@ -96,8 +96,8 @@ private fun rememberMovieBell(meta: Meta): CalendarBell? {
         scope.launch {
             val on = repo.toggleFollow(follow)
             LiveTvNotice.show(
-                if (on) "Bell on: you'll get a card on Home when ${meta.name} is out to watch at home"
-                else "Bell turned off for ${meta.name}"
+                if (on) "Glocke an: du bekommst eine Karte auf der Startseite, sobald ${meta.name} zu Hause verfügbar ist"
+                else "Glocke für ${meta.name} ausgeschaltet"
             )
         }
     })
@@ -122,7 +122,7 @@ fun rememberShowBell(id: String, imdbId: String?, name: String, poster: String?,
         val follow = existing ?: CalendarFollow(id = imdb ?: id, type = "series", name = name, poster = poster, background = background, imdbId = imdb)
         scope.launch {
             val on = repo.toggleFollow(follow)
-            LiveTvNotice.show(if (on) "Bell on: new episodes of $name will show on Home and in your Calendar" else "Bell turned off for $name")
+            LiveTvNotice.show(if (on) "Glocke an: neue Folgen von $name erscheinen auf der Startseite und im Kalender" else "Glocke für $name ausgeschaltet")
         }
     })
 }
@@ -163,7 +163,7 @@ fun CalendarNextLine(meta: Meta, onFocused: () -> Unit = {}) {
             val today = LocalDate.now()
             fun fmt(x: LocalDate) = x.format(DateTimeFormatter.ofPattern(if (x.year == today.year) "MMM d" else "MMM d, yyyy"))
             val parts = buildList {
-                d.theater?.let { add((if (it.isAfter(today)) "In theaters " else "Was in theaters ") + fmt(it)) }
+                d.theater?.let { add((if (it.isAfter(today)) "Im Kino" else "War im Kino ") + fmt(it)) }
                 when {
                     d.digital != null -> add((if (d.digital.isAfter(today)) "Out to watch at home " else "Out at home since ") + fmt(d.digital))
                     d.disc != null -> add((if (d.disc.isAfter(today)) "On disc " else "On disc since ") + fmt(d.disc))
@@ -199,10 +199,10 @@ fun CalendarNextLine(meta: Meta, onFocused: () -> Unit = {}) {
             GuideChip(
                 text = when {
                     st.recording && g != null -> "Recording on ${repo.channelLabel(g)}"
-                    st.series -> "Recording new episodes"
+                    st.series -> "Neue Folgen werden aufgenommen"
                     g != null && g.stopMs > now -> "Record on ${repo.channelLabel(g)}"
-                    st.waitRecord -> "Records when it's in your guide"
-                    else -> "Live TV options"
+                    st.waitRecord -> "Nimmt auf, wenn es in deinem Programm ist"
+                    else -> "Live-TV-Optionen"
                 },
                 onFocused = onFocused,
                 onClick = { live.entry = e; live.menu = true },
@@ -257,7 +257,7 @@ fun rememberEpisodeLiveTv(videoId: String?, season: Int?, episode: Int?): List<P
                     { liveAct(repo, entryPoint, live, scope, e, record = true) }
             )
         }
-        add("Live TV options (record, remind, channel…)" to { live.entry = e; live.menu = true })
+        add("Live-TV-Optionen (aufnehmen, erinnern, Kanal…)" to { live.entry = e; live.menu = true })
     }
 }
 
@@ -289,8 +289,8 @@ private fun GuideChip(text: String, onFocused: () -> Unit, onClick: () -> Unit, 
 private fun describe(e: CalendarEntry): String {
     val today = LocalDate.now()
     val day = when (ChronoUnit.DAYS.between(today, e.day)) {
-        0L -> "Today"
-        1L -> "Tomorrow"
+        0L -> "Heute"
+        1L -> "Morgen"
         in 2L..6L -> e.day.format(DateTimeFormatter.ofPattern("EEEE"))
         else -> e.day.format(DateTimeFormatter.ofPattern(if (e.day.year == today.year) "EEE MMM d" else "EEE MMM d, yyyy"))
     }
@@ -301,7 +301,7 @@ private fun describe(e: CalendarEntry): String {
         CalendarTag.SERIES_PREMIERE in e.tags -> "Series premiere"
         CalendarTag.SEASON_PREMIERE in e.tags -> "Season ${e.season} premieres"
         CalendarTag.SEASON_FINALE in e.tags || CalendarTag.SERIES_FINALE in e.tags -> "Next episode (finale)"
-        else -> "Next episode"
+        else -> "Nächste Folge"
     }
     return buildString {
         append(lead).append(": ")

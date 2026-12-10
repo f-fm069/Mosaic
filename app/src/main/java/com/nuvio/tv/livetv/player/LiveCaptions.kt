@@ -95,11 +95,11 @@ internal object LiveCaptions {
     }
 
     fun label(kind: String): String = when (kind) {
-        CC1 -> "Closed captions"
-        CC2 -> "Closed captions (CC2)"
-        CC3 -> "Closed captions (CC3)"
-        CC4 -> "Closed captions (CC4)"
-        else -> "Closed captions (digital)"
+        CC1 -> "Untertitel für Hörgeschädigte"
+        CC2 -> "Untertitel für Hörgeschädigte (CC2)"
+        CC3 -> "Untertitel für Hörgeschädigte (CC3)"
+        CC4 -> "Untertitel für Hörgeschädigte (CC4)"
+        else -> "Untertitel für Hörgeschädigte (digital)"
     }
 
     /** Short names for Stream Info: "CC1, Digital". */

@@ -30,17 +30,17 @@ internal fun startLabel(ev: SportsEvent, use24h: Boolean): String = when {
     ev.hasTime -> formatClock(ev.startMs, use24h)
     // Several days (a tournament, a race weekend): when it begins, not "All day".
     ev.endMs != null && ev.endMs - ev.startMs > 20 * 3_600_000L -> "Starts"
-    else -> "All day"
+    else -> "Ganztägig"
 }
 
 /** "in 1 h 51", "in 12 min", "Tonight", "Tomorrow". */
 internal fun untilLabel(startMs: Long, now: Long, dayEnd: Long): String {
     val m = ((startMs - now) / 60_000L).toInt()
     return when {
-        m <= 0 -> "Starting"
+        m <= 0 -> "Startet"
         m < 60 -> "in $m min"
         m < 6 * 60 -> "in ${m / 60} h ${m % 60}"
-        startMs < dayEnd -> "Later today"
+        startMs < dayEnd -> "Später heute"
         else -> ""
     }
 }
@@ -48,9 +48,9 @@ internal fun untilLabel(startMs: Long, now: Long, dayEnd: Long): String {
 /** What the corner of a card says: the game clock, "Started 1:00", "Final", or the start time. */
 internal fun cornerStatus(ev: SportsEvent, use24h: Boolean, hideScores: Boolean): String = when (ev.state) {
     GameState.LIVE -> if (!hideScores && ev.status != null && ev.source != EventSource.GUIDE && ev.hasScore) ev.status
-    else "Started " + formatClock(ev.startMs, use24h)
+    else "Gestartet " + formatClock(ev.startMs, use24h)
     GameState.POST -> if (ev.source == EventSource.GUIDE) "Ended" else (ev.status ?: "Final")
-    GameState.OFF -> ev.status ?: "Postponed"
+    GameState.OFF -> ev.status ?: "Verschoben"
     GameState.PRE -> startLabel(ev, use24h)
 }
 

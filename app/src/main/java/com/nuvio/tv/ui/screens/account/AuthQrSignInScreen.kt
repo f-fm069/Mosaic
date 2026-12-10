@@ -388,7 +388,8 @@ private fun AuthQrLoginPane(
                         focusedContentColor = Color.Black,
                         disabledContainerColor = AuthSecondaryButtonBackground.copy(alpha = 0.45f)
                     ),
-                    border = ButtonDefaults.border(
+                    shape = ButtonDefaults.shape(RoundedCornerShape(14.dp)),
+                border = ButtonDefaults.border(
                         border = androidx.tv.material3.Border(
                             border = androidx.compose.foundation.BorderStroke(1.dp, AuthSecondaryButtonBorder),
                             shape = RoundedCornerShape(16.dp)
@@ -417,6 +418,7 @@ private fun AuthQrLoginPane(
                     contentColor = AuthTextPrimary,
                     focusedContentColor = Color.Black
                 ),
+                shape = ButtonDefaults.shape(RoundedCornerShape(14.dp)),
                 border = ButtonDefaults.border(
                     border = androidx.tv.material3.Border(
                         border = androidx.compose.foundation.BorderStroke(1.dp, AuthSecondaryButtonBorder),
@@ -674,20 +676,21 @@ private fun displayVerificationUri(value: String): String = value
 @Composable
 private fun AuthTermsAcknowledgement() {
     val context = LocalContext.current
-    Row(
+    // Mosaic: the sentence and the link sit in a column, so a long (German) sentence no longer
+    // pushes the link into a narrow strip on the right.
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = stringResource(R.string.auth_qr_terms_prefix),
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium.copy(
                 color = AuthTextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
             )
         )
-        Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = stringResource(R.string.auth_qr_terms_link),
             modifier = Modifier
@@ -695,6 +698,7 @@ private fun AuthTermsAcknowledgement() {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://nuvio.tv/terms")))
                 }
                 .semantics { role = Role.Button },
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium.copy(
                 color = AuthTextPrimary,
                 fontSize = 13.sp,

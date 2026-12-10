@@ -149,7 +149,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
                     SettingsSelector(
                         title = stringResource(R.string.music_settings_autoplay),
                         detail = stringResource(R.string.music_settings_detail_radio),
-                        options = listOf("Off", "On"),
+                        options = listOf("Aus", "An"),
                         selectedIndex = if (autoplay) 1 else 0,
                         onSelect = { MusicPlayer.setAutoplay(it == 1) }
                     )
@@ -166,7 +166,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
                     SettingsSelector(
                         title = stringResource(R.string.music_settings_track_transition),
                         detail = stringResource(R.string.music_settings_detail_gapless),
-                        options = listOf("Gapless", "Fade 2s", "Fade 4s"),
+                        options = listOf("Lückenlos", "Überblenden 2 s", "Überblenden 4 s"),
                         selectedIndex = when (fadeSeconds) {
                             2 -> 1
                             4 -> 2
@@ -181,7 +181,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
                     SettingsSelector(
                         title = stringResource(R.string.music_settings_skip_silence),
                         detail = stringResource(R.string.music_settings_detail_skip_silence),
-                        options = listOf("Off", "On"),
+                        options = listOf("Aus", "An"),
                         selectedIndex = if (skipSilence) 1 else 0,
                         onSelect = { MusicPlayer.setSkipSilence(it == 1) }
                     )
@@ -230,7 +230,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
                         } else {
                             stringResource(R.string.music_settings_downloads_mobile)
                         },
-                        options = listOf("Off", "On"),
+                        options = listOf("Aus", "An"),
                         selectedIndex = if (wifiOnlyDownloads) 1 else 0,
                         onSelect = { MusicSettings.setWifiOnlyDownloads(it == 1) }
                     )

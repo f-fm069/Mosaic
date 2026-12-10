@@ -92,29 +92,29 @@ internal fun liveActions(
     if (st.recordedId != null && h.playRecording != null) add(MenuAction("Play the recording", null, h.playRecording))
     if (best != null && best.stopMs > now) {
         add(
-            if (st.recording) MenuAction("Cancel the recording", null, h.record)
+            if (st.recording) MenuAction("Aufnahme abbrechen", null, h.record)
             else MenuAction("Record this ${when (e.kind) { CalendarKind.MOVIE -> "movie"; CalendarKind.GAME -> "game"; else -> "episode" }}",
-                "On ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", h.record)
+                "Auf ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", h.record)
         )
     }
     if (e.kind == CalendarKind.EPISODE) {
         add(
-            if (st.series) MenuAction("Stop recording new episodes", "Recordings already made are kept", h.series)
-            else MenuAction("Record every new episode",
-                if (over) "From now on: each new one, as it shows up in your guide (not repeats)" else "Each new one, as it shows up in your guide (not repeats)", h.series)
+            if (st.series) MenuAction("Aufnahme neuer Folgen beenden", "Bereits gemachte Aufnahmen bleiben erhalten", h.series)
+            else MenuAction("Jede neue Folge aufnehmen",
+                if (over) "Ab jetzt: jede neue Folge, sobald sie in deinem Programm erscheint (keine Wiederholungen)" else "Jede neue Folge, sobald sie in deinem Programm erscheint (keine Wiederholungen)", h.series)
         )
     }
     if (best != null && best.startMs > now) {
-        add(if (st.reminder) MenuAction("Cancel the reminder", null, h.remind) else MenuAction("Remind me when it starts", "A message a minute before, with Watch", h.remind))
+        add(if (st.reminder) MenuAction("Erinnerung abbrechen", null, h.remind) else MenuAction("Erinnere mich, wenn es beginnt", "A message a minute before, with Watch", h.remind))
     }
     if (!over && (e.kind != CalendarKind.GAME || channels.size > 1) && (channels.isEmpty() || channels.any { it.stopMs > now })) {
         add(
             MenuAction(
-                "Choose the channel",
+                "Kanal wählen",
                 when (channels.size) {
-                    0 -> "Not found in your guide: search all your channels"
-                    1 -> "Found on 1 of your channels · or search all of them"
-                    else -> "Found on ${channels.size} of your channels · or search all of them"
+                    0 -> "In deinem Programm nicht gefunden: in allen Kanälen suchen"
+                    1 -> "Auf 1 deiner Kanäle gefunden · oder in allen suchen"
+                    else -> "Auf ${channels.size} deiner Kanäle gefunden · oder in allen suchen"
                 },
                 h.choose
             )
@@ -125,19 +125,19 @@ internal fun liveActions(
             MenuAction(
                 if (h.myChannel != null) "Change the channel for this show" else "Set the channel for this show",
                 if (h.myChannel != null) "Now: ${h.myChannel} (pick \"Use the guide's channels\" to undo)"
-                else "When it isn't found in your guide, or on the wrong channel",
+                else "Wenn es in deinem Programm nicht gefunden wird oder auf dem falschen Kanal",
                 h.setChannel
             )
         )
     }
     if (canWait || st.waitRecord || st.waitRemind) {
         add(
-            if (st.waitRecord) MenuAction("Don't record it when it's in my guide", null, h.waitRecord)
-            else MenuAction("Record it when it's in my guide", "Your guide doesn't go that far ahead yet: it's set the moment it does", h.waitRecord)
+            if (st.waitRecord) MenuAction("Nicht aufnehmen, wenn es in meinem Programm ist", null, h.waitRecord)
+            else MenuAction("Aufnehmen, wenn es in meinem Programm ist", "Dein Programmführer reicht noch nicht so weit: es wird gesetzt, sobald er es tut", h.waitRecord)
         )
         add(
-            if (st.waitRemind) MenuAction("Don't remind me when it's in my guide", null, h.waitRemind)
-            else MenuAction("Remind me when it's in my guide", null, h.waitRemind)
+            if (st.waitRemind) MenuAction("Nicht erinnern, wenn es in meinem Programm ist", null, h.waitRemind)
+            else MenuAction("Erinnere mich, wenn es in meinem Programm ist", null, h.waitRemind)
         )
     }
 }
@@ -492,7 +492,7 @@ internal fun LiveMenuHost(state: LiveMenuState, kicker: String) {
                         )
                     )
                     CalendarNav.openLiveTv()
-                } else LiveTvNotice.show("This channel can't replay it from the start")
+                } else LiveTvNotice.show("Dieser Kanal kann es nicht von Anfang an wiederholen")
             },
             record = { close(); liveAct(repo, entryPoint, state, scope, e, record = true) },
             series = { close(); scope.launch { LiveTvNotice.show(repo.toggleSeries(e)) } },
@@ -540,7 +540,7 @@ internal fun LiveMenuHost(state: LiveMenuState, kicker: String) {
                 scope.launch {
                     repo.forgetSaved(saved.second)
                     state.entry = repo.rematch(e)
-                    LiveTvNotice.show("Forgotten: the Calendar picks the channel itself again")
+                    LiveTvNotice.show("Vergessen: der Kalender wählt den Kanal wieder selbst")
                 }
             }),
             onSearchAll = { state.picker = null; state.search = true }

@@ -72,12 +72,12 @@ fun rememberLiveBell(program: EpgProgram?, channel: LiveChannel?): LiveBell? {
     if (movie && program.stopMs <= System.currentTimeMillis()) return null
     val on = follows.let { repo.isLiveBellOn(title, program, channel) }
     val label = when {
-        movie && on -> "Take this movie off your Calendar"
-        movie -> "Ring the bell: put this movie on your Calendar"
-        on -> "Turn off the bell for this show"
-        else -> "Ring the bell: follow this show"
+        movie && on -> "Diesen Film aus dem Kalender nehmen"
+        movie -> "Glocke läuten: diesen Film in den Kalender setzen"
+        on -> "Glocke für diese Serie ausschalten"
+        else -> "Glocke läuten: dieser Serie folgen"
     }
-    return LiveBell(on = on, label = label, value = if (on) "On" else "Off", isMovie = movie) {
+    return LiveBell(on = on, label = label, value = if (on) "An" else "Aus", isMovie = movie) {
         scope.launch { LiveTvNotice.show(repo.toggleLiveBell(title, program, channel)) }
     }
 }

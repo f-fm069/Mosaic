@@ -295,7 +295,7 @@ private fun SidebarNavigationItem(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val colors = NuvioTheme.colors
-    val shape = RoundedCornerShape(NuvioRadii.tokens.full)
+    val shape = RoundedCornerShape(14.dp) // Mosaic: rounded rectangle instead of a full pill
     val palette = NuvioTheme.palette
     val accentColor = palette.secondary
     val backgroundColorTarget = when {
@@ -465,7 +465,7 @@ private fun SidebarProfileItem(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val colors = NuvioTheme.colors
-    val shape = RoundedCornerShape(NuvioRadii.tokens.full)
+    val shape = RoundedCornerShape(14.dp) // Mosaic: rounded rectangle instead of a full pill
     val backgroundColor = if (isFocused) Color.White.copy(alpha = 0.12f) else Color.Transparent
     Card(
         onClick = onClick,

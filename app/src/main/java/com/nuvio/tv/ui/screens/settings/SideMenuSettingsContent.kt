@@ -96,10 +96,10 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         SideMenuPages.HOME -> {
             val off = id in hidden && startRoute != null
             PageRow("Home", if (startRoute == null) "Continue Watching, new-episode cards and your rows. To take Home off the menu, open the app on another page first (above)."
-                else "Continue Watching, new-episode cards and your rows. Off: Home leaves the menu, and anything that would go back to Home goes to the page the app opens on.",
+                else "Weiterschauen, Karten für neue Folgen und deine Reihen. Aus: Die Startseite verlässt das Menü, und alles, was zur Startseite zurückführen würde, geht zur Startseite der App.",
                 !off) {
                 if (!off && startRoute == null) {
-                    LiveTvNotice.show("Pick another page in Open the App On first")
+                    LiveTvNotice.show("Wähle zuerst unter „App öffnen auf“ eine andere Seite")
                     dialog = "start"
                 } else setHidden(id, !off)
             }
@@ -108,25 +108,25 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         SideMenuPages.LIBRARY -> PageRow("Library", "Your saved movies and shows", id !in hidden) { setHidden(id, id !in hidden) }
         SideMenuPages.DISCOVER -> PageRow(
             "Discover", "Browse by genre, network and more", discover != DiscoverLocation.OFF,
-            value = when (discover) { DiscoverLocation.IN_SIDEBAR -> "In the menu"; DiscoverLocation.IN_SEARCH -> "Inside Search"; DiscoverLocation.OFF -> "Off" }
+            value = when (discover) { DiscoverLocation.IN_SIDEBAR -> "Im Menü"; DiscoverLocation.IN_SEARCH -> "In der Suche"; DiscoverLocation.OFF -> "Aus" }
         ) { dialog = "discover" }
         SideMenuPages.CALENDAR -> {
             val mode = when { id in hidden -> "OFF"; s.calendarInMenu -> "ALWAYS"; else -> "BELL" }
             PageRow(
-                "Calendar",
+                "Kalender",
                 when (mode) {
-                    "OFF" -> "Off: no bells on show pages, no new-episode cards on Home"
-                    "ALWAYS" -> "Release dates of your shows and movies, bells on show pages and new-episode cards on Home"
-                    else -> "Shows up in the menu by itself once your shows (watch history, Library or a bell) have episodes coming"
+                    "OFF" -> "Aus: keine Glocken auf Serienseiten, keine Karten für neue Folgen auf der Startseite"
+                    "ALWAYS" -> "Erscheinungstermine deiner Serien und Filme, Glocken auf Serienseiten und Karten für neue Folgen auf der Startseite"
+                    else -> "Erscheint von selbst im Menü, sobald deine Serien (Verlauf, Bibliothek oder Glocke) kommende Folgen haben"
                 },
                 mode != "OFF",
-                value = when (mode) { "OFF" -> "Off"; "ALWAYS" -> "Always in the menu"; else -> "Automatic" }
+                value = when (mode) { "OFF" -> "Aus"; "ALWAYS" -> "Immer im Menü"; else -> "Automatisch" }
             ) { dialog = "calendar" }
         }
-        SideMenuPages.LIVE_TV -> PageRow("Live TV", "The guide, Recordings, the Live TV row on Home and channels in Search", s.showInSidebar) {
+        SideMenuPages.LIVE_TV -> PageRow("Live TV", "Der Programmführer, Aufnahmen, die Live-TV-Reihe auf der Startseite und Kanäle in der Suche", s.showInSidebar) {
             update { it.copy(showInSidebar = !it.showInSidebar) }
         }
-        SideMenuPages.SPORTS -> PageRow("Sports", "The Sports page, game reminders and scores on the info bar", sportsSettings.showInSidebar) {
+        SideMenuPages.SPORTS -> PageRow("Sports", "Die Sportseite, Spiel-Erinnerungen und Spielstände in der Infoleiste", sportsSettings.showInSidebar) {
             sports.updateSettings { it.copy(showInSidebar = !it.showInSidebar) }
         }
         SideMenuPages.ON_DEMAND -> {
@@ -136,27 +136,27 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 when {
                     mode == "OFF" -> "Off: no On Demand page, no On Demand in Search or in the stream list"
                     mode == "NO_MENU" -> "Not in the menu. Your provider's movies and series still show in Search and in the stream list"
-                    onDemandHas -> "Your provider's movies and series: the page, in Search and in the stream list"
-                    else -> "Your provider's movies and series. Shows up once they're imported (Settings → Live TV → On Demand)"
+                    onDemandHas -> "Filme und Serien deines Anbieters: die Seite, in der Suche und in der Streamliste"
+                    else -> "Filme und Serien deines Anbieters. Erscheint, sobald sie importiert sind (Einstellungen → Live TV → On Demand)"
                 },
                 mode != "OFF",
-                value = when (mode) { "OFF" -> "Off"; "NO_MENU" -> "Off the menu only"; else -> "On" }
+                value = when (mode) { "OFF" -> "Aus"; "NO_MENU" -> "Nur aus dem Menü"; else -> "An" }
             ) { dialog = "on_demand" }
         }
         SideMenuPages.RECORDINGS -> PageRow(
-            "Recordings",
-            if (s.recordingsInSidebar) "In the menu once anything is recorded or set to record. Always in Live TV too (● by the guide's ⚙)"
-            else "Off the menu only: recording still works, and Recordings is always in Live TV (● by the guide's ⚙)",
+            "Aufnahmen",
+            if (s.recordingsInSidebar) "Im Menü, sobald etwas aufgenommen oder zur Aufnahme vorgemerkt ist. Immer auch in Live TV (● beim ⚙ des Programmführers)"
+            else "Nur aus dem Menü: Aufnehmen funktioniert weiter, und Aufnahmen sind immer in Live TV (● beim ⚙ des Programmführers)",
             s.recordingsInSidebar
         ) { update { it.copy(recordingsInSidebar = !it.recordingsInSidebar) } }
         SideMenuPages.YOUTUBE -> PageRow(
             "OneTube",
-            "The OneTube YouTube section: Home, subscriptions, search, playlists and playback",
+            "Der OneTube-YouTube-Bereich: Startseite, Abos, Suche, Playlists und Wiedergabe",
             id !in hidden
         ) { setHidden(id, id !in hidden) }
         SideMenuPages.MUSIC -> PageRow(
             musicLabel,
-            "YouTube Music browsing, playback, lyrics, downloads, library and party",
+            "YouTube-Music-Durchsuchen, Wiedergabe, Songtexte, Downloads, Bibliothek und Party",
             id !in hidden
         ) { setHidden(id, id !in hidden) }
         else -> PageRow(id, "", true) {}
@@ -178,8 +178,8 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
     val first = initialFocusRequester ?: remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(
-            title = "Menu & Features",
-            subtitle = "What's in the app, its order in the side menu, and the page it opens on. A page that's off is off everywhere."
+            title = "Menü & Funktionen",
+            subtitle = "Was in der App ist, die Reihenfolge im Seitenmenü und die Seite, auf der sie öffnet. Eine ausgeschaltete Seite ist überall aus."
         )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -187,10 +187,10 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
             item(key = "start") {
-                SettingsGroupCard(title = "When the App Starts") {
+                SettingsGroupCard(title = "Beim Start der App") {
                     SettingsActionRow(
-                        title = "Open the App On",
-                        subtitle = "The app opens straight on this page; Back opens the menu as usual. Takes effect the next time the app starts.",
+                        title = "App öffnen auf",
+                        subtitle = "Die App öffnet direkt auf dieser Seite; Zurück öffnet wie gewohnt das Menü. Wirkt beim nächsten Start der App.",
                         value = startLabel,
                         onClick = { dialog = "start" },
                         modifier = Modifier.focusRequester(first)
@@ -198,7 +198,7 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 }
             }
             item(key = "pages") {
-                SettingsGroupCard(title = "Pages", subtitle = "OK turns a page on or off. The arrows move it up or down the menu. Settings always stays at the bottom.") {
+                SettingsGroupCard(title = "Seiten", subtitle = "OK turns a page on or off. The arrows move it up or down the menu. Settings always stays at the bottom.") {
                     order.forEachIndexed { index, id ->
                         val r = rowFor(id)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -226,16 +226,16 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 }
             }
             item(key = "look") {
-                SettingsGroupCard(title = "How the Menu Looks") {
+                SettingsGroupCard(title = "Wie das Menü aussieht") {
                     SettingsToggleRow(
-                        title = "Line Above Live TV",
-                        subtitle = "The thin line between Nuvio's pages and the Live TV pages. Off: the pages sit a little closer together.",
+                        title = "Linie über Live TV",
+                        subtitle = "Die dünne Linie zwischen den Nuvio-Seiten und den Live-TV-Seiten. Aus: die Seiten rücken etwas näher zusammen.",
                         checked = s.sideMenuLine,
                         onToggle = { update { it.copy(sideMenuLine = !it.sideMenuLine) } }
                     )
                     SettingsToggleRow(
-                        title = "Shrink the Menu to Fit",
-                        subtitle = "When there are more pages than fit on screen, the menu gets a little smaller so everything shows without scrolling. Off: the menu scrolls.",
+                        title = "Menü zum Einpassen verkleinern",
+                        subtitle = "Wenn mehr Seiten da sind, als auf den Bildschirm passen, wird das Menü etwas kleiner, damit alles ohne Scrollen sichtbar ist. Aus: das Menü scrollt.",
                         checked = s.sideMenuFit,
                         onToggle = { update { it.copy(sideMenuFit = !it.sideMenuFit) } }
                     )
@@ -244,11 +244,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             item(key = "reset") {
                 SettingsGroupCard {
                     SettingsActionRow(
-                        title = "Put Back the Usual Order",
-                        subtitle = "Home, Discover, Search, Library, Calendar, Live TV, Sports, On Demand, Recordings",
+                        title = "Übliche Reihenfolge wiederherstellen",
+                        subtitle = "Startseite, Entdecken, Suche, Bibliothek, Kalender, Live TV, Sports, On Demand, Aufnahmen",
                         onClick = {
                             update { it.copy(sideMenuOrder = "") }
-                            LiveTvNotice.show("Menu order put back")
+                            LiveTvNotice.show("Menü-Reihenfolge zurückgesetzt")
                         }
                     )
                 }
@@ -258,7 +258,7 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
 
     when (dialog) {
         "start" -> SettingsSingleChoiceDialog(
-            title = "Open the App On",
+            title = "App öffnen auf",
             options = startChoices.map { SettingsPickerOption(it.first, it.second) },
             selectedValue = if (startRoute == null) "HOME" else s.openOn,
             onOptionSelected = { v ->
@@ -272,11 +272,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             onDismiss = { dialog = null }
         )
         "discover" -> SettingsSingleChoiceDialog(
-            title = "Discover",
+            title = "Entdecken",
             options = listOf(
-                SettingsPickerOption(DiscoverLocation.IN_SIDEBAR, "In the menu", "Its own page in the side menu"),
-                SettingsPickerOption(DiscoverLocation.IN_SEARCH, "Inside Search", "A tab on the Search page"),
-                SettingsPickerOption(DiscoverLocation.OFF, "Off", null)
+                SettingsPickerOption(DiscoverLocation.IN_SIDEBAR, "Im Menü", "Eigene Seite im Seitenmenü"),
+                SettingsPickerOption(DiscoverLocation.IN_SEARCH, "In der Suche", "A tab on the Search page"),
+                SettingsPickerOption(DiscoverLocation.OFF, "Aus", null)
             ),
             selectedValue = discover,
             onOptionSelected = { v -> scope.launch { layout.setDiscoverLocation(v) }; dialog = null },
@@ -285,9 +285,9 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         "on_demand" -> SettingsSingleChoiceDialog(
             title = "On Demand",
             options = listOf(
-                SettingsPickerOption("ON", "On", "In the menu, in Search and in the stream list"),
-                SettingsPickerOption("NO_MENU", "Off the menu only", "No page in the menu; still in Search and in the stream list"),
-                SettingsPickerOption("OFF", "Off", "Nowhere: no page, no Search results, not in the stream list")
+                SettingsPickerOption("ON", "An", "Im Menü, in der Suche und in der Streamliste"),
+                SettingsPickerOption("NO_MENU", "Nur aus dem Menü", "Keine Seite im Menü; weiterhin in der Suche und in der Streamliste"),
+                SettingsPickerOption("OFF", "Aus", "Nirgends: keine Seite, keine Suchergebnisse, nicht in der Streamliste")
             ),
             selectedValue = when { !s.onDemandEnabled -> "OFF"; s.onDemandInSidebar -> "ON"; else -> "NO_MENU" },
             onOptionSelected = { v ->
@@ -297,11 +297,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             onDismiss = { dialog = null }
         )
         "calendar" -> SettingsSingleChoiceDialog(
-            title = "Calendar",
+            title = "Kalender",
             options = listOf(
-                SettingsPickerOption("BELL", "Automatic", "In the menu once your shows have episodes coming"),
-                SettingsPickerOption("ALWAYS", "Always in the menu", "Including Airing Today, before you follow anything"),
-                SettingsPickerOption("OFF", "Off", "No Calendar, no bells, no new-episode cards on Home")
+                SettingsPickerOption("BELL", "Automatisch", "Im Menü, sobald deine Serien kommende Folgen haben"),
+                SettingsPickerOption("ALWAYS", "Immer im Menü", "Einschließlich „Heute im Programm“, bevor du etwas verfolgst"),
+                SettingsPickerOption("OFF", "Aus", "Kein Kalender, keine Glocken, keine Karten für neue Folgen auf der Startseite")
             ),
             selectedValue = when { SideMenuPages.CALENDAR in hidden -> "OFF"; s.calendarInMenu -> "ALWAYS"; else -> "BELL" },
             onOptionSelected = { v ->
@@ -371,8 +371,8 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
     val first = initialFocusRequester ?: remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(
-            title = "Calendar",
-            subtitle = "When your shows' new episodes and your movies come out (shows whose bell you rang, your Library, and what you're watching)"
+            title = "Kalender",
+            subtitle = "Wann neue Folgen deiner Serien und deine Filme erscheinen (Serien mit Glocke, deine Bibliothek und was du gerade schaust)"
         )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -380,50 +380,50 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
             item(key = "home") {
-                SettingsGroupCard(title = "On Home") {
+                SettingsGroupCard(title = "Auf der Startseite") {
                     SettingsToggleRow(
-                        "New Episode Cards",
+                        "Karten für neue Folgen",
                         "A card in Continue Watching when a new episode of a show whose bell you rang is out. OK finds its sources.",
                         s.calendarNewEpisodeCards,
                         { update { it.copy(calendarNewEpisodeCards = !it.calendarNewEpisodeCards) } },
                         modifier = Modifier.focusRequester(first)
                     )
                     SettingsToggleRow(
-                        "Your Shows in the Upcoming Row",
-                        "The next episodes of your shows in the coming week, in Home's Upcoming row",
+                        "Deine Serien in der Reihe „Demnächst“",
+                        "Die nächsten Folgen deiner Serien in der kommenden Woche, in der Reihe „Demnächst“ der Startseite",
                         s.calendarUpcomingRow,
                         { update { it.copy(calendarUpcomingRow = !it.calendarUpcomingRow) } }
                     )
                 }
             }
             item(key = "detail_pages") {
-                SettingsGroupCard(title = "Show and Movie Pages") {
+                SettingsGroupCard(title = "Serien- und Filmseiten") {
                     SettingsToggleRow(
-                        "Live TV Options Button",
-                        "The Live TV button under the buttons on a show or movie page (record, remind, channel). Off hides it; recordings and reminders you already set stay.",
+                        "Live-TV-Optionen-Knopf",
+                        "Der Live-TV-Knopf unter den Knöpfen auf einer Serien- oder Filmseite (aufnehmen, erinnern, Kanal). Aus blendet ihn aus; bereits gesetzte Aufnahmen und Erinnerungen bleiben.",
                         s.pageLiveTvOptions,
                         { update { it.copy(pageLiveTvOptions = !it.pageLiveTvOptions) } }
                     )
                 }
             }
             item(key = "page") {
-                SettingsGroupCard(title = "The Calendar") {
+                SettingsGroupCard(title = "Der Kalender") {
                     SettingsToggleRow(
-                        "Games for Teams You Follow",
-                        "Your Sports teams' games, with the channel showing them (not whole leagues). Scores follow Hide Scores in Sports settings",
+                        "Spiele der Teams, denen du folgst",
+                        "Spiele deiner Sport-Teams mit dem Kanal, der sie zeigt (nicht ganze Ligen). Spielstände folgen „Ergebnisse ausblenden“ in den Sports-Einstellungen",
                         s.calendarSports,
                         { update { it.copy(calendarSports = !it.calendarSports) } }
                     )
                     SettingsToggleRow(
-                        "Hide Spoilers",
-                        "Episodes past the next one you'd watch don't show their titles or pictures",
+                        "Spoiler ausblenden",
+                        "Folgen nach der nächsten, die du schauen würdest, zeigen keine Titel oder Bilder",
                         s.calendarHideSpoilers,
                         { update { it.copy(calendarHideSpoilers = !it.calendarHideSpoilers) } }
                     )
                     SettingsActionRow(
-                        title = "Opens In",
-                        subtitle = "The list by day, a week, or a month at a time",
-                        value = when (s.calendarView) { "MONTH" -> "Month"; "WEEK" -> "Week"; else -> "List" },
+                        title = "Öffnet in",
+                        subtitle = "Die Liste nach Tag, Woche oder Monat",
+                        value = when (s.calendarView) { "MONTH" -> "Monat"; "WEEK" -> "Woche"; else -> "Liste" },
                         onClick = {
                             update {
                                 it.copy(calendarView = when (it.calendarView) { "MONTH" -> "LIST"; "WEEK" -> "MONTH"; else -> "WEEK" })
@@ -431,22 +431,22 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                         }
                     )
                     SettingsActionRow(
-                        title = "Picking an Episode in Your Guide",
+                        title = "Folge im Programmführer wählen",
                         subtitle = "OK on an episode that's in your Live TV guide opens its Live TV options (watch, record, remind) or the show's page",
                         value = if (s.calendarOkAction == "PAGE") "Show page" else "Live TV options",
                         onClick = { update { it.copy(calendarOkAction = if (it.calendarOkAction == "PAGE") "LIVE" else "PAGE") } }
                     )
                     var savedOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     SettingsActionRow(
-                        title = "Saved Channels",
-                        subtitle = "Channels you told the Calendar to use, for a network or for one show: change or forget them",
-                        value = "Open",
+                        title = "Gespeicherte Kanäle",
+                        subtitle = "Kanäle, die du dem Kalender für einen Sender oder eine Serie genannt hast: ändern oder vergessen",
+                        value = "Öffnen",
                         onClick = { savedOpen = true }
                     )
                     if (savedOpen) com.nuvio.tv.livetv.calendar.CalendarSavedChannelsDialog(onDismiss = { savedOpen = false })
                     SettingsActionRow(
-                        title = "Your Country",
-                        subtitle = "For Airing Today and movie release dates",
+                        title = "Dein Land",
+                        subtitle = "Für „Heute im Programm“ und Kinostarts",
                         value = countries.firstOrNull { it.first == s.calendarCountry }?.second ?: s.calendarCountry,
                         onClick = {
                             val i = countries.indexOfFirst { it.first == s.calendarCountry }
@@ -454,23 +454,23 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                         }
                     )
                     SettingsToggleRow(
-                        "Airing Today: Leave Out News and Talk Shows",
-                        "Also sports and panel shows",
+                        "Heute im Programm: Nachrichten und Talkshows auslassen",
+                        "Auch Sport- und Panel-Sendungen",
                         s.calendarSkipNewsTalk,
                         { update { it.copy(calendarSkipNewsTalk = !it.calendarSkipNewsTalk) } }
                     )
                 }
             }
             item(key = "data") {
-                SettingsGroupCard(title = "Your Shows") {
+                SettingsGroupCard(title = "Deine Serien") {
                     SettingsActionRow(
-                        title = "Look Up All Shows Again",
-                        subtitle = if (state.loading) "Looking up…" else
+                        title = "Alle Serien erneut abfragen",
+                        subtitle = if (state.loading) "Wird abgefragt…" else
                             "${state.showCount} shows and movies on your Calendar · ${follows.size} bell${if (follows.size == 1) "" else "s"} rung" +
                                 if (hiddenShows.isNotEmpty()) " · ${hiddenShows.size} hidden" else "",
                         onClick = {
                             calendar.refresh(force = true)
-                            LiveTvNotice.show("Looking up your shows again")
+                            LiveTvNotice.show("Deine Serien werden erneut abgefragt")
                         }
                     )
                 }

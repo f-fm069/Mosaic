@@ -76,17 +76,17 @@ enum class YtTab(
     val grid: Boolean = false
 ) {
     // No Trending: YouTube retired that page, and its requests are now refused.
-    HOME("Home", R.string.onetube_tab_home),
-    SUBSCRIPTIONS("Subscriptions", R.string.onetube_tab_subscriptions, needsSignIn = true, grid = true),
-    HISTORY("History", R.string.onetube_tab_history, needsSignIn = true, grid = true),
+    HOME("Startseite", R.string.onetube_tab_home),
+    SUBSCRIPTIONS("Abos", R.string.onetube_tab_subscriptions, needsSignIn = true, grid = true),
+    HISTORY("Verlauf", R.string.onetube_tab_history, needsSignIn = true, grid = true),
     PLAYLISTS("Playlists", R.string.onetube_tab_playlists, needsSignIn = true, grid = true),
     LIVE("Live", R.string.onetube_tab_live),
     MUSIC("Music", R.string.onetube_tab_music),
     GAMING("Gaming", R.string.onetube_tab_gaming),
-    NEWS("News", R.string.onetube_tab_news),
+    NEWS("Nachrichten", R.string.onetube_tab_news),
     SPORTS("Sports", R.string.onetube_tab_sports),
     SHORTS("Shorts", R.string.onetube_tab_shorts, grid = true),
-    CHANNELS("Channels", R.string.onetube_tab_channels, needsSignIn = true, grid = true)
+    CHANNELS("Kanäle", R.string.onetube_tab_channels, needsSignIn = true, grid = true)
 }
 
 data class YtUiState(
@@ -609,7 +609,7 @@ class YouTubeViewModel @Inject constructor(
                 if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
             }
         }
-        throw last ?: IllegalStateException("No answer from OneTube")
+        throw last ?: IllegalStateException("Keine Antwort von OneTube")
     }
 
     private sealed interface Feed {
@@ -813,7 +813,7 @@ class YouTubeViewModel @Inject constructor(
                 } else {
                     current.copy(
                         busy = false,
-                        message = if (ok) "Saved to $trimmed" else "Couldn't create the playlist."
+                        message = if (ok) "Gespeichert unter $trimmed" else "Die Playlist konnte nicht erstellt werden."
                     )
                 }
             }
@@ -1071,7 +1071,7 @@ class YouTubeViewModel @Inject constructor(
 
     /** Looks up the stream details for [video]; slow (several requests), so call off the main thread. */
     private fun resolveBlocking(video: YtItem): YtPlayable {
-        val videoId = video.videoId ?: error("Not a video")
+        val videoId = video.videoId ?: error("Kein Video")
         // Start from the default client every time. The TV client can spend 20+ seconds on its
         // SABR/PO-token path before we switch; VISIONOS returns plain DASH quickly.
         runCatching { service.resetPlaybackClient() }
@@ -1182,7 +1182,7 @@ class YouTubeViewModel @Inject constructor(
 
     /** One lookup per video at a time: hovering a card and then pressing OK share the same request. */
     private fun lookup(video: YtItem): Deferred<Result<YtPlayable>> {
-        val id = video.videoId ?: return CompletableDeferred(Result.failure(IllegalStateException("Not a video")))
+        val id = video.videoId ?: return CompletableDeferred(Result.failure(IllegalStateException("Kein Video")))
         resolved[id]?.takeIf { it.isFresh }?.let { return CompletableDeferred(Result.success(it)) }
         return inflight.getOrPut(id) {
             viewModelScope.async(Dispatchers.IO) {

@@ -42,8 +42,8 @@ internal fun settingsSearchIndex(
             id = "category:${section.category.name}",
             title = section.title,
             subtitle = when (section.category) {
-                SettingsCategory.LIVE_TV -> "Live TV: playlists, guides and recordings"
-                else -> "Settings page"
+                SettingsCategory.LIVE_TV -> "Live TV: Playlists, Programmführer und Aufnahmen"
+                else -> "Einstellungsseite"
             },
             category = section.category,
             icon = section.icon,
@@ -57,7 +57,7 @@ internal fun settingsSearchIndex(
             results += SettingsSearchResult(
                 id = "playback:${entry.section.name}",
                 title = entry.title,
-                subtitle = "Playback · ${entry.description}",
+                subtitle = "Wiedergabe · ${entry.description}",
                 category = SettingsCategory.PLAYBACK,
                 icon = visible[SettingsCategory.PLAYBACK]?.icon,
                 playbackSection = entry.section,
@@ -70,7 +70,7 @@ internal fun settingsSearchIndex(
         results += SettingsSearchResult(
             id = "content:addons",
             title = "Addons",
-            subtitle = "Content & Discovery · Add-ons, catalogs and collections",
+            subtitle = "Inhalte & Entdecken · Add-ons, Kataloge und Sammlungen",
             category = SettingsCategory.CONTENT_DISCOVERY,
             icon = visible[SettingsCategory.CONTENT_DISCOVERY]?.icon,
             route = SettingsSearchRoute.Addons,
@@ -80,7 +80,7 @@ internal fun settingsSearchIndex(
             results += SettingsSearchResult(
                 id = "content:cloudstream",
                 title = "Plugins",
-                subtitle = "Content & Discovery · CloudStream extensions and repositories",
+                subtitle = "Inhalte & Entdecken · CloudStream-Erweiterungen und Repositories",
                 category = SettingsCategory.CONTENT_DISCOVERY,
                 icon = visible[SettingsCategory.CONTENT_DISCOVERY]?.icon,
                 route = SettingsSearchRoute.CloudStream,
@@ -147,122 +147,122 @@ private data class PlaybackSearchEntry(
 private val playbackEntries = listOf(
     PlaybackSearchEntry(
         PlaybackSection.PLAYER, "Player",
-        "Default player, internal engine and fallback", "player exo exoplayer mpv engine"
+        "Standard-Player, interne Engine und Ausweichlösung", "player exo exoplayer mpv engine"
     ),
     PlaybackSearchEntry(
         PlaybackSection.STREAM_SELECTION, "Stream Selection",
-        "How a stream is picked when you press play", "stream auto play source selection"
+        "Wie ein Stream gewählt wird, wenn du auf Abspielen drückst", "stream auto play source selection"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.UP_NEXT, "Up Next",
-        "Next episode autoplay and post-play", "next episode autoplay"
+        PlaybackSection.UP_NEXT, "Als Nächstes",
+        "Nächste Folge automatisch abspielen und Nachspann", "next episode autoplay"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.SKIP_SEGMENTS, "Skip Segments",
-        "Skip intros, recaps and credits", "skip intro recap credits"
+        PlaybackSection.SKIP_SEGMENTS, "Segmente überspringen",
+        "Intros, Rückblicke und Abspänne überspringen", "skip intro recap credits"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.PLAYER_INTERFACE, "Player Interface",
-        "Overlays, clock, playback info and player buttons", "overlay osd clock controls buttons playback info resolution codec speed hide clean minimal"
+        PlaybackSection.PLAYER_INTERFACE, "Player-Oberfläche",
+        "Einblendungen, Uhr, Wiedergabeinfos und Player-Knöpfe", "overlay osd clock controls buttons playback info resolution codec speed hide clean minimal"
     ),
     PlaybackSearchEntry(
         PlaybackSection.AUDIO, "Audio",
-        "Languages, decoding and audio output", "audio sound passthrough downmix language"
+        "Sprachen, Dekodierung und Audioausgabe", "audio sound passthrough downmix language"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.SUBTITLES, "Subtitles",
-        "Language, style and render mode", "subtitle subtitles cc captions closed captions"
+        PlaybackSection.SUBTITLES, "Untertitel",
+        "Sprache, Stil und Darstellungsmodus", "subtitle subtitles cc captions closed captions"
     ),
     PlaybackSearchEntry(
         PlaybackSection.VIDEO, "Video",
-        "Frame rate matching, Dolby Vision and HDR", "video hdr dolby vision frame rate afr resolution"
+        "Bildrate anpassen, Dolby Vision und HDR", "video hdr dolby vision frame rate afr resolution"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.CAPABILITIES, "Device Capabilities",
-        "What this device can decode and pass through", "format check codec capabilities hdr dts passthrough"
+        PlaybackSection.CAPABILITIES, "Gerätefähigkeiten",
+        "Was dieses Gerät dekodieren und weitergeben kann", "format check codec capabilities hdr dts passthrough"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.BUFFER_NETWORK, "Buffer & Network",
-        "Memory and how streams are fetched", "buffer cache network memory"
+        PlaybackSection.BUFFER_NETWORK, "Puffer & Netzwerk",
+        "Speicher und wie Streams abgerufen werden", "buffer cache network memory"
     ),
     PlaybackSearchEntry(
         PlaybackSection.P2P, "P2P Streaming",
-        "Peer-to-peer torrent streams", "p2p torrent peer"
+        "Peer-to-Peer-Torrent-Streams", "p2p torrent peer"
     )
 )
 
 private val integrationEntries = listOf(
     SettingsSearchResult(
-        "integration:debrid", "Debrid", "Integration · Real-Debrid, TorBox and other services",
+        "integration:debrid", "Debrid", "Integration · Real-Debrid, TorBox und andere Dienste",
         SettingsCategory.INTEGRATION, keywords = "debrid real debrid torbox premium"
     ),
     SettingsSearchResult(
-        "integration:tmdb", "TMDB", "Integration · Metadata and artwork",
+        "integration:tmdb", "TMDB", "Integration · Metadaten und Titelbilder",
         SettingsCategory.INTEGRATION, keywords = "tmdb metadata posters artwork"
     ),
     SettingsSearchResult(
-        "integration:mdblist", "MDBList", "Integration · Ratings and lists",
+        "integration:mdblist", "MDBList", "Integration · Bewertungen und Listen",
         SettingsCategory.INTEGRATION, keywords = "mdblist ratings list"
     ),
     SettingsSearchResult(
-        "integration:animeskip", "AnimeSkip", "Integration · Skip anime intros and credits",
+        "integration:animeskip", "AnimeSkip", "Integration · Anime-Intros und Abspänne überspringen",
         SettingsCategory.INTEGRATION, keywords = "anime skip intro outro"
     )
 )
 
 private val trackingEntries = listOf(
     SettingsSearchResult(
-        "tracking:trakt", "Trakt", "Tracking · Watch progress and scrobbling",
+        "tracking:trakt", "Trakt", "Tracking · Fortschritt und Scrobbling",
         SettingsCategory.TRACKING, keywords = "trakt scrobble progress"
     ),
     SettingsSearchResult(
-        "tracking:simkl", "Simkl", "Tracking · Watch progress and lists",
+        "tracking:simkl", "Simkl", "Tracking · Fortschritt und Listen",
         SettingsCategory.TRACKING, keywords = "simkl scrobble progress"
     ),
     SettingsSearchResult(
-        "tracking:mdblist", "MDBList", "Tracking · Ratings and lists",
+        "tracking:mdblist", "MDBList", "Tracking · Bewertungen und Listen",
         SettingsCategory.TRACKING, keywords = "mdblist ratings list"
     )
 )
 
 private val youTubeEntries = listOf(
     SettingsSearchResult(
-        "youtube:account", "OneTube Account", "OneTube · Sign-in and profiles",
+        "youtube:account", "OneTube-Konto", "OneTube · Anmeldung und Profile",
         SettingsCategory.YOUTUBE, keywords = "youtube onetube account login sign in"
     ),
     SettingsSearchResult(
-        "youtube:playback", "OneTube Playback", "OneTube · Video quality and player",
+        "youtube:playback", "OneTube-Wiedergabe", "OneTube · Videoqualität und Player",
         SettingsCategory.YOUTUBE, keywords = "youtube onetube playback quality"
     ),
     SettingsSearchResult(
-        "youtube:history", "OneTube History", "OneTube · Watch history and subscriptions",
+        "youtube:history", "OneTube-Verlauf", "OneTube · Wiedergabeverlauf und Abos",
         SettingsCategory.YOUTUBE, keywords = "youtube onetube history subscriptions"
     ),
     SettingsSearchResult(
-        "youtube:continue-watching-home", "OneTube Continue Watching",
-        "OneTube · Videos you started, in a row on Home",
+        "youtube:continue-watching-home", "OneTube Weiterschauen",
+        "OneTube · Angefangene Videos, in einer Reihe auf der Startseite",
         SettingsCategory.YOUTUBE, keywords = "youtube onetube continue watching home row resume"
     )
 )
 
 private val liveTvEntries = listOf(
     SettingsSearchResult(
-        "livetv:playlists", "Live TV Playlists", "Live TV · M3U and Xtream sources",
+        "livetv:playlists", "Live-TV-Playlists", "Live TV · M3U- und Xtream-Quellen",
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv playlist m3u xtream stalker provider"
     ),
     SettingsSearchResult(
-        "livetv:guides", "TV Guide", "Live TV · XMLTV guide and EPG",
+        "livetv:guides", "TV Guide", "Live TV · XMLTV-Programmführer und EPG",
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv guide epg xmltv"
     ),
     SettingsSearchResult(
-        "livetv:sync", "Live TV Setup Sync", "Live TV · Keep the setup the same on every TV",
+        "livetv:sync", "Live-TV-Einrichtung synchronisieren", "Live TV · Einrichtung auf jedem Fernseher gleich halten",
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv sync setup backup nuvio account"
     ),
     SettingsSearchResult(
-        "livetv:recordings", "Recordings", "Live TV · Scheduled and finished recordings",
+        "livetv:recordings", "Aufnahmen", "Live TV · Geplante und fertige Aufnahmen",
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv recordings dvr"
     )
@@ -270,36 +270,36 @@ private val liveTvEntries = listOf(
 
 private val menuEntries = listOf(
     SettingsSearchResult(
-        "menu:order", "Menu Order", "Menu & Features · Order of the side menu",
+        "menu:order", "Menü-Reihenfolge", "Menü & Funktionen · Reihenfolge des Seitenmenüs",
         SettingsCategory.SIDE_MENU, keywords = "menu order sidebar pages"
     ),
     SettingsSearchResult(
-        "menu:hidden", "Hidden Pages", "Menu & Features · Turn pages off",
+        "menu:hidden", "Ausgeblendete Seiten", "Menü & Funktionen · Seiten ausschalten",
         SettingsCategory.SIDE_MENU, keywords = "menu hide pages features"
     )
 )
 
 private val accountEntries = listOf(
     SettingsSearchResult(
-        "account:signin", "Nuvio Account", "Account · Sign in and sync status",
+        "account:signin", "Nuvio-Konto", "Konto · Anmeldung und Synchronisierungsstatus",
         SettingsCategory.ACCOUNT, keywords = "account sign in login qr nuvio sync"
     ),
     SettingsSearchResult(
-        "account:profiles", "Profiles", "Account · Profiles, PIN and kids",
+        "account:profiles", "Profile", "Konto · Profile, PIN und Kinder",
         SettingsCategory.PROFILES, keywords = "profile profiles pin kids avatar"
     )
 )
 
 private val profileEntries = listOf(
     SettingsSearchResult(
-        "profiles:manage", "Manage Profiles", "Profiles · Add, edit and lock profiles",
+        "profiles:manage", "Profile verwalten", "Profile · Profile hinzufügen, bearbeiten und sperren",
         SettingsCategory.PROFILES, keywords = "profile profiles pin kids avatar manage"
     )
 )
 
 private val advancedEntries = listOf(
     SettingsSearchResult(
-        "advanced:mode", "Switch to Advanced", "Advanced · Show every setting",
+        "advanced:mode", "Zu Erweitert wechseln", "Erweitert · Alle Einstellungen anzeigen",
         SettingsCategory.ADVANCED, keywords = "advanced essential mode experience"
     )
 )

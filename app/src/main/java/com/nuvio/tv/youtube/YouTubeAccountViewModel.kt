@@ -71,7 +71,7 @@ class YouTubeAccountViewModel @Inject constructor(
     private val signInService get() = YouTubeAccountScopes.engine(context, scope).signInService
 
     private fun label(a: Account): String =
-        a.name?.takeIf(String::isNotBlank) ?: a.email?.takeIf(String::isNotBlank) ?: "Account"
+        a.name?.takeIf(String::isNotBlank) ?: a.email?.takeIf(String::isNotBlank) ?: "Konto"
 
     fun refresh() = check(attempt = 0)
 
@@ -119,7 +119,7 @@ class YouTubeAccountViewModel @Inject constructor(
                 { code -> _state.update { it.copy(code = code) } },
                 { e ->
                     Log.e(TAG, "sign-in failed", e)
-                    _state.update { it.copy(code = null, error = e.message ?: "Couldn't start sign-in") }
+                    _state.update { it.copy(code = null, error = e.message ?: "Die Anmeldung konnte nicht gestartet werden") }
                 },
                 {
                     // Approved on the other device. The new account is in this part's own set; keep a saved copy of it.

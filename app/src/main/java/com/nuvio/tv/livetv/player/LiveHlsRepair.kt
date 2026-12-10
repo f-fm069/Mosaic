@@ -35,9 +35,9 @@ internal class LenientHlsPlaylistParserFactory : HlsPlaylistParserFactory {
     private fun wrap(parser: ParsingLoadable.Parser<HlsPlaylist>): ParsingLoadable.Parser<HlsPlaylist> =
         ParsingLoadable.Parser { uri: Uri, input: InputStream ->
             val bytes = readLimited(input)
-                ?: throw ParserException.createForMalformedManifest("Not a playlist (too big: a stream sent on a playlist link?)", null)
+                ?: throw ParserException.createForMalformedManifest("Keine Playlist (zu groß: Stream auf einem Playlist-Link gesendet?)", null)
             val text = HlsRepair.fix(bytes)
-                ?: throw ParserException.createForMalformedManifest("Not a playlist (no #EXTM3U)", null)
+                ?: throw ParserException.createForMalformedManifest("Keine Playlist (kein #EXTM3U)", null)
             parser.parse(uri, ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
         }
 

@@ -125,14 +125,14 @@ internal fun ProviderDetailDialog(
                         LazyColumn(modifier = Modifier.heightIn(max = 220.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             items(versions, key = { it.item.uid }) { v ->
                                 MenuItem(
-                                    "Play · ${v.label}" + if (v.detail.isNotBlank()) "  —  ${v.detail}" else "",
+                                    "Abspielen · ${v.label}" + if (v.detail.isNotBlank()) "  —  ${v.detail}" else "",
                                     if (v == versions.first()) Modifier.focusRequester(first) else Modifier
                                 ) {
                                     scope.launch { viewModel.movieUrl(v.item)?.let { onPlay(it, item.name, poster, null, null, null) } }
                                 }
                             }
                         }
-                    } else MenuItem("Play", Modifier.focusRequester(first)) {
+                    } else MenuItem("Abspielen", Modifier.focusRequester(first)) {
                         scope.launch { viewModel.movieUrl(item)?.let { onPlay(it, item.name, poster, null, null, null) } }
                     }
                 } else {

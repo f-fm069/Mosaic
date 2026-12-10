@@ -300,7 +300,7 @@ fun BoxScope.YouTubePlayerPanel(
                     PanelEntry(
                         title = c.text,
                         detail = listOfNotNull(
-                            "Liked  ✓".takeIf { c.liked },
+                            "Gefällt mir  ✓".takeIf { c.liked },
                             c.author, c.published, c.likes?.let { "$it likes" },
                             c.replyCount?.let { if (c.replyKey == null) null else if (it.any { ch -> ch.isLetter() }) it else "$it replies" }
                         ).joinToString("  ·  "),

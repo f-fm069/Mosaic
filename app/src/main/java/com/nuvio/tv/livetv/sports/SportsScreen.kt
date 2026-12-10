@@ -693,9 +693,9 @@ private fun SportsHub(
             ) {
                 items((-SportsRepository.DAYS_BACK..SportsRepository.DAYS_AHEAD).toList(), key = { it }) { offset ->
                     val label = when (offset) {
-                        -1 -> "Yesterday"
-                        0 -> "Today"
-                        1 -> "Tomorrow"
+                        -1 -> "Gestern"
+                        0 -> "Heute"
+                        1 -> "Morgen"
                         else -> dayFmt.format(Date(viewModel.repo.dayStart(offset) + 12 * 3_600_000L))
                     }
                     DisposableEffect(offset) { composedDays += offset; onDispose { composedDays -= offset } }
@@ -1242,7 +1242,7 @@ private fun ScoreboardStrip(
                             .then(if (downTo != null && s == sides.last()) Modifier.focusProperties { down = downTo } else Modifier)
                             .then(if (onTeam != null) Modifier.teamSelectable { onTeam(s) } else Modifier),
                         logo = if (big) 44.dp else 30.dp, name = if (big) 19.sp else 13.sp, score = if (big) 34.sp else 22.sp,
-                        extra = listOfNotNull(s.record, if (s.home) "Home" else "Away").joinToString(" · "),
+                        extra = listOfNotNull(s.record, if (s.home) "Startseite" else "Unterwegs").joinToString(" · "),
                         trailing = preGame?.get(s.team.id)?.takeIf { pre }?.let { t -> @Composable { PreGameTeamStats(t, wide) } }
                     )
                 }
@@ -1817,7 +1817,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
         if (networks.isEmpty() && teams.isEmpty() && league?.kind != LeagueKind.EVENT) {
             LaunchedEffect(pick.key) {
                 viewModel.repo.pickChannel(ev, pick.key)
-                LiveTvNotice.show("Saved: ${ev.title} on ${pick.name}")
+                LiveTvNotice.show("Gespeichert: ${ev.title} auf ${pick.name}")
                 onDismiss()
             }
             return
@@ -1827,7 +1827,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             LiveText(stringResource(R.string.iptv_sports_use_for_more, pick.name), size = 18.sp, weight = FontWeight.Bold, maxLines = 2)
             LiveText(
                 (if (networks.isNotEmpty()) "${ev.title} is on ${networks.joinToString(", ")}. " else "") +
-                    "Pick a network or a team, and their games from now on use ${pick.name} too (a team's own channel, say).",
+                    "Wähle einen Sender oder ein Team, und deren Spiele nutzen ab jetzt ebenfalls ${pick.name} (zum Beispiel den eigenen Kanal eines Teams).",
                 color = SportsLook.Dim, size = 12.sp, maxLines = 3
             )
             Spacer(Modifier.height(10.dp))
@@ -1836,7 +1836,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             networks.distinctBy { SportsMatcher.networkKey(it) }.take(6).forEach { n ->
                 SportsMenuRow(stringResource(R.string.iptv_sports_yes_every_game, n), firstMod()) {
                     viewModel.repo.pickChannel(ev, pick.key, forNetwork = n)
-                    LiveTvNotice.show("Saved: $n games use ${pick.name}")
+                    LiveTvNotice.show("Gespeichert: $n Spiele nutzen ${pick.name}")
                     onDismiss()
                 }
             }
@@ -1844,20 +1844,20 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             if (league?.kind == LeagueKind.EVENT) {
                 SportsMenuRow(stringResource(R.string.iptv_sports_yes_every_event, league.name), firstMod()) {
                     viewModel.repo.pickChannel(ev, pick.key, forLeague = true)
-                    LiveTvNotice.show("Saved: ${league.name} events use ${pick.name}")
+                    LiveTvNotice.show("Gespeichert: ${league.name}-Events nutzen ${pick.name}")
                     onDismiss()
                 }
             }
             teams.forEach { t ->
                 SportsMenuRow(stringResource(R.string.iptv_sports_yes_every_game, t.name), firstMod()) {
                     viewModel.repo.pickChannel(ev, pick.key, forTeam = t)
-                    LiveTvNotice.show("Saved: ${t.name} games use ${pick.name}")
+                    LiveTvNotice.show("Gespeichert: ${t.name}-Spiele nutzen ${pick.name}")
                     onDismiss()
                 }
             }
             SportsMenuRow(stringResource(R.string.iptv_sports_just_this_game), firstMod()) {
                 viewModel.repo.pickChannel(ev, pick.key)
-                LiveTvNotice.show("Saved: ${ev.title} on ${pick.name}")
+                LiveTvNotice.show("Gespeichert: ${ev.title} auf ${pick.name}")
                 onDismiss()
             }
         }

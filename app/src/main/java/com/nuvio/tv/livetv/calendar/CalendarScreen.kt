@@ -270,7 +270,7 @@ fun CalendarScreen(
         val note = when {
             f.isAiring -> "On ${f.channelName ?: "TV"} · ${dayWord(java.time.Instant.ofEpochMilli(f.startMs).atZone(ZoneId.systemDefault()).toLocalDate(), today)} ${formatClock(f.startMs, use24h)}"
             f.type == "movie" -> "Waiting to come out"
-            else -> "Nothing announced yet"
+            else -> "Noch nichts angekündigt"
         }
         return CalendarEntry(
             key = "follow|" + f.id, kind = if (f.type == "movie") CalendarKind.MOVIE else CalendarKind.EPISODE,
@@ -349,7 +349,7 @@ fun CalendarScreen(
         return (list.drop(i + 1) + list.take(i).reversed()).firstOrNull { it.contentId != e.contentId }?.key
     }
     fun playRecording(e: CalendarEntry, id: String) {
-        val (url, title) = viewModel.recordingToPlay(id) ?: run { LiveTvNotice.show("That recording isn't there any more"); return }
+        val (url, title) = viewModel.recordingToPlay(id) ?: run { LiveTvNotice.show("Diese Aufnahme gibt es nicht mehr"); return }
         onPlayRecording(url, title, e.poster, id)
     }
     fun handlers(e: CalendarEntry, close: () -> Unit): LiveMenuHandlers {
@@ -361,7 +361,7 @@ fun CalendarScreen(
                 close()
                 val replay = channels(e).firstOrNull { it.catchup && it.startMs <= now }
                 if (replay != null && viewModel.watchFromStart(e, replay)) onOpenLive()
-                else LiveTvNotice.show("This channel can't replay it from the start")
+                else LiveTvNotice.show("Dieser Kanal kann es nicht von Anfang an wiederholen")
             },
             record = { close(); act(e, record = true) },
             series = { close(); viewModel.toggleSeries(e) },
@@ -489,7 +489,7 @@ fun CalendarScreen(
                             Pill("Following", airFilter == AirFilter.FOLLOWING, quiet = true) { airFilter = AirFilter.FOLLOWING; heroKey = null }
                             Divider()
                             // A switch, not a filter: news and talk shows in the list, or left out.
-                            SwitchPill("News & talk shows", !settings.calendarSkipNewsTalk, endMod) { viewModel.setSkipNewsTalk(!settings.calendarSkipNewsTalk) }
+                            SwitchPill("Nachrichten & Talkshows", !settings.calendarSkipNewsTalk, endMod) { viewModel.setSkipNewsTalk(!settings.calendarSkipNewsTalk) }
                         }
                         else -> Unit
                     }
@@ -526,8 +526,8 @@ fun CalendarScreen(
                         )
                         pool.isEmpty() && state.problem != null && state.entries.isEmpty() -> EmptyNote(
                             text = stringResource(R.string.iptv_cal_empty_connection),
-                            headline = "Couldn't load the calendar",
-                            action = "Retry", actionFocus = firstItem, onAction = { viewModel.refresh() }
+                            headline = "Der Kalender konnte nicht geladen werden",
+                            action = "Erneut versuchen", actionFocus = firstItem, onAction = { viewModel.refresh() }
                         )
                         pool.isEmpty() -> {
                             val text = when {
@@ -535,7 +535,7 @@ fun CalendarScreen(
                                 state.showCount == 0 -> stringResource(R.string.iptv_cal_empty_none)
                                 kind == CalKind.ON_TV -> stringResource(R.string.iptv_cal_empty_on_tv)
                                 tab == CalTab.UPCOMING -> stringResource(R.string.iptv_cal_empty_upcoming)
-                                settings.calendarHideWatched -> "You're all caught up."
+                                settings.calendarHideWatched -> "Du bist auf dem neuesten Stand."
                                 else -> stringResource(R.string.iptv_cal_empty_recent)
                             }
                             val loadingNow = state.loading && state.entries.isEmpty()
@@ -552,8 +552,8 @@ fun CalendarScreen(
                     }
                     CalTab.AIRING -> when {
                         airing.problem != null && airing.entries.isEmpty() -> EmptyNote(
-                            text = airing.problem!!, headline = "Couldn't load today's shows",
-                            action = "Retry", actionFocus = firstItem, onAction = { viewModel.loadAiring(force = true) }
+                            text = airing.problem!!, headline = "Die heutigen Sendungen konnten nicht geladen werden",
+                            action = "Erneut versuchen", actionFocus = firstItem, onAction = { viewModel.loadAiring(force = true) }
                         )
                         airing.entries.isEmpty() ->
                             if (airing.loading) EmptyNote(stringResource(R.string.iptv_cal_getting_today))
@@ -586,7 +586,7 @@ fun CalendarScreen(
                         )
                     }
                     CalTab.HIDDEN -> {
-                        if (hidden.isEmpty()) EmptyNote("No hidden shows.")
+                        if (hidden.isEmpty()) EmptyNote("Keine ausgeblendeten Serien.")
                         else LazyColumn(
                             Modifier.padding(start = 64.dp, end = 40.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -650,32 +650,32 @@ fun CalendarScreen(
             val followed = isFollowed(e)
             val extra = buildList {
                 if (e.kind == CalendarKind.GAME) {
-                    add(MenuAction("Open in Sports") { close(); page(e) })
+                    add(MenuAction("In Sport öffnen") { close(); page(e) })
                     return@buildList
                 }
                 if (e.kind == CalendarKind.EPISODE && e.videoId != null && whenOf(e) <= now) {
-                    add(MenuAction("Find sources for this episode") { close(); onFindSources(e) })
+                    add(MenuAction("Quellen für diese Folge finden") { close(); onFindSources(e) })
                 }
                 if ((e.contentId.startsWith("tt") || e.kind == CalendarKind.EPISODE) && hasPage(e)) {
                     add(MenuAction(
                         when {
                             e.kind == CalendarKind.MOVIE -> "Open movie page"
                             e.episode != null && !fromAiringToday -> "Open show page at this episode"
-                            else -> "Open show page"
+                            else -> "Serienseite öffnen"
                         }
                     ) { close(); page(e) })
                 }
                 if (e.kind == CalendarKind.EPISODE) {
-                    add(MenuAction(if (followed) "Turn off the bell" else "Ring the bell",
-                        if (followed) null else "Follow it: its new episodes on Home and here") { close(); viewModel.toggleFollow(e) })
+                    add(MenuAction(if (followed) "Glocke ausschalten" else "Glocke läuten",
+                        if (followed) null else "Folgen: neue Folgen auf der Startseite und hier") { close(); viewModel.toggleFollow(e) })
                 }
                 when {
-                    airingFollow -> add(MenuAction("Take it off your Calendar") { val n = neighbourOf(e); close(); viewModel.toggleFollow(e); focusAfterRemoving(n) })
+                    airingFollow -> add(MenuAction("Aus dem Kalender nehmen") { val n = neighbourOf(e); close(); viewModel.toggleFollow(e); focusAfterRemoving(n) })
                     // Airing Today lists every show on today: nothing there is yours to take off.
                     fromAiringToday -> Unit
                     e.kind == CalendarKind.MOVIE && followed -> add(MenuAction("Turn off the bell") { val n = neighbourOf(e); close(); viewModel.toggleFollow(e); focusAfterRemoving(n) })
                     else -> add(MenuAction("Hide this ${if (e.kind == CalendarKind.MOVIE) "movie" else "show"} from the Calendar",
-                        "It comes back from Hidden") { val n = neighbourOf(e); close(); viewModel.hide(e); focusAfterRemoving(n) })
+                        "Kommt aus „Ausgeblendet“ zurück") { val n = neighbourOf(e); close(); viewModel.hide(e); focusAfterRemoving(n) })
                 }
             }
             CalendarMenu(
@@ -698,7 +698,7 @@ fun CalendarScreen(
                         close()
                         if (f.isAiring) onOpenDetail(f.imdbId!!, "movie", null, null, null) else onOpenDetail(f.id, f.type, f.addonBaseUrl, null, null)
                     })
-                    add(MenuAction(if (f.isAiring) "Take it off your Calendar" else "Turn off the bell") {
+                    add(MenuAction(if (f.isAiring) "Aus dem Kalender nehmen" else "Glocke ausschalten") {
                         val list = follows.distinctBy { it.id }
                         val i = list.indexOfFirst { it.id == f.id }
                         val n = (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.let { "follow|" + it.id }
@@ -962,7 +962,7 @@ private fun DayRows(
                         Spacer(Modifier.width(8.dp))
                     }
                     LiveText(
-                        if (r.games) "Games · ${r.list.size}" else "· ${r.list.size}",
+                        if (r.games) "Spiele · ${r.list.size}" else "· ${r.list.size}",
                         size = 13.sp, weight = if (r.games) FontWeight.SemiBold else FontWeight.Normal, color = NuvioTheme.colors.TextSecondary
                     )
                 }
@@ -1077,7 +1077,7 @@ private fun WideCard(
                     // A race session or a tournament day ("Qualifying", "Day 2 of 4") says which, in place of the league.
                     if (compactCaption) listOfNotNull(e.teams.takeIf { it.size == 2 }?.joinToString(" vs ") { it.abbr ?: it.name }, e.note ?: e.league).joinToString(" · ")
                     else listOfNotNull(e.note ?: e.league, e.guide?.channelName ?: e.network).joinToString(" · ")
-                CalendarKind.MOVIE -> e.note ?: "Movie"
+                CalendarKind.MOVIE -> e.note ?: "Film"
                 else -> listOfNotNull(e.episodeCode, seasonDrop(e), if (e.spoiler) null else e.episodeTitle).joinToString(" · ")
             },
             size = 12.sp, weight = FontWeight.Medium,
@@ -1341,7 +1341,7 @@ private fun WeekView(
                 Pill(stringResource(R.string.iptv_cal_this_week), false) { runCatching { prevWeekFocus.requestFocus() }; start = thisWeek }
                 Spacer(Modifier.width(6.dp))
             }
-            Pill("Week ›", false) { start = start.plusWeeks(1) }
+            Pill("Woche ›", false) { start = start.plusWeeks(1) }
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1495,7 +1495,7 @@ private fun MiniCard(
         LiveText(
             when (e.kind) {
                 CalendarKind.GAME -> listOfNotNull(e.league, e.note).joinToString(" · ")
-                CalendarKind.MOVIE -> e.note ?: "Movie"
+                CalendarKind.MOVIE -> e.note ?: "Film"
                 else -> listOfNotNull(e.episodeCode, e.guide?.channelName ?: e.network).joinToString(" · ")
             },
             size = 11.sp, color = NuvioTheme.colors.TextSecondary
@@ -2034,14 +2034,14 @@ private fun soonText(e: CalendarEntry, now: Long, today: LocalDate): String {
         days == 0L && e.airMs != null -> ((at - now) / 3_600_000L).let { h -> if (h < 1) "In ${((at - now) / 60_000L).coerceAtLeast(1)} min" else "In $h h" }
         days == 0L -> "Today"
         days == 1L -> "Tomorrow"
-        else -> "In $days days"
+        else -> "In $days Tagen"
     }
 }
 
 private fun dayWord(day: LocalDate, today: LocalDate): String = when (ChronoUnit.DAYS.between(today, day)) {
-    0L -> "Today"
-    1L -> "Tomorrow"
-    -1L -> "Yesterday"
+    0L -> "Heute"
+    1L -> "Morgen"
+    -1L -> "Gestern"
     in 2L..6L -> day.format(DateTimeFormatter.ofPattern("EEEE"))
     else -> day.format(DateTimeFormatter.ofPattern("EEE MMM d"))
 }

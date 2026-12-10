@@ -86,14 +86,14 @@ enum class CalendarKind { EPISODE, MOVIE,
 
 /** Tags beside an entry. */
 enum class CalendarTag(val label: String) {
-    NEW("New"),
-    SERIES_PREMIERE("Series premiere"),
-    SEASON_PREMIERE("Season premiere"),
-    SEASON_FINALE("Season finale"),
-    SERIES_FINALE("Series finale"),
-    IN_THEATERS("In theaters"),
-    AT_HOME("At home"),
-    ON_DISC("On disc"),
+    NEW("Neu"),
+    SERIES_PREMIERE("Serienpremiere"),
+    SEASON_PREMIERE("Staffelpremiere"),
+    SEASON_FINALE("Staffelfinale"),
+    SERIES_FINALE("Serienfinale"),
+    IN_THEATERS("Im Kino"),
+    AT_HOME("Zu Hause"),
+    ON_DISC("Auf Disc"),
     ON_TV("On TV")
 }
 

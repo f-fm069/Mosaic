@@ -28,9 +28,9 @@ object LiveHttp {
             }
             val code = c.responseCode
             if (code in setOf(301, 302, 303, 307, 308) && hops < 8) {
-                val location = c.getHeaderField("Location")
+                val location = c.getHeaderField("Standort")
                 c.disconnect()
-                if (location.isNullOrBlank()) throw java.io.IOException("The provider sent an invalid stream redirect.")
+                if (location.isNullOrBlank()) throw java.io.IOException("Der Anbieter hat eine ungültige Stream-Weiterleitung gesendet.")
                 current = runCatching { URL(URL(current), location).toString() }.getOrDefault(location)
                 if (URL(current).protocol.equals("https", true)) secureContext = true
                 hops++

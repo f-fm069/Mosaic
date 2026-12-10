@@ -463,7 +463,7 @@ private fun MusicDetailHeader(
                                     downloadActive -> {
                                         val percent = (downloadProgress * 100).roundToInt()
                                         if (percent > 0) {
-                                            "Downloading $percent%"
+                                            "Download $percent%"
                                         } else {
                                             stringResource(R.string.music_p2_preparing)
                                         }

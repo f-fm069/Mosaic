@@ -29,7 +29,7 @@ class AddonChannelStreamResolver @Inject constructor(
     private val cache = ConcurrentHashMap<String, Pair<Long, List<AddonStreamSource>>>()
 
     suspend fun resolve(channel: LiveChannel): Result<List<AddonStreamSource>> {
-        val ref = channel.addon ?: return Result.failure(IllegalStateException("Not an add-on channel"))
+        val ref = channel.addon ?: return Result.failure(IllegalStateException("Kein Add-on-Kanal"))
         val now = System.currentTimeMillis()
         cache[channel.key]?.let { (at, sources) ->
             if (now - at < CACHE_MS) return Result.success(sources)
@@ -50,7 +50,7 @@ class AddonChannelStreamResolver @Inject constructor(
                     AddonStreamSource(
                         url = url,
                         headers = stream.behaviorHints?.proxyHeaders?.request.orEmpty(),
-                        label = stream.name ?: stream.title ?: "Source",
+                        label = stream.name ?: stream.title ?: "Quelle",
                         qualityValue = stream.qualityValue
                     )
                 }.sortedByDescending { it.qualityValue }
@@ -67,7 +67,7 @@ class AddonChannelStreamResolver @Inject constructor(
                 }
             }
             is NetworkResult.Error -> Result.failure(IllegalStateException(result.message))
-            NetworkResult.Loading -> Result.failure(IllegalStateException("Still loading"))
+            NetworkResult.Loading -> Result.failure(IllegalStateException("Lädt noch"))
         }
     }
 

@@ -242,7 +242,7 @@ private fun LiveTvGuideScreenBody(
     LaunchedEffect(fullscreen) {
         runCatching {
             androidx.metrics.performance.PerformanceMetricsState.getHolderForHierarchy(perfView).state
-                ?.putState("LiveTv", if (fullscreen) "Live TV full screen" else "Live TV guide")
+                ?.putState("LiveTv", if (fullscreen) "Live TV im Vollbild" else "Live-TV-Programmführer")
         }
     }
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -1094,7 +1094,7 @@ private fun LiveTvGuideScreenBody(
         val wait = idleMinutes * 60_000L - (System.currentTimeMillis() - lastKeyAt)
         delay(wait.coerceAtLeast(5_000L))
         if (viewModel.playbackState.value.channelKey == null || viewModel.playbackState.value.error != null) return@LaunchedEffect
-        com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Guide left alone for $idleMinutes min: full screen")
+        com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Programmführer $idleMinutes Min. unberührt: Vollbild")
         // Same as going full screen yourself: remember where you were, and use the playing
         // channel's group so Up / Down work from it.
         savedSpot = ui.selectedGroupId to focusedChannel?.key
@@ -1103,7 +1103,7 @@ private fun LiveTvGuideScreenBody(
         }
         goFullscreen()
     }
-    FrameMeter("Guide")
+    FrameMeter("Programmführer")
     androidx.compose.runtime.CompositionLocalProvider(
         LocalShowDetails provides { key, p -> viewModel.details(key, p) },
         LocalChannelAbout provides { ch, title -> viewModel.channelAbout(ch, title) }
@@ -1246,7 +1246,7 @@ private fun LiveTvGuideScreenBody(
                 val groupsDensity = androidx.compose.ui.platform.LocalDensity.current
                 val groupsFitWidth = remember(ui.groups, groupsFullWidth, settings.showGroupCounts, playlistNames) {
                     val fontSize = (14f * guideScale(settings)).sp
-                    val longest = ui.groups.map { it.title }.plus("Search").maxOfOrNull { t ->
+                    val longest = ui.groups.map { it.title }.plus("Suche").maxOfOrNull { t ->
                         groupsTextMeasurer.measure(
                             text = t,
                             style = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = FontWeight.SemiBold),
@@ -3914,7 +3914,7 @@ private fun ChannelContextMenu(
     onSeries: (EpgProgram) -> Unit = {},
     /** The show on now can be restarted (catch-up channel). */
     canRestart: Boolean = false,
-    restartLabel: String = "Watch from the beginning",
+    restartLabel: String = "Von Anfang an ansehen",
     onRestart: () -> Unit = {},
     /** Record a time you pick (channels with no listings: PPV events…). */
     onScheduleRecording: () -> Unit = {},
