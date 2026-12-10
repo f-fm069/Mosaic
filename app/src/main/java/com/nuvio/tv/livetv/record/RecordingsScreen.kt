@@ -815,7 +815,7 @@ private fun RecordingNowCard(
     var watchFocused by remember { mutableStateOf(false) }
     var stopFocused by remember { mutableStateOf(false) }
     val (bg, ring) = cardColors(watchFocused || stopFocused)
-    val time = SimpleDateFormat("h:mm a", Locale.getDefault())
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault())
     val from = rec.programStartMs.takeIf { it > 0 } ?: rec.startedAtMs
     val to = rec.programStopMs.takeIf { it > 0 } ?: rec.stopAtMs
     // Catch-up downloads come faster than the show and have a long time limit: go by how much
@@ -1050,7 +1050,7 @@ private fun RecordingInfoDialog(rec: LiveTvRecording, savedOn: String, playlist:
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); runCatching { first.requestFocus() } }
     val day = SimpleDateFormat("EEE d MMM", Locale.getDefault())
-    val time = SimpleDateFormat("h:mm a", Locale.getDefault())
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault())
     val aired = if (rec.programStartMs > 0 && rec.programStopMs > rec.programStartMs)
         day.format(Date(rec.programStartMs)) + ", " + time.format(Date(rec.programStartMs)) + " – " + time.format(Date(rec.programStopMs))
     else day.format(Date(rec.startedAtMs)) + ", " + time.format(Date(rec.startedAtMs))
@@ -1096,7 +1096,7 @@ private fun savedOnLabel(context: android.content.Context, dir: String): String 
 
 internal fun dateLabel(context: android.content.Context, ms: Long): String {
     val day = shortDayLabel(context, ms)
-    return day + ", " + SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(ms))
+    return day + ", " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ms))
 }
 
 /** "Today", "Tomorrow", "Yesterday", the weekday within a week, else the date. */
@@ -1131,5 +1131,5 @@ private fun repeatTime(minuteOfDay: Int, use24h: Boolean): String {
     val c = java.util.Calendar.getInstance().apply {
         set(java.util.Calendar.HOUR_OF_DAY, minuteOfDay / 60); set(java.util.Calendar.MINUTE, minuteOfDay % 60)
     }
-    return java.text.SimpleDateFormat(if (use24h) "HH:mm" else "h:mm a", java.util.Locale.getDefault()).format(c.time)
+    return java.text.SimpleDateFormat(if (use24h) "HH:mm" else "HH:mm", java.util.Locale.getDefault()).format(c.time)
 }

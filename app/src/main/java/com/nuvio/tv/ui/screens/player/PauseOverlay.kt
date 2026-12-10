@@ -124,7 +124,7 @@ fun PauseOverlay(
 private fun PauseOverlayClock(modifier: Modifier = Modifier) {
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     val context = LocalContext.current
-    val formatter = remember(context) { DateFormat.getTimeFormat(context) }
+    val formatter = remember(context) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
 
     LaunchedEffect(Unit) {
         while (true) {

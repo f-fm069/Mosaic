@@ -47,7 +47,7 @@ internal object LiveTvGroupTags {
                 channelCount = channelKeys[key]?.size ?: 0,
                 groupCount = groupIds[key]?.size ?: 0
             )
-        }.sortedWith(compareByDescending<Tag> { it.channelCount }.thenBy { it.label.lowercase() })
+        }.sortedBy { it.label.lowercase() }
     }
 
     fun matches(groupTitle: String, tags: Set<String>): Boolean =

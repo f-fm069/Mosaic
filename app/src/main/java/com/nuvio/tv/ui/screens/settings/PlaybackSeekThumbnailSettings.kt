@@ -99,7 +99,7 @@ internal fun PlaybackSeekThumbnailSection() {
             context.getString(
                 R.string.iptv_thumbs_last_paused,
                 DateFormat.getMediumDateFormat(context).format(date),
-                DateFormat.getTimeFormat(context).format(date)
+                java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(date)
             )
         )
     }

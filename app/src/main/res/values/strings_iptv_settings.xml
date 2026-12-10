@@ -757,4 +757,5 @@
     <string name="iptv_settings_group_tags_count">"%1$d channels · %2$d groups"</string>
     <string name="iptv_settings_group_tags_clear">"Clear all"</string>
     <string name="iptv_settings_group_tags_done">"Done"</string>
+    <string name="iptv_settings_group_tags_hide_all">"Hide all"</string>
 </resources>

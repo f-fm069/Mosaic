@@ -2,16 +2,19 @@ package com.nuvio.tv.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -34,6 +37,7 @@ internal fun GroupTagsDialog(
     channelCount: Int,
     onScan: () -> Unit,
     onToggle: (String, Boolean) -> Unit,
+    onHideAll: () -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -47,14 +51,8 @@ internal fun GroupTagsDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.iptv_settings_filter_by_group_tag),
         subtitle = stringResource(R.string.iptv_settings_group_tags_hint),
-        width = 720.dp
+        width = (LocalConfiguration.current.screenWidthDp * 0.94f).dp.coerceAtMost(1100.dp)
     ) {
-        Text(
-            text = stringResource(R.string.iptv_settings_filter_by_group_tag_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = NuvioTheme.colors.TextSecondary
-        )
-
         SettingsActionRow(
             title = when {
                 scanning -> stringResource(R.string.iptv_settings_group_tags_scanning)
@@ -75,21 +73,26 @@ internal fun GroupTagsDialog(
         )
 
         if (tags.isNotEmpty() && !scanning) {
-            LazyColumn(
+            // One slim row per tag (name, channels and groups on one line) in a wide dialog.
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(1),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 380.dp),
-                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)
+                    .weight(1f, fill = false),
+                contentPadding = PaddingValues(0.dp),
+                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs),
+                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)
             ) {
                 items(tags, key = { it.label }) { tag ->
                     val isSelected = selected.any { it.equals(tag.label, ignoreCase = true) }
                     SettingsToggleRow(
-                        title = tag.label,
-                        subtitle = stringResource(
+                        title = tag.label + "   ·   " + stringResource(
                             R.string.iptv_settings_group_tags_count,
                             tag.channelCount,
                             tag.groupCount
                         ),
+                        subtitle = null,
+                        compact = true,
                         checked = isSelected,
                         onToggle = { onToggle(tag.label, !isSelected) }
                     )
@@ -104,6 +107,12 @@ internal fun GroupTagsDialog(
         }
 
         SettingsDialogActionRow {
+            if (tags.isNotEmpty() && !scanning) {
+                SettingsDialogActionButton(
+                    text = stringResource(R.string.iptv_settings_group_tags_hide_all),
+                    onClick = onHideAll
+                )
+            }
             if (selected.isNotEmpty()) {
                 SettingsDialogActionButton(
                     text = stringResource(R.string.iptv_settings_group_tags_clear),

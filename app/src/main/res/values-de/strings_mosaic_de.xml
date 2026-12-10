@@ -1419,4 +1419,6 @@
     <string name="party_invite_qr">QR-Code der Watch-Party-Einladung</string>
     <string name="party_phone_chat_note">Öffne „Watch-Party“ mit diesem Profil auf deinem Handy, um zu chatten.</string>
     <string name="iptv_storage_network_share">Netzwerkfreigabe (SMB)</string>
+    <string name="iptv_settings_group_tags_hide_all">"Alle ausblenden"</string>
+    <string name="iptv_ge_hold_ok_prefix">"OK halten: ganzes Land (z. B. US|) ein- oder ausblenden"</string>
 </resources>

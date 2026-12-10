@@ -3126,4 +3126,6 @@
     <string name="onetube_skip_prompt">"Preskočiti %1$s?"</string>
     <string name="onetube_press_ok">"Pritisni OK"</string>
     <string name="onetube_live_badge">"UŽIVO"</string>
+    <string name="iptv_settings_group_tags_hide_all">"Sakrij sve"</string>
+    <string name="iptv_ge_hold_ok_prefix">"Drži OK: prikaži ili sakrij celu državu (npr. US|)"</string>
 </resources>

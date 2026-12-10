@@ -1280,6 +1280,17 @@ private fun LiveTvGuideScreenBody(
                     },
                     onHideAllGroups = { groupHiddenPending = groupVisibilityList.orEmpty().map { it.id }.toSet() },
                     onShowAllGroups = { groupHiddenPending = emptySet() },
+                    onTogglePrefixVisible = { id ->
+                        val all = groupVisibilityList.orEmpty()
+                        val prefix = all.firstOrNull { it.id == id }?.let { groupPrefixOf(it.title) }
+                        if (prefix == null) {
+                            groupHiddenPending = if (id in groupHiddenPending) groupHiddenPending - id else groupHiddenPending + id
+                        } else {
+                            val same = all.filter { groupPrefixOf(it.title) == prefix }.map { it.id }.toSet()
+                            // The focused group decides: hidden -> show the whole prefix, shown -> hide it.
+                            groupHiddenPending = if (id in groupHiddenPending) groupHiddenPending - same else groupHiddenPending + same
+                        }
+                    },
                     onVisibilityDone = ::finishGroupVisibility,
                     onVisibilityActions = { groupVisibilityActionsFocus.requestFocus() },
                     visibilityFirstRowFocus = groupVisibilityFirstRowFocus,
@@ -1996,6 +2007,7 @@ private fun LiveTvGuideScreenBody(
                 LiveText(stringResource(R.string.iptv_ge_hint_actions2), color = NuvioTheme.colors.TextSecondary, size = 12.sp)
                 LiveText(stringResource(R.string.iptv_ge_left_hide_all), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText(stringResource(R.string.iptv_ge_right_show_all), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
+                LiveText(stringResource(R.string.iptv_ge_hold_ok_prefix), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText(stringResource(R.string.iptv_ge_back_save_return), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
             }
         }
@@ -3412,6 +3424,8 @@ private fun GroupColumn(
     onToggleGroupVisible: (String) -> Unit = {},
     onHideAllGroups: () -> Unit = {},
     onShowAllGroups: () -> Unit = {},
+    /** Hold OK while managing visibility: hide or show every group with the focused group's prefix (e.g. "US|"). */
+    onTogglePrefixVisible: (String) -> Unit = {},
     onVisibilityDone: () -> Unit = {},
     onVisibilityActions: () -> Unit = {},
     visibilityFirstRowFocus: FocusRequester? = null,
@@ -3517,8 +3531,18 @@ private fun GroupColumn(
                     // Manage visibility: OK toggles, Left hides all, Right shows all, Back saves.
                     val isOk = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     return@onPreviewKeyEvent when {
-                        isOk && e.type == KeyEventType.KeyUp -> { focusedGroupId?.let(onToggleGroupVisible); true }
-                        isOk -> true
+                        isOk && e.type == KeyEventType.KeyUp -> {
+                            if (!okHeld) focusedGroupId?.let(onToggleGroupVisible)
+                            okHeld = false
+                            true
+                        }
+                        isOk -> {
+                            if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 1) {
+                                okHeld = true
+                                focusedGroupId?.let(onTogglePrefixVisible)
+                            }
+                            true
+                        }
                         e.type != KeyEventType.KeyDown -> e.key == Key.Back || e.key == Key.DirectionLeft || e.key == Key.DirectionRight
                         e.key == Key.DirectionLeft -> { onHideAllGroups(); true }
                         e.key == Key.DirectionRight -> { onShowAllGroups(); true }
@@ -5338,4 +5362,10 @@ private fun LogoFromPhoneDialog(channelName: String, onDismiss: () -> Unit, onUr
         Spacer(Modifier.height(12.dp))
         MenuItem(stringResource(R.string.action_close), onClick = onDismiss)
     }
+}
+
+/** The country or provider prefix of a group title: "US| Sports" and "US: Sports" both give "US". */
+internal fun groupPrefixOf(title: String): String? {
+    val m = Regex("^\\s*([^|:]{1,12}?)\\s*[|:]").find(title) ?: return null
+    return m.groupValues[1].trim().uppercase().ifEmpty { null }
 }

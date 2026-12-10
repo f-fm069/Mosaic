@@ -1343,7 +1343,7 @@ private fun IconChip(
 @Composable
 private fun HeaderClock(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val format = remember(context) { DateFormat.getTimeFormat(context) }
+    val format = remember(context) { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
     var time by remember(format) { mutableStateOf(format.format(Date())) }
     // Check once a second but only recompose when the shown minute actually changes.
     LaunchedEffect(format) {

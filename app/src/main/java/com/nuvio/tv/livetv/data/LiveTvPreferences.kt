@@ -1604,6 +1604,12 @@ class LiveTvPreferences @Inject constructor(
         }
     }
 
+    /** Replaces this profile's whole group-tag filter with [tags] (used by "Hide all"). */
+    suspend fun setGroupTagFilters(tags: Collection<String>) {
+        val clean = tags.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        store.edit { it[my(Keys.groupTagFilters)] = clean }
+    }
+
     suspend fun clearGroupTagFilters() {
         store.edit { it[my(Keys.groupTagFilters)] = emptySet() }
     }

@@ -2240,6 +2240,7 @@ internal fun LiveTvSettingsContent(
             channelCount = groupTagChannelCount,
             onScan = viewModel::scanGroupTags,
             onToggle = viewModel::setGroupTagFilter,
+            onHideAll = { viewModel.setAllGroupTagFilters(groupTags.map { it.label }) },
             onClear = viewModel::clearGroupTagFilters,
             onDismiss = close
         )

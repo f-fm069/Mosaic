@@ -443,7 +443,7 @@ data class LiveTvSettings(
     val epgRefreshHours: Int = 12,
     val epgPastHours: Int = 24,
     val epgFutureDays: Int = 3,
-    val use24HourClock: Boolean = false,
+    val use24HourClock: Boolean = true,
     val autoReconnect: Boolean = true,
     /** A channel that won't play: switch to another channel by the same name (from another group or playlist). */
     val autoBackupChannel: Boolean = true,

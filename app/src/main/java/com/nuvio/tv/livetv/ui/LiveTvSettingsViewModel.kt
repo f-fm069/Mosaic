@@ -245,6 +245,9 @@ class LiveTvSettingsViewModel @Inject constructor(
     fun setGroupTagFilter(tag: String, enabled: Boolean) =
         viewModelScope.launch { prefs.setGroupTagFilter(tag, enabled) }
 
+    fun setAllGroupTagFilters(tags: List<String>) =
+        viewModelScope.launch { prefs.setGroupTagFilters(tags) }
+
     fun clearGroupTagFilters() = viewModelScope.launch { prefs.clearGroupTagFilters() }
     fun clearFavorites() = viewModelScope.launch { prefs.clearFavorites() }
     fun clearRecent() = viewModelScope.launch { prefs.clearRecent() }

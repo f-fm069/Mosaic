@@ -222,4 +222,5 @@
     <string name="iptv_player_buffered">"Buffered"</string>
     <string name="iptv_player_source">"Source"</string>
     <string name="iptv_player_full_hd">"Full HD"</string>
+    <string name="iptv_ge_hold_ok_prefix">"Hold OK: show or hide the whole prefix (e.g. US|)"</string>
 </resources>

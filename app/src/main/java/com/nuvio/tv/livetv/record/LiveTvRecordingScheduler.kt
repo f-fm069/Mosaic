@@ -317,7 +317,7 @@ class LiveTvRecordingScheduler @Inject constructor(
             "Every day", "Weekdays", "Weekends" -> d.lowercase()
             else -> "on $d"
         }
-        val time = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(startMs))
+        val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(startMs))
         return "Recording \"$title\" $daysText at $time"
     }
 
@@ -932,7 +932,7 @@ class LiveTvRecordingScheduler @Inject constructor(
 
     private fun timeLabel(ms: Long): String {
         val sameDay = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).let { it.format(java.util.Date(ms)) == it.format(java.util.Date()) }
-        val fmt = if (sameDay) "h:mm a" else "EEE h:mm a"
+        val fmt = if (sameDay) "HH:mm" else "EEE HH:mm"
         return java.text.SimpleDateFormat(fmt, java.util.Locale.getDefault()).format(java.util.Date(ms))
     }
 

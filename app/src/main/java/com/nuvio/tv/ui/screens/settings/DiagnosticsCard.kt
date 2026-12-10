@@ -344,5 +344,5 @@ private fun convertedTodayLabel(endedAtMs: Long): String? {
     if (endedAtMs <= 0L) return null
     val dayFormat = SimpleDateFormat("yyyyMMdd", Locale.US)
     if (dayFormat.format(Date(endedAtMs)) != dayFormat.format(Date())) return null
-    return SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(endedAtMs))
+    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(endedAtMs))
 }
