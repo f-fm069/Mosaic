@@ -521,7 +521,7 @@ class LiveTvViewModel @Inject constructor(
     }
 
     /** Country codes at the start of the group titles, for the country picker in Manage visibility. */
-    fun scanCountries(): List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag> =
+    internal fun scanCountries(): List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag> =
         com.nuvio.tv.livetv.model.LiveTvGroupTags.scanCountries(displayChannels.value)
 
     fun setCountryVisible(code: String, visible: Boolean) =
