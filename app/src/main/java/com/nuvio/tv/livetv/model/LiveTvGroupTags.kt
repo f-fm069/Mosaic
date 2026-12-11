@@ -11,7 +11,8 @@ internal object LiveTvGroupTags {
     data class Tag(
         val label: String,
         val channelCount: Int,
-        val groupCount: Int
+        val groupCount: Int,
+        val vodGroupCount: Int = 0
     )
 
     /** Matches group titles against the selected tags, with a per-title cache. */
@@ -50,43 +51,68 @@ internal object LiveTvGroupTags {
         }.sortedBy { it.label.lowercase() }
     }
 
-    /** Entry for groups whose title has no country code before "|" or ":". */
-    const val OTHER_KEY = "*"
+    /** Entry for groups without a recognizable country. */
+    const val OTHER_KEY = LiveTvCountries.OTHER_KEY
 
     /** Marker stored in the visible-countries set: the country filter is switched on. */
     const val FILTER_ON = "#ON"
 
-    private val countryPrefix = Regex("^\\s*([^|:]{1,12}?)\\s*[|:]")
+    /** The name shown for a country key ("DE" gives "Deutschland" in German). */
+    fun displayName(key: String): String = LiveTvCountries.displayName(key)
 
-    /** "US| Sports" and "US: Sports" give "US"; a title without such a prefix gives [OTHER_KEY]. */
-    fun countryKey(groupTitle: String): String {
-        val code = countryPrefix.find(groupTitle)?.groupValues?.get(1)?.trim()?.uppercase().orEmpty()
-        return code.ifEmpty { OTHER_KEY }
-    }
-
-    /** Every country code at the start of a group title, once, with channel and group counts. */
-    fun scanCountries(channels: List<LiveChannel>): List<Tag> {
+    /**
+     * Every country with the live groups and On Demand groups it covers, once each. Live titles
+     * count by channel and group; On Demand names count by group.
+     */
+    fun scanCountries(channels: List<LiveChannel>, vodNames: List<String> = emptyList()): List<Tag> {
         val channelKeys = HashMap<String, MutableSet<String>>()
         val groupIds = HashMap<String, MutableSet<String>>()
-        val byTitle = HashMap<String, String>()
+        val vodCounts = HashMap<String, Int>()
+        val byTitle = HashMap<String, Set<String>>()
         channels.forEach { channel ->
-            val key = byTitle.getOrPut(channel.group) { countryKey(channel.group) }
-            channelKeys.getOrPut(key) { HashSet() } += channel.key
-            groupIds.getOrPut(key) { HashSet() } += channel.groupId
+            val keys = byTitle.getOrPut(channel.group) { LiveTvCountries.countriesOf(channel.group, vod = false) }
+            keys.forEach { key ->
+                channelKeys.getOrPut(key) { HashSet() } += channel.key
+                groupIds.getOrPut(key) { HashSet() } += channel.groupId
+            }
         }
-        return channelKeys.map { (key, keys) ->
-            Tag(label = key, channelCount = keys.size, groupCount = groupIds[key]?.size ?: 0)
-        }.sortedWith(compareBy({ it.label == OTHER_KEY }, { it.label.lowercase() }))
+        vodNames.forEach { name ->
+            LiveTvCountries.countriesOf(name, vod = true).forEach { key ->
+                vodCounts[key] = (vodCounts[key] ?: 0) + 1
+            }
+        }
+        val all = channelKeys.keys + vodCounts.keys
+        val collator = java.text.Collator.getInstance()
+        return all.map { key ->
+            Tag(
+                label = key,
+                channelCount = channelKeys[key]?.size ?: 0,
+                groupCount = groupIds[key]?.size ?: 0,
+                vodGroupCount = vodCounts[key] ?: 0
+            )
+        }.sortedWith { x, y ->
+            val ox = x.label == OTHER_KEY
+            val oy = y.label == OTHER_KEY
+            when {
+                ox != oy -> if (ox) 1 else -1
+                else -> collator.compare(displayName(x.label), displayName(y.label))
+            }
+        }
     }
 
-    /** Hides groups whose country is not in [visible]; only meaningful while [FILTER_ON] is set. */
-    class CountryMatcher(private val visible: Set<String>) {
+    /**
+     * Hides groups none of whose countries is switched on; only meaningful while [FILTER_ON] is
+     * set. [vod] reads On Demand names, which may also use "-" after the country code.
+     */
+    class CountryMatcher(private val visible: Set<String>, private val vod: Boolean = false) {
         private val on = FILTER_ON in visible
         private val cache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
         fun hides(groupTitle: String): Boolean {
             if (!on) return false
-            return cache.getOrPut(groupTitle) { countryKey(groupTitle) !in visible }
+            return cache.getOrPut(groupTitle) {
+                LiveTvCountries.countriesOf(groupTitle, vod).none { it in visible }
+            }
         }
     }
 

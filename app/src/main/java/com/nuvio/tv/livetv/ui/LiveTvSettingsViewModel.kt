@@ -249,7 +249,9 @@ class LiveTvSettingsViewModel @Inject constructor(
     fun scanCountries() {
         viewModelScope.launch {
             val channels = repository.channels.value
-            _countries.value = withContext(Dispatchers.Default) { LiveTvGroupTags.scanCountries(channels) }
+            val vodNames = (onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.MOVIE) +
+                onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.SERIES)).map { it.name }
+            _countries.value = withContext(Dispatchers.Default) { LiveTvGroupTags.scanCountries(channels, vodNames) }
         }
     }
 

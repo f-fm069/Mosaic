@@ -99,6 +99,8 @@ fun OnDemandHomeScreen(
     }
 
     var showManage by remember { mutableStateOf(false) }
+    var showCountries by remember { mutableStateOf(false) }
+    var countriesTouched by remember { mutableStateOf(false) }
     // The card last highlighted, for the Menu button's "Fix poster".
     var lastFocusedCard by remember { mutableStateOf<String?>(null) }
     var cardMenu by remember { mutableStateOf<VodItem?>(null) }
@@ -550,9 +552,29 @@ fun OnDemandHomeScreen(
         ManageVodGroupsPanel(
             groups = state.groups,
             defaultSortLabel = viewModel.defaultSortLabel(),
-            onDone = { edited -> showManage = false; viewModel.saveGroups(edited) },
-            onReset = { showManage = false; viewModel.resetGroups() },
-            onDismiss = { showManage = false }
+            onDone = { edited -> showManage = false; countriesTouched = false; viewModel.saveGroups(edited) },
+            onReset = { showManage = false; countriesTouched = false; viewModel.resetGroups() },
+            onDismiss = {
+                showManage = false
+                // The country choice applies at once; the page is rebuilt when you leave.
+                if (countriesTouched) { countriesTouched = false; viewModel.loadHome() }
+            },
+            onCountries = { showCountries = true }
+        )
+    }
+    if (showCountries) {
+        val countryList by viewModel.countries.collectAsStateWithLifecycle()
+        val chosen by viewModel.visibleCountries.collectAsStateWithLifecycle()
+        com.nuvio.tv.ui.screens.settings.CountriesDialog(
+            countries = countryList,
+            filterOn = com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON in chosen,
+            visible = chosen,
+            onScan = viewModel::scanCountries,
+            onToggle = viewModel::setCountryVisible,
+            onShowAll = viewModel::showAllCountries,
+            onHideAll = viewModel::hideAllCountries,
+            onReset = viewModel::resetCountryFilter,
+            onDismiss = { showCountries = false; countriesTouched = true }
         )
     }
     com.nuvio.tv.ui.components.posteroptions.PosterOptionsHost(

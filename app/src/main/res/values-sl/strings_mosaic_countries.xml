@@ -9,4 +9,5 @@
     <string name="iptv_settings_countries_all">"Vse"</string>
     <string name="iptv_settings_countries_shown">"%1$d vidno"</string>
     <string name="iptv_settings_countries_empty">"Kanali še niso naloženi."</string>
+    <string name="iptv_settings_countries_vod_count">"%1$d VOD skupin"</string>
 </resources>

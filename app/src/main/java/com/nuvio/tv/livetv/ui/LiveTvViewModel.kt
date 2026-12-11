@@ -20,6 +20,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -98,7 +100,8 @@ class LiveTvViewModel @Inject constructor(
     driveSync: com.nuvio.tv.livetv.sync.LiveTvDriveSync,
     val recorder: com.nuvio.tv.livetv.record.LiveTvRecorder,
     val scheduler: com.nuvio.tv.livetv.record.LiveTvRecordingScheduler,
-    private val hooks: com.nuvio.tv.livetv.player.LiveTvPlayerHooks
+    private val hooks: com.nuvio.tv.livetv.player.LiveTvPlayerHooks,
+    private val onDemand: com.nuvio.tv.livetv.ondemand.OnDemandRepository
 ) : ViewModel(), com.nuvio.tv.livetv.player.LiveTvPlayerHooks.Owner {
 
     init {
@@ -521,8 +524,20 @@ class LiveTvViewModel @Inject constructor(
     }
 
     /** Country codes at the start of the group titles, for the country picker in Manage visibility. */
-    internal fun scanCountries(): List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag> =
-        com.nuvio.tv.livetv.model.LiveTvGroupTags.scanCountries(displayChannels.value)
+    private val _countries = MutableStateFlow<List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag>>(emptyList())
+    internal val countries: StateFlow<List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag>> = _countries.asStateFlow()
+
+    /** Lists the countries of the live groups and the On Demand groups together. */
+    fun loadCountries() {
+        viewModelScope.launch {
+            val channels = displayChannels.value
+            val vodNames = (onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.MOVIE) +
+                onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.SERIES)).map { it.name }
+            _countries.value = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.nuvio.tv.livetv.model.LiveTvGroupTags.scanCountries(channels, vodNames)
+            }
+        }
+    }
 
     fun setCountryVisible(code: String, visible: Boolean) =
         viewModelScope.launch { prefs.setCountryVisible(code, visible) }

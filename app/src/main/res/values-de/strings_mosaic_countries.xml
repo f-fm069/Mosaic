@@ -9,4 +9,5 @@
     <string name="iptv_settings_countries_all">"Alle"</string>
     <string name="iptv_settings_countries_shown">"%1$d sichtbar"</string>
     <string name="iptv_settings_countries_empty">"Noch keine Sender geladen."</string>
+    <string name="iptv_settings_countries_vod_count">"%1$d VOD-Gruppen"</string>
 </resources>

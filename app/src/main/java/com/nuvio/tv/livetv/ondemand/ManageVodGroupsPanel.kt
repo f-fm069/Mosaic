@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,6 +62,7 @@ private sealed interface PanelSpot {
     data class Line(val index: Int, val control: GroupControl) : PanelSpot
     data object SelectAll : PanelSpot
     data object DeselectAll : PanelSpot
+    data object Countries : PanelSpot
     data object Reset : PanelSpot
     data object Done : PanelSpot
 }
@@ -79,7 +81,9 @@ internal fun ManageVodGroupsPanel(
     defaultSortLabel: String = VodSort.DEFAULT.label,
     onDone: (List<VodGroupEntry>) -> Unit,
     onReset: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Opens the country picker (shared with the Live TV guide). */
+    onCountries: () -> Unit = {}
 ) {
     val colors = NuvioTheme.colors
     val edited = remember(groups) { mutableStateListOf<VodGroupEntry>().apply { addAll(groups) } }
@@ -124,6 +128,7 @@ internal fun ManageVodGroupsPanel(
             }
             PanelSpot.SelectAll -> edited.indices.forEach { i -> edited[i] = edited[i].copy(visible = true) }
             PanelSpot.DeselectAll -> edited.indices.forEach { i -> edited[i] = edited[i].copy(visible = false) }
+            PanelSpot.Countries -> onCountries()
             PanelSpot.Reset -> onReset()
             PanelSpot.Done -> onDone(edited.toList())
         }
@@ -134,7 +139,8 @@ internal fun ManageVodGroupsPanel(
             Column(
                 modifier = Modifier
                     .padding(24.dp)
-                    .width(500.dp)
+                    .widthIn(max = 1100.dp)
+                    .fillMaxWidth(0.8f)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(16.dp))
                     .background(colors.BackgroundElevated)
@@ -153,6 +159,7 @@ internal fun ManageVodGroupsPanel(
                                     is PanelSpot.Line -> if (s.index < last) s.copy(index = s.index + 1) else PanelSpot.SelectAll
                                     PanelSpot.SelectAll -> PanelSpot.Reset
                                     PanelSpot.DeselectAll -> PanelSpot.Done
+                                    PanelSpot.Countries -> PanelSpot.Done
                                     else -> s
                                 }; true
                             }
@@ -169,6 +176,7 @@ internal fun ManageVodGroupsPanel(
                                     is PanelSpot.Line -> s.copy(control = GroupControl.entries[(s.control.ordinal - 1).coerceAtLeast(0)])
                                     PanelSpot.Done -> PanelSpot.Reset
                                     PanelSpot.DeselectAll -> PanelSpot.SelectAll
+                                    PanelSpot.Countries -> PanelSpot.DeselectAll
                                     else -> s
                                 }; true
                             }
@@ -179,6 +187,7 @@ internal fun ManageVodGroupsPanel(
                                         else s.copy(control = GroupControl.entries[s.control.ordinal + 1])
                                     PanelSpot.Reset -> PanelSpot.Done
                                     PanelSpot.SelectAll -> PanelSpot.DeselectAll
+                                    PanelSpot.DeselectAll -> PanelSpot.Countries
                                     else -> s
                                 }; true
                             }
@@ -236,6 +245,7 @@ internal fun ManageVodGroupsPanel(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PanelButton(stringResource(R.string.action_select_all), primary = false, focused = spot == PanelSpot.SelectAll, onClick = { press(PanelSpot.SelectAll) }, modifier = Modifier.weight(1f))
                     PanelButton(stringResource(R.string.iptv_guide_deselect_all), primary = false, focused = spot == PanelSpot.DeselectAll, onClick = { press(PanelSpot.DeselectAll) }, modifier = Modifier.weight(1f))
+                    PanelButton(stringResource(R.string.iptv_settings_countries_title), primary = false, focused = spot == PanelSpot.Countries, onClick = { press(PanelSpot.Countries) }, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -358,15 +368,19 @@ private fun PanelButton(label: String, primary: Boolean, focused: Boolean, onCli
             .clickable(onClick = onClick)
             .background(
                 when {
-                    focused -> colors.FocusRing
-                    primary -> colors.Secondary
+                    focused -> Color.White
+                    primary -> Color(0xFF3C3C3C)
                     else -> Color.White.copy(alpha = 0.06f)
                 }
             )
-            .border(if (primary || focused) 0.dp else 1.dp, Color.White.copy(alpha = 0.15f), shape),
+            .border(
+                if (focused) 0.dp else 1.dp,
+                if (primary) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.15f),
+                shape
+            ),
         contentAlignment = Alignment.Center
     ) {
-        LiveText(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (focused) colors.Background else colors.TextPrimary)
+        LiveText(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (focused) Color.Black else Color.White)
     }
 }
 

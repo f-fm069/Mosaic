@@ -1969,7 +1969,8 @@ private fun LiveTvGuideScreenBody(
         }
 
         if (groupVisibilityList != null && countriesOpen) {
-            val countryList = remember { viewModel.scanCountries() }
+            LaunchedEffect(Unit) { viewModel.loadCountries() }
+            val countryList by viewModel.countries.collectAsStateWithLifecycle()
             com.nuvio.tv.ui.screens.settings.CountriesDialog(
                 countries = countryList,
                 filterOn = user.countryFilterOn,

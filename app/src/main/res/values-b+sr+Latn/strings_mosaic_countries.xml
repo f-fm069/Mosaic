@@ -9,4 +9,5 @@
     <string name="iptv_settings_countries_all">"Sve"</string>
     <string name="iptv_settings_countries_shown">"%1$d vidljivo"</string>
     <string name="iptv_settings_countries_empty">"Kanali još nisu učitani."</string>
+    <string name="iptv_settings_countries_vod_count">"%1$d VOD grupa"</string>
 </resources>

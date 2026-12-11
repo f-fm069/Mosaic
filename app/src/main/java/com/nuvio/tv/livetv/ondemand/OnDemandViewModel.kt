@@ -8,7 +8,9 @@ import com.nuvio.tv.livetv.model.LiveTvSettings
 import com.nuvio.tv.livetv.model.LiveUserState
 import com.nuvio.tv.livetv.parental.ParentalControls
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -75,8 +77,40 @@ class OnDemandViewModel @Inject constructor(
     private val metaRepository: com.nuvio.tv.domain.repository.MetaRepository,
     private val trailerService: com.nuvio.tv.data.trailer.TrailerService,
     private val watchProgressRepository: com.nuvio.tv.domain.repository.WatchProgressRepository,
-    private val watchedSeriesStateHolder: com.nuvio.tv.data.local.WatchedSeriesStateHolder
+    private val watchedSeriesStateHolder: com.nuvio.tv.data.local.WatchedSeriesStateHolder,
+    private val liveRepository: com.nuvio.tv.livetv.data.LiveTvRepository
 ) : ViewModel() {
+
+    // ------------------------------------------------------------------ countries (shared with Live TV)
+
+    private val _countries = MutableStateFlow<List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag>>(emptyList())
+    internal val countries: StateFlow<List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag>> = _countries.asStateFlow()
+
+    /** The chosen countries (with the "on" marker once something was chosen). */
+    val visibleCountries: StateFlow<Set<String>> = prefs.userState.map { it.visibleCountries }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Lists the countries of the live groups and the On Demand groups together. */
+    fun scanCountries() {
+        viewModelScope.launch {
+            val channels = liveRepository.channels.value
+            val vodNames = (repository.categories(VodKind.MOVIE) + repository.categories(VodKind.SERIES)).map { it.name }
+            _countries.value = withContext(Dispatchers.Default) {
+                com.nuvio.tv.livetv.model.LiveTvGroupTags.scanCountries(channels, vodNames)
+            }
+        }
+    }
+
+    fun setCountryVisible(code: String, visible: Boolean) { viewModelScope.launch { prefs.setCountryVisible(code, visible) } }
+    fun showAllCountries() { viewModelScope.launch { prefs.setVisibleCountries(_countries.value.map { it.label }) } }
+    fun hideAllCountries() { viewModelScope.launch { prefs.setVisibleCountries(emptyList()) } }
+    fun resetCountryFilter() {
+        viewModelScope.launch {
+            prefs.clearCountryFilter()
+            prefs.clearGroupTagFilters()
+        }
+    }
 
     private val imdbIds = com.nuvio.tv.livetv.data.boundedCache<String, String>(2_000)
 
@@ -190,7 +224,7 @@ class OnDemandViewModel @Inject constructor(
         viewModelScope.launch { repository.genreUpdates.drop(1).collect { refreshGenres() } }
         // Only reload when hidden or locked categories actually change (not on every saved setting).
         viewModelScope.launch {
-            prefs.userState.map { it.vodHiddenCategories to it.lockedGroups }
+            prefs.userState.map { Triple(it.vodHiddenCategories, it.lockedGroups, it.visibleCountries) }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { reload(keepSelection = true) }
@@ -219,8 +253,9 @@ class OnDemandViewModel @Inject constructor(
         val user = prefs.userState.first()
         val s = prefs.settings.first()
         val all = repository.categories(VodKind.MOVIE) + repository.categories(VodKind.SERIES)
+        val countryMatcher = com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(user.visibleCountries, vod = true)
         val hidden = user.vodHiddenCategories + all.filter { c ->
-            ParentalControls.isLocked("vod:${c.uid}", c.name, s, user.lockedGroups)
+            ParentalControls.isLocked("vod:${c.uid}", c.name, s, user.lockedGroups) || countryMatcher.hides(c.name)
         }.map { it.uid }
         val merge = s.vodMergeDuplicates
         // Fair between logins: one from each in turn, so the login imported first can't fill
@@ -382,7 +417,8 @@ class OnDemandViewModel @Inject constructor(
             val names = playlistNames.value
             val all = repository.categories(kind)
             val multi = all.map { it.playlistId }.distinct().size > 1
-            val visible = all.filter { it.uid !in user.vodHiddenCategories }
+            val countryMatcher = com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(user.visibleCountries, vod = true)
+            val visible = all.filter { it.uid !in user.vodHiddenCategories && !countryMatcher.hides(it.name) }
                 .map { OnDemandSection.Category(it, if (multi) names[it.playlistId] else null) }
             val genres = repository.genres(kind)
             val byGenre = _ui.value.byGenre && genres.isNotEmpty()
@@ -390,7 +426,7 @@ class OnDemandViewModel @Inject constructor(
                 if (byGenre) genres.map { (g, n) -> OnDemandSection.Genre(g, n) } else visible
             val s = prefs.settings.first()
             excludedNow = user.vodHiddenCategories + all.filter { c ->
-                ParentalControls.isLocked("vod:${c.uid}", c.name, s, user.lockedGroups)
+                ParentalControls.isLocked("vod:${c.uid}", c.name, s, user.lockedGroups) || countryMatcher.hides(c.name)
             }.map { it.uid }
             val selected = _ui.value.selectedKey.takeIf { k -> keepSelection && sections.any { it.key == k } }
                 ?: OnDemandSection.All.key
@@ -450,8 +486,9 @@ class OnDemandViewModel @Inject constructor(
                     sort = user.vodSorts[c.uid]
                 )
             }
+            val countryMatcher = com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(user.visibleCountries, vod = true)
             val visible = ordered.filter { c ->
-                c.uid !in user.vodHiddenCategories &&
+                c.uid !in user.vodHiddenCategories && !countryMatcher.hides(c.name) &&
                     !ParentalControls.isLocked("vod:${c.uid}", c.name, settings.value, user.lockedGroups)
             }
             homeGroups = visible.map { it to (user.vodGroupNames[it.uid]?.takeIf { n -> n.isNotBlank() } ?: it.name) }

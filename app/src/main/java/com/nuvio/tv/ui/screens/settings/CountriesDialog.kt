@@ -62,14 +62,21 @@ internal fun CountriesDialog(
                     val name = if (country.label == LiveTvGroupTags.OTHER_KEY) {
                         stringResource(R.string.iptv_settings_countries_other)
                     } else {
-                        country.label
+                        LiveTvGroupTags.displayName(country.label)
                     }
+                    val liveText = if (country.channelCount > 0) {
+                        stringResource(R.string.iptv_settings_group_tags_count, country.channelCount, country.groupCount)
+                    } else {
+                        null
+                    }
+                    val vodText = if (country.vodGroupCount > 0) {
+                        stringResource(R.string.iptv_settings_countries_vod_count, country.vodGroupCount)
+                    } else {
+                        null
+                    }
+                    val counts = listOfNotNull(liveText, vodText).joinToString("  ·  ")
                     SettingsToggleRow(
-                        title = name + "   ·   " + stringResource(
-                            R.string.iptv_settings_group_tags_count,
-                            country.channelCount,
-                            country.groupCount
-                        ),
+                        title = name + "   ·   " + counts,
                         subtitle = null,
                         compact = true,
                         checked = isOn,
