@@ -8,16 +8,14 @@
 
 **Movies and shows, live TV, sports, YouTube and music in one app for Google TV, Android TV and Fire TV.**
 
-[![Latest release](https://img.shields.io/github/v/release/zoga2o3-ops/Nuvio-One?label=latest&style=for-the-badge)](https://github.com/zoga2o3-ops/Nuvio-One/releases)
-[![Downloads](https://img.shields.io/github/downloads/zoga2o3-ops/Nuvio-One/total?style=for-the-badge)](https://github.com/zoga2o3-ops/Nuvio-One/releases)
+[![Latest release](https://img.shields.io/github/v/release/f-fm069/Mosaic?label=latest&style=for-the-badge)](https://github.com/f-fm069/Mosaic/releases)
+[![Downloads](https://img.shields.io/github/downloads/f-fm069/Mosaic/total?style=for-the-badge)](https://github.com/f-fm069/Mosaic/releases)
 [![Mobile version: Nuvio One M](https://img.shields.io/badge/mobile-Nuvio%20One%20M-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/zoga2o3-ops/Nuvio-One-M)
 [![Desktop version: Nuvio One Desktop](https://img.shields.io/badge/desktop-Nuvio%20One%20Desktop-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/zoga2o3-ops/Nuvio-One-Desktop)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
-<a href="https://ko-fi.com/zoga2o3"><img src="https://img.shields.io/badge/Ko--fi-Support%20the%20project-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support the project on Ko-fi" /></a>
 
 [What is it](#what-is-it) · [OneTube (YouTube)](#onetube-youtube-built-in) · [Music](#music) · [Live TV, Sports and Calendar](#live-tv-sports-and-calendar) · [VPN](#vpn) · [Media servers](#media-servers) · [Install](#installation) · [Setup](#getting-started) · [Remote controls](CONTROLS.md) · [Bugs](#reporting-bugs-and-asking-for-features) · [Support](#support-the-project) · [Credits](#credits)
 
-**Downloader codes:** `arm64-v8a` **6978434** · `armeabi-v7a` **6211963** · `universal` **4137716**
 
 </div>
 
@@ -186,7 +184,7 @@ Built-in WireGuard VPN protection for playback, with profiles stored on the TV.
 
 ## Installation
 
-1. Open the **[latest release](https://github.com/zoga2o3-ops/Nuvio-One/releases)**.
+1. Open the **[latest release](https://github.com/f-fm069/Mosaic/releases)**.
 2. Download the APK for your device:
 
    | Device | APK |
@@ -236,7 +234,7 @@ Every button for the guide, full screen, Sports, On Demand and Recordings is lis
 
 ## Reporting bugs and asking for features
 
-Please look through the [existing issues](https://github.com/zoga2o3-ops/Nuvio-One/issues) first, then [open a new one](https://github.com/zoga2o3-ops/Nuvio-One/issues/new). Say which device you use, what you did and what happened. For OneTube or Music problems, mention the video's title or link.
+Please look through the [existing issues](https://github.com/f-fm069/Mosaic/issues) first, then [open a new one](https://github.com/f-fm069/Mosaic/issues/new). Say which device you use, what you did and what happened. For OneTube or Music problems, mention the video's title or link.
 
 If the app crashes, scan the QR code on the crash screen and paste the text into your report. If a playlist, guide or catch-up doesn't load, include **Settings → Live TV → Help → Start-Up Report** (usernames and passwords are hidden in it).
 
@@ -318,7 +316,6 @@ ESPN's public feed, FotMob's league data through our own sports data service, Th
 
 Enjoying the app? A coffee keeps the updates coming. Totally optional, always appreciated.
 
-<a href="https://ko-fi.com/zoga2o3"><img src="https://img.shields.io/badge/Ko--fi-Support%20the%20project-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support the project on Ko-fi" /></a>
 
 ---
 
