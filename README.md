@@ -25,13 +25,13 @@
 
 Nuvio One is a personal fork that puts five things in one TV app:
 
-1. **[Nuvio](https://github.com/NuvioMedia/NuvioTV)**: the home screen, addons, Trakt and Simkl, your Nuvio account and its settings, and Nuvio's player.
+1. **[Nuvio](https://github.com/NuvioMedia/NuvioTV)**: the home screen, addons and Nuvio's player.
 2. **IPTV**: a TiviMate-style Live TV guide, a Sports hub, the Calendar, catch-up, recordings and On Demand, from [NuvioPlusIPTV](https://github.com/homelessbrian/NuvioPlusIPTV) by homelessbrian.
 3. **OneTube**: YouTube without the YouTube app, in a section of its own in the side menu, played in Nuvio's own player. It's not a launcher and not a web view, and you can use it without an account.
 4. **Music**: an ad-free music section with YouTube Music, your own music server, local files, downloads and synced lyrics.
 5. **VPN**: built-in WireGuard protection for playback, with profiles stored on the TV.
 
-You sign in with your usual Nuvio account and everything you set up there carries over: TMDB, Trakt, Simkl, MDBList, Premiumize, ratings, trailers, intro skip, avatars and Drive backup. The app has its own package name, so it installs next to the official Nuvio without replacing it. (Nuvio One was called Nuvio + IPTV + 1Tube until 1.1.0-beta.11.2, and updates install straight over those versions.)
+Mosaic needs no account: everything is set up on the TV itself. For posters and info on movies and series you enter your own free TMDB key under **Settings → Filme und Serien → TMDB**. The app has its own package name, so it installs next to the official Nuvio without replacing it.
 
 Nuvio One is the TV app in a family that also includes [Nuvio One M](https://github.com/zoga2o3-ops/Nuvio-One-M) for Android phones and tablets and [Nuvio One Desktop](https://github.com/zoga2o3-ops/Nuvio-One-Desktop) for Windows 10/11. Plex, Silo, Jellyfin and Emby media servers are supported too.
 
@@ -56,7 +56,7 @@ YouTube has its own page in the side menu. By default, nothing from YouTube show
 - **Watch progress goes back to YouTube,** so History and the "resume" bar match what you see on other devices.
 
 ### Playing
-- **Nuvio's own player,** so the controls, subtitles and remote behave the way they do for everything else in the app. The Watch Party and Sources buttons are hidden for YouTube, where they make no sense.
+- **Nuvio's own player,** so the controls, subtitles and remote behave the way they do for everything else in the app. The Sources button is hidden for YouTube, where it makes no sense.
 - **Quality picker** (up to 4K) and a **video format choice** (for example AV1, VP9 or H.264), with a remembered default for each.
 - **Fast start:** the next video is looked up ahead of time, and stream links are refreshed if they have gone stale.
 - **Chapters,** shown on the seek bar and skippable from the player.
@@ -219,10 +219,10 @@ This is optional, only affects that device, and has to be re-run after every upd
 
 ## Getting started
 
-1. Open the app and **sign in with your Nuvio account** (or skip and add addons yourself).
+1. Open the app. There is no account to sign in to; add addons yourself if you want them.
 2. **OneTube:** open OneTube in the side menu, press **Sign in** and scan the QR code. You can use it signed out too.
 3. **Music:** open Music, and sign in to YouTube Music if you want your playlists and likes, or connect a music server or local folder.
-4. **Live TV and Sports:** open **Settings → Live TV**, add an M3U playlist or Xtream Codes login, and optionally an EPG source. Then open Live TV, On Demand, Sports or Calendar from the side menu. The first load can take a minute on large providers.
+4. **Live TV and Sports:** open **Settings → Playlists und TV-Programm**, add an M3U playlist or Xtream Codes login, and optionally an EPG source. Choose countries and channel lists under **Settings → Sender**. Then open Live TV, On Demand, Sports or Calendar from the side menu. The first load can take a minute on large providers.
 5. **VPN:** open **Settings → VPN**, import a WireGuard profile, then choose HTTP streams only, HTTP + HTTPS streams or Full app.
 6. **Settings → YouTube** has the tabs, SponsorBlock, DeArrow, quality, filters and hidden words.
 7. In **Sports**, press **Follow Teams & Leagues** to pick your teams.
