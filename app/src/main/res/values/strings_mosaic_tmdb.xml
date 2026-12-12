@@ -2,4 +2,13 @@
 <resources>
     <string name="mosaic_tmdb_row_title">"TMDB (info and posters)"</string>
     <string name="mosaic_tmdb_row_subtitle">"Posters, descriptions and cast for movies and series"</string>
+    <string name="mosaic_tmdb_key_title">"TMDB key"</string>
+    <string name="mosaic_tmdb_key_subtitle">"Your own key for posters, descriptions and cast"</string>
+    <string name="mosaic_tmdb_key_missing">"Enter your own TMDB key for posters and info"</string>
+    <string name="mosaic_tmdb_key_not_set">"Not set"</string>
+    <string name="mosaic_tmdb_key_howto">"How to get a key: create a free account at themoviedb.org, open Settings, then API, and copy the \"API Key\" (v3 auth). Paste it here."</string>
+    <string name="mosaic_tmdb_key_dialog_hint">"Paste or type your TMDB API key (v3)."</string>
+    <string name="mosaic_tmdb_key_placeholder">"TMDB API key"</string>
+    <string name="mosaic_tmdb_key_remove">"Remove key"</string>
+    <string name="mosaic_tmdb_row_subtitle_nokey">"Enter your own TMDB key for posters and info"</string>
 </resources>

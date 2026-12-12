@@ -31,6 +31,12 @@ import com.nuvio.tv.R
 import com.nuvio.tv.core.build.AppFeaturePolicy
 import com.nuvio.tv.data.local.AVAILABLE_TMDB_LANGUAGES
 import com.nuvio.tv.data.local.displayName
+import androidx.compose.runtime.LaunchedEffect
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.nuvio.tv.core.tmdb.TmdbKey
+import com.nuvio.tv.ui.components.NuvioDialog
+import com.nuvio.tv.ui.screens.collection.NuvioTextField
 
 @Composable
 fun TmdbSettingsScreen(
@@ -54,6 +60,9 @@ fun TmdbSettingsContent(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showLanguageDialog by remember { mutableStateOf(false) }
+    // Mosaic: the user's own TMDB key (there is none built into the app).
+    val ownKey by TmdbKey.state.collectAsStateWithLifecycle()
+    var showKeyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -77,6 +86,28 @@ fun TmdbSettingsContent(
                 contentPadding = PaddingValues(bottom = NuvioTheme.spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item(key = "tmdb_key") {
+                    Column {
+                        SettingsActionRow(
+                            title = stringResource(R.string.mosaic_tmdb_key_title),
+                            subtitle = stringResource(
+                                if (ownKey.isBlank()) R.string.mosaic_tmdb_key_missing else R.string.mosaic_tmdb_key_subtitle
+                            ),
+                            value = if (ownKey.isBlank()) stringResource(R.string.mosaic_tmdb_key_not_set) else TmdbKey.masked(ownKey),
+                            onClick = { showKeyDialog = true }
+                        )
+                        Text(
+                            text = stringResource(R.string.mosaic_tmdb_key_howto),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NuvioTheme.colors.TextSecondary,
+                            modifier = Modifier.padding(
+                                horizontal = NuvioTheme.spacing.lg,
+                                vertical = NuvioTheme.spacing.sm
+                            )
+                        )
+                    }
+                }
+
                 item(key = "tmdb_enabled") {
                     SettingsToggleRow(
                         title = stringResource(R.string.tmdb_enable_title),
@@ -266,6 +297,14 @@ fun TmdbSettingsContent(
         }
     }
 
+    if (showKeyDialog) {
+        TmdbKeyDialog(
+            current = ownKey,
+            onSave = { TmdbKey.set(it); showKeyDialog = false },
+            onDismiss = { showKeyDialog = false }
+        )
+    }
+
     if (showLanguageDialog) {
         LanguageSelectionDialog(
             title = stringResource(R.string.tmdb_language_dialog_title),
@@ -277,5 +316,47 @@ fun TmdbSettingsContent(
             },
             onDismiss = { showLanguageDialog = false }
         )
+    }
+}
+
+/** Mosaic: type or paste the user's own TMDB key. */
+@Composable
+private fun TmdbKeyDialog(
+    current: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var value by remember { mutableStateOf(current) }
+    val field = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(80)
+        runCatching { field.requestFocus() }
+    }
+    NuvioDialog(onDismiss = onDismiss, title = stringResource(R.string.mosaic_tmdb_key_title), width = 620.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
+            Text(
+                text = stringResource(R.string.mosaic_tmdb_key_dialog_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = NuvioTheme.colors.TextSecondary
+            )
+            NuvioTextField(
+                value = value,
+                onValueChange = { value = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(R.string.mosaic_tmdb_key_placeholder),
+                focusRequester = field
+            )
+        }
+        SettingsDialogActionRow {
+            SettingsDialogActionButton(text = stringResource(R.string.action_cancel), onClick = onDismiss)
+            if (current.isNotBlank()) {
+                SettingsDialogActionButton(text = stringResource(R.string.mosaic_tmdb_key_remove), onClick = { onSave("") })
+            }
+            SettingsDialogActionButton(
+                text = stringResource(R.string.action_save),
+                onClick = { onSave(value) },
+                primary = true
+            )
+        }
     }
 }
