@@ -38,9 +38,15 @@ internal fun visibleSettingsCategories(
     isWatchPartyAvailable: Boolean = false
 ): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
     when (category) {
+        // Mosaic: no Nuvio account, no extra profiles, no Watch Party, no Trakt/Simkl (see LiveTvBranding).
         SettingsCategory.ACCOUNT,
-        SettingsCategory.PROFILES -> isPrimaryProfile
-        SettingsCategory.WATCH_PARTY -> isWatchPartyAvailable
+        SettingsCategory.PROFILES,
+        SettingsCategory.WATCH_PARTY,
+        SettingsCategory.TRACKING -> com.nuvio.tv.livetv.branding.LiveTvBranding.ACCOUNT_FEATURES && when (category) {
+            SettingsCategory.WATCH_PARTY -> isWatchPartyAvailable
+            SettingsCategory.TRACKING -> true
+            else -> isPrimaryProfile
+        }
         SettingsCategory.DEBUG -> isDebugBuild && !isEssentialMode
         SettingsCategory.EXPERIENCE -> false
         else -> true

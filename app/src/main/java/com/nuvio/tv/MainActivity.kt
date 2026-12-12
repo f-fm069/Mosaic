@@ -498,10 +498,10 @@ open class MainActivity : ComponentActivity() {
         captureDeepLinkIntent(intent)
 
         setContent {
-            var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
+            var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(com.nuvio.tv.livetv.branding.LiveTvBranding.SINGLE_PROFILE_MODE) }
             var startupSession by remember { mutableIntStateOf(0) }
             // Triggered immediately on profile click (before system confirms selection).
-            var splashTriggered by remember { mutableStateOf(false) }
+            var splashTriggered by remember { mutableStateOf(com.nuvio.tv.livetv.branding.LiveTvBranding.SINGLE_PROFILE_MODE) }
             // Overrides splash background with the currently focused profile
             // so the splash matches the profile selection background.
             var focusedSplashColor by remember { mutableStateOf<String?>(null) }
@@ -533,7 +533,9 @@ open class MainActivity : ComponentActivity() {
             PartyEffects(partyRepository)
 
             LaunchedEffect(hasSeenAuthQrOnFirstLaunch, authState) {
-                if (hasSeenAuthQrOnFirstLaunch == false && authState is AuthState.FullAccount) {
+                if (hasSeenAuthQrOnFirstLaunch == false &&
+                    (authState is AuthState.FullAccount || !com.nuvio.tv.livetv.branding.LiveTvBranding.ACCOUNT_FEATURES)
+                ) {
                     appOnboardingDataStore.setHasSeenAuthQrOnFirstLaunch(true)
                     onboardingCompletedThisSession = true
                 }
@@ -846,6 +848,7 @@ open class MainActivity : ComponentActivity() {
                     if (!surfaceContentReady) {
                         // Still loading auth state; nothing to show yet.
                     } else if (
+                        com.nuvio.tv.livetv.branding.LiveTvBranding.ACCOUNT_FEATURES &&
                         hasSeenAuthQrOnFirstLaunch == false &&
                         authState !is AuthState.FullAccount &&
                         !onboardingCompletedThisSession
@@ -892,6 +895,7 @@ open class MainActivity : ComponentActivity() {
                     } else {
 
                     val shouldShowProfileSelection =
+                        !com.nuvio.tv.livetv.branding.LiveTvBranding.SINGLE_PROFILE_MODE &&
                         !hasSelectedProfileThisSession && (profiles.size > 1 || activeProfileHasPin)
 
                     if (shouldShowProfileSelection) {
@@ -1405,7 +1409,7 @@ open class MainActivity : ComponentActivity() {
                                         activeProfileName = activeProfile?.name ?: "",
                                         activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
                                         activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
-                                        showProfileSelector = profiles.size > 1,
+                                        showProfileSelector = !com.nuvio.tv.livetv.branding.LiveTvBranding.SINGLE_PROFILE_MODE && profiles.size > 1,
                                         onSwitchProfile = handleSwitchProfile,
                                         onNavigate = { optimisticRoute = it },
                                         onExitApp = handleExitApp,
@@ -1431,7 +1435,7 @@ open class MainActivity : ComponentActivity() {
                                         activeProfileName = activeProfile?.name ?: "",
                                         activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
                                         activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
-                                        showProfileSelector = profiles.size > 1,
+                                        showProfileSelector = !com.nuvio.tv.livetv.branding.LiveTvBranding.SINGLE_PROFILE_MODE && profiles.size > 1,
                                         onSwitchProfile = handleSwitchProfile,
                                         onNavigate = { optimisticRoute = it },
                                         onExitApp = handleExitApp,

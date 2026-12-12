@@ -739,6 +739,15 @@ fun SettingsScreen(
                                 integrationTmdbFocusRequester = integrationTmdbFocusRequester,
                                 integrationMdbListFocusRequester = integrationMdbListFocusRequester,
                                 integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
+                                onOpenTmdb = {
+                                    integrationSection = IntegrationSettingsSection.Tmdb
+                                    integrationHubReturnSection = IntegrationSettingsSection.Tmdb
+                                    pendingPlaybackSection = null
+                                    allowDetailAutofocus = true
+                                    selectedCategory = SettingsCategory.INTEGRATION
+                                    pendingContentFocusCategory = SettingsCategory.INTEGRATION
+                                    pendingContentFocusRequestId += 1L
+                                },
                                 onNavigateToManageProfiles = onNavigateToManageProfiles,
                                 onNavigateToAddons = onNavigateToAddons,
                                 onNavigateToPlugins = onNavigateToPlugins,
@@ -914,6 +923,15 @@ fun SettingsScreen(
                         integrationTmdbFocusRequester = integrationTmdbFocusRequester,
                         integrationMdbListFocusRequester = integrationMdbListFocusRequester,
                         integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
+                        onOpenTmdb = {
+                            integrationSection = IntegrationSettingsSection.Tmdb
+                            integrationHubReturnSection = IntegrationSettingsSection.Tmdb
+                            pendingPlaybackSection = null
+                            allowDetailAutofocus = true
+                            selectedCategory = SettingsCategory.INTEGRATION
+                            pendingContentFocusCategory = SettingsCategory.INTEGRATION
+                            pendingContentFocusRequestId += 1L
+                        },
                         onNavigateToManageProfiles = onNavigateToManageProfiles,
                         onNavigateToAddons = onNavigateToAddons,
                         onNavigateToPlugins = onNavigateToPlugins,
@@ -961,7 +979,8 @@ private fun SettingsDetailPane(
     onNavigateToSupportersContributors: () -> Unit,
     onNavigateToLicensesAttributions: () -> Unit,
     onNavigateToWatchParty: () -> Unit,
-    onNavigateToSportsTeams: () -> Unit = {}
+    onNavigateToSportsTeams: () -> Unit = {},
+    onOpenTmdb: () -> Unit = {}
 ) {
     when (selectedCategory) {
         SettingsCategory.EXPERIENCE -> EssentialAdvancedSettingsContent(
@@ -1108,6 +1127,7 @@ private fun SettingsDetailPane(
         )
         SettingsCategory.ON_DEMAND -> LiveTvSettingsContent(
             page = LiveTvPage.ON_DEMAND,
+            onOpenTmdb = onOpenTmdb,
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.ON_DEMAND]
             } else {

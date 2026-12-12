@@ -345,3 +345,7 @@ You need JDK 17 and the Android SDK. Copy `local.example.properties` to `local.p
 This app is a client-side player. It does not host, store or distribute any media, and it ships with no channels, playlists or content sources. Only use sources you own or are authorized to access. See Nuvio's [legal and DMCA information](https://github.com/NuvioMedia/NuvioTV#legal--dmca), which applies here as well.
 
 Licensed under the **GNU General Public License v3.0**, like upstream Nuvio. See [LICENSE](LICENSE). If you share a build, share its source too.
+
+## Credits
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Movie and series posters, descriptions and cast information come from [TMDB](https://www.themoviedb.org).

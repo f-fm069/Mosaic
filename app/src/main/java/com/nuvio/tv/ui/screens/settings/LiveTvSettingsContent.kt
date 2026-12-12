@@ -354,7 +354,8 @@ private fun sourceStatus(context: Context, enabled: Boolean, updated: Long, erro
 internal fun LiveTvSettingsContent(
     viewModel: LiveTvSettingsViewModel = hiltViewModel(),
     initialFocusRequester: FocusRequester? = null,
-    page: LiveTvPage = LiveTvPage.ALL
+    page: LiveTvPage = LiveTvPage.ALL,
+    onOpenTmdb: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     // Outlives the SMB dialog: the connection test keeps running and reports after it closes.
@@ -845,6 +846,14 @@ internal fun LiveTvSettingsContent(
                         onDemandStatus.message ?: if (onDemandHas) context.getString(R.string.iptv_settings_imported_updates_once_a_day_by_itself) else context.getString(R.string.iptv_settings_nothing_imported_yet),
                         onClick = { viewModel.onDemand.refreshNow() }
                     )
+                    // Posters, descriptions and cast come from TMDB; its page sits under Integration.
+                    if (onOpenTmdb != null) {
+                        SettingsActionRow(
+                            context.getString(R.string.mosaic_tmdb_row_title),
+                            context.getString(R.string.mosaic_tmdb_row_subtitle),
+                            onClick = onOpenTmdb
+                        )
+                    }
                     // One switch per Xtream login (logins added before On Demand start switched off).
                     playlists.filter { it.hasVod }.forEach { pl ->
                         SettingsToggleRow(

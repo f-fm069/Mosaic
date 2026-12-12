@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mosaic_tmdb_row_title">"TMDB (Infos und Poster)"</string>
+    <string name="mosaic_tmdb_row_subtitle">"Poster, Beschreibung und Besetzung für Filme und Serien"</string>
+</resources>
