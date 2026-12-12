@@ -387,6 +387,7 @@ internal fun LiveTvSettingsContent(
     val developerToolsOn by com.nuvio.tv.livetv.model.DeveloperTools.enabled.collectAsStateWithLifecycle()
     val onDemandHas by viewModel.onDemand.hasContent.collectAsStateWithLifecycle()
     val onDemandStatus by viewModel.onDemand.status.collectAsStateWithLifecycle()
+    val tmdbKeyNow by com.nuvio.tv.core.tmdb.TmdbKey.state.collectAsStateWithLifecycle()
     var pinWrong by remember { mutableStateOf(false) }
 
     fun update(t: (LiveTvSettings) -> LiveTvSettings) = viewModel.update(t)
@@ -858,7 +859,7 @@ internal fun LiveTvSettingsContent(
                     if (onOpenTmdb != null) {
                         SettingsActionRow(
                             context.getString(R.string.mosaic_tmdb_row_title),
-                            context.getString(R.string.mosaic_tmdb_row_subtitle),
+                            context.getString(if (tmdbKeyNow.isBlank()) R.string.mosaic_tmdb_row_subtitle_nokey else R.string.mosaic_tmdb_row_subtitle),
                             onClick = onOpenTmdb
                         )
                     }
