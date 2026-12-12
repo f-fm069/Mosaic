@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -165,23 +166,26 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
     SettingsCategory.ACCOUNT -> SettingsSectionSpec(category, stringResource(R.string.settings_account), Icons.Default.Person, destination = SettingsSectionDestination.Inline)
     SettingsCategory.PROFILES -> SettingsSectionSpec(category, stringResource(R.string.settings_profiles), Icons.Default.People, destination = SettingsSectionDestination.Inline)
     SettingsCategory.WATCH_PARTY -> SettingsSectionSpec(category, stringResource(R.string.party_title), Icons.Rounded.Groups, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.APPEARANCE -> SettingsSectionSpec(category, stringResource(R.string.appearance_title), Icons.Default.Palette, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.APPEARANCE -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_look), Icons.Default.Palette, destination = SettingsSectionDestination.Inline)
     SettingsCategory.LAYOUT -> SettingsSectionSpec(category, stringResource(R.string.settings_layout), Icons.Default.GridView, destination = SettingsSectionDestination.Inline)
     SettingsCategory.CONTENT_DISCOVERY -> SettingsSectionSpec(category, stringResource(R.string.settings_content_discovery), Icons.Default.Explore, destination = SettingsSectionDestination.Inline)
     SettingsCategory.PLAYBACK -> SettingsSectionSpec(category, stringResource(R.string.settings_playback), Icons.Rounded.PlayArrow, destination = SettingsSectionDestination.Inline)
     SettingsCategory.INTEGRATION -> SettingsSectionSpec(category, stringResource(R.string.settings_integration), Icons.Default.Link, destination = SettingsSectionDestination.Inline)
     SettingsCategory.TRACKING -> SettingsSectionSpec(category, stringResource(R.string.settings_tracking_title), Icons.Default.Sync, destination = SettingsSectionDestination.Inline)
     SettingsCategory.VPN -> SettingsSectionSpec(category, stringResource(R.string.settings_vpn), Icons.Default.Shield, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.ADVANCED -> SettingsSectionSpec(category, stringResource(R.string.settings_advanced), Icons.Default.Build, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.ABOUT -> SettingsSectionSpec(category, stringResource(R.string.about_title), Icons.Default.Info, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.ADVANCED -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_advanced), Icons.Default.Build, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.ABOUT -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_about), Icons.Default.Info, destination = SettingsSectionDestination.Inline)
     SettingsCategory.DEBUG -> SettingsSectionSpec(category, stringResource(R.string.settings_debug), Icons.Default.BugReport, destination = SettingsSectionDestination.Inline)
     // Live TV fork
     SettingsCategory.LIVE_TV -> SettingsSectionSpec(category, stringResource(R.string.iptv_settings_live_tv), Icons.Default.LiveTv, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.ON_DEMAND -> SettingsSectionSpec(category, stringResource(R.string.iptv_settings_on_demand), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.SPORTS -> SettingsSectionSpec(category, "Sports", Icons.Default.EmojiEvents, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.ON_DEMAND -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_movies_series), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.PLAYLISTS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_playlists), Icons.AutoMirrored.Filled.PlaylistPlay, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.CHANNELS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_channels), Icons.Default.LiveTv, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.TMDB -> SettingsSectionSpec(category, stringResource(R.string.mosaic_tab_tmdb), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.SPORTS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_sport), Icons.Default.EmojiEvents, destination = SettingsSectionDestination.Inline)
     SettingsCategory.YOUTUBE -> SettingsSectionSpec(category, "OneTube", Icons.Default.PlayCircle, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.SIDE_MENU -> SettingsSectionSpec(category, "Menu & Features", Icons.Default.Menu, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.CALENDAR -> SettingsSectionSpec(category, "Calendar", Icons.Default.DateRange, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.SIDE_MENU -> SettingsSectionSpec(category, stringResource(R.string.mosaic_tab_menu), Icons.Default.Menu, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.CALENDAR -> SettingsSectionSpec(category, stringResource(R.string.mosaic_tab_calendar), Icons.Default.DateRange, destination = SettingsSectionDestination.Inline)
     SettingsCategory.EXPERIENCE -> SettingsSectionSpec(category, stringResource(R.string.settings_experience), Icons.Default.Tune, destination = SettingsSectionDestination.Inline)
 }
 
@@ -267,6 +271,9 @@ fun SettingsScreen(
             SettingsCategory.VPN to FocusRequester(),
             SettingsCategory.LIVE_TV to FocusRequester(),
             SettingsCategory.ON_DEMAND to FocusRequester(),
+            SettingsCategory.PLAYLISTS to FocusRequester(),
+            SettingsCategory.CHANNELS to FocusRequester(),
+            SettingsCategory.TMDB to FocusRequester(),
             SettingsCategory.SPORTS to FocusRequester(),
             SettingsCategory.YOUTUBE to FocusRequester(),
             SettingsCategory.SIDE_MENU to FocusRequester(),
@@ -421,9 +428,14 @@ fun SettingsScreen(
             SettingsSearchRoute.Addons -> onNavigateToAddons()
             SettingsSearchRoute.LiveTv -> onNavigateToLiveTv()
             SettingsSearchRoute.None -> {
+                // Mosaic: a page that is now a tab opens on the page that holds it, on that tab.
+                val container = settingsContainerOf(result.category)
+                if (settingsTabChildren(container).isNotEmpty() && !result.id.startsWith("category:")) {
+                    SettingsTabLaunch.request(result.category)
+                }
                 allowDetailAutofocus = true
-                selectedCategory = result.category
-                pendingContentFocusCategory = result.category
+                selectedCategory = container
+                pendingContentFocusCategory = container
                 pendingContentFocusRequestId += 1L
             }
         }
@@ -739,14 +751,9 @@ fun SettingsScreen(
                                 integrationTmdbFocusRequester = integrationTmdbFocusRequester,
                                 integrationMdbListFocusRequester = integrationMdbListFocusRequester,
                                 integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
-                                onOpenTmdb = {
-                                    integrationSection = IntegrationSettingsSection.Tmdb
-                                    integrationHubReturnSection = IntegrationSettingsSection.Tmdb
-                                    pendingPlaybackSection = null
-                                    allowDetailAutofocus = true
-                                    selectedCategory = SettingsCategory.INTEGRATION
-                                    pendingContentFocusCategory = SettingsCategory.INTEGRATION
-                                    pendingContentFocusRequestId += 1L
+                                onResetIntegration = {
+                                    integrationSection = IntegrationSettingsSection.Hub
+                                    integrationHubReturnSection = IntegrationSettingsSection.Hub
                                 },
                                 onNavigateToManageProfiles = onNavigateToManageProfiles,
                                 onNavigateToAddons = onNavigateToAddons,
@@ -923,14 +930,9 @@ fun SettingsScreen(
                         integrationTmdbFocusRequester = integrationTmdbFocusRequester,
                         integrationMdbListFocusRequester = integrationMdbListFocusRequester,
                         integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
-                        onOpenTmdb = {
-                            integrationSection = IntegrationSettingsSection.Tmdb
-                            integrationHubReturnSection = IntegrationSettingsSection.Tmdb
-                            pendingPlaybackSection = null
-                            allowDetailAutofocus = true
-                            selectedCategory = SettingsCategory.INTEGRATION
-                            pendingContentFocusCategory = SettingsCategory.INTEGRATION
-                            pendingContentFocusRequestId += 1L
+                        onResetIntegration = {
+                            integrationSection = IntegrationSettingsSection.Hub
+                            integrationHubReturnSection = IntegrationSettingsSection.Hub
                         },
                         onNavigateToManageProfiles = onNavigateToManageProfiles,
                         onNavigateToAddons = onNavigateToAddons,
@@ -956,6 +958,27 @@ fun SettingsScreen(
     }
 }
 
+/** Mosaic: the title of a tab on a page that holds several pages. */
+@Composable
+private fun settingsTabLabel(child: SettingsCategory): String = stringResource(
+    when (child) {
+        SettingsCategory.APPEARANCE -> R.string.mosaic_tab_look
+        SettingsCategory.LAYOUT -> R.string.mosaic_tab_layout
+        SettingsCategory.SIDE_MENU -> R.string.mosaic_tab_menu
+        SettingsCategory.ON_DEMAND -> R.string.mosaic_tab_providers
+        SettingsCategory.TMDB -> R.string.mosaic_tab_tmdb
+        SettingsCategory.CONTENT_DISCOVERY -> R.string.mosaic_tab_content
+        SettingsCategory.INTEGRATION -> R.string.mosaic_tab_integrations
+        SettingsCategory.CALENDAR -> R.string.mosaic_tab_calendar
+        SettingsCategory.VPN -> R.string.mosaic_tab_vpn
+        else -> R.string.mosaic_tab_system
+    }
+)
+
+/**
+ * Mosaic: a page of the rail. Plain pages show their content; Darstellung, Filme und Serien and
+ * Erweitert show a row of tabs over the older pages they hold.
+ */
 @Composable
 private fun SettingsDetailPane(
     selectedCategory: SettingsCategory,
@@ -980,7 +1003,130 @@ private fun SettingsDetailPane(
     onNavigateToLicensesAttributions: () -> Unit,
     onNavigateToWatchParty: () -> Unit,
     onNavigateToSportsTeams: () -> Unit = {},
-    onOpenTmdb: () -> Unit = {}
+    onResetIntegration: () -> Unit = {}
+) {
+    val tabs = settingsTabChildren(selectedCategory)
+    if (tabs.isEmpty()) {
+        SettingsCategoryBody(
+            selectedCategory = selectedCategory,
+            isEssentialMode = isEssentialMode,
+            allowDetailAutofocus = allowDetailAutofocus,
+            initialPlaybackSection = initialPlaybackSection,
+            contentFocusRequesters = contentFocusRequesters,
+            experienceModeViewModel = experienceModeViewModel,
+            integrationSection = integrationSection,
+            onSelectIntegrationSection = onSelectIntegrationSection,
+            integrationHubReturnSection = integrationHubReturnSection,
+            integrationHubFocusRequester = integrationHubFocusRequester,
+            integrationDebridFocusRequester = integrationDebridFocusRequester,
+            integrationTmdbFocusRequester = integrationTmdbFocusRequester,
+            integrationMdbListFocusRequester = integrationMdbListFocusRequester,
+            integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
+            onNavigateToManageProfiles = onNavigateToManageProfiles,
+            onNavigateToAddons = onNavigateToAddons,
+            onNavigateToPlugins = onNavigateToPlugins,
+            onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
+            onNavigateToSupportersContributors = onNavigateToSupportersContributors,
+            onNavigateToLicensesAttributions = onNavigateToLicensesAttributions,
+            onNavigateToWatchParty = onNavigateToWatchParty,
+            onNavigateToSportsTeams = onNavigateToSportsTeams
+        )
+        return
+    }
+
+    var tabIndex by rememberSaveable(selectedCategory) { mutableStateOf(0) }
+    // A shortcut (settings search) can ask for one tab.
+    LaunchedEffect(SettingsTabLaunch.nonce, selectedCategory) {
+        SettingsTabLaunch.take(selectedCategory)?.let { tabIndex = it }
+    }
+    val index = tabIndex.coerceIn(tabs.indices)
+    val child = tabs[index]
+    val labels = tabs.map { settingsTabLabel(it) }
+    // The page's own requester sits on the selected tab. A tab whose content is the page itself
+    // gets a spare one, so no requester is on two nodes.
+    val childRequesters = remember(contentFocusRequesters, selectedCategory) {
+        contentFocusRequesters + (selectedCategory to FocusRequester())
+    }
+    val tmdbIndex = tabs.indexOf(SettingsCategory.TMDB)
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+    ) {
+        SettingsTabRow(
+            labels = labels,
+            selected = index,
+            first = if (allowDetailAutofocus) contentFocusRequesters[selectedCategory] else null,
+            onSelect = { picked ->
+                if (picked != index) {
+                    tabIndex = picked
+                    onResetIntegration()
+                }
+            }
+        )
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            androidx.compose.runtime.key(child) {
+                SettingsCategoryBody(
+                    selectedCategory = child,
+                    isEssentialMode = isEssentialMode,
+                    allowDetailAutofocus = allowDetailAutofocus,
+                    initialPlaybackSection = initialPlaybackSection,
+                    contentFocusRequesters = childRequesters,
+                    experienceModeViewModel = experienceModeViewModel,
+                    integrationSection = integrationSection,
+                    onSelectIntegrationSection = onSelectIntegrationSection,
+                    integrationHubReturnSection = integrationHubReturnSection,
+                    integrationHubFocusRequester = integrationHubFocusRequester,
+                    integrationDebridFocusRequester = integrationDebridFocusRequester,
+                    integrationTmdbFocusRequester = integrationTmdbFocusRequester,
+                    integrationMdbListFocusRequester = integrationMdbListFocusRequester,
+                    integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
+                    onNavigateToManageProfiles = onNavigateToManageProfiles,
+                    onNavigateToAddons = onNavigateToAddons,
+                    onNavigateToPlugins = onNavigateToPlugins,
+                    onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
+                    onNavigateToSupportersContributors = onNavigateToSupportersContributors,
+                    onNavigateToLicensesAttributions = onNavigateToLicensesAttributions,
+                    onNavigateToWatchParty = onNavigateToWatchParty,
+                    onNavigateToSportsTeams = onNavigateToSportsTeams,
+                    // The TMDB entry on the Filme und Serien page opens its own tab.
+                    onOpenTmdb = { if (tmdbIndex >= 0) tabIndex = tmdbIndex },
+                    // Inside a tab the hub only takes focus once a sub page was opened (else it
+                    // would pull focus off the tab row each time Integrationen is shown).
+                    integrationAutoFocus = integrationSection != IntegrationSettingsSection.Hub ||
+                        integrationHubReturnSection != IntegrationSettingsSection.Hub
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCategoryBody(
+    selectedCategory: SettingsCategory,
+    isEssentialMode: Boolean,
+    allowDetailAutofocus: Boolean,
+    initialPlaybackSection: PlaybackSection? = null,
+    contentFocusRequesters: Map<SettingsCategory, FocusRequester>,
+    experienceModeViewModel: ExperienceModeSettingsViewModel,
+    integrationSection: IntegrationSettingsSection,
+    onSelectIntegrationSection: (IntegrationSettingsSection) -> Unit,
+    integrationHubReturnSection: IntegrationSettingsSection,
+    integrationHubFocusRequester: FocusRequester,
+    integrationDebridFocusRequester: FocusRequester,
+    integrationTmdbFocusRequester: FocusRequester,
+    integrationMdbListFocusRequester: FocusRequester,
+    integrationAnimeSkipFocusRequester: FocusRequester,
+    onNavigateToManageProfiles: () -> Unit,
+    onNavigateToAddons: () -> Unit,
+    onNavigateToPlugins: () -> Unit,
+    onNavigateToAuthQrSignIn: () -> Unit,
+    onNavigateToSupportersContributors: () -> Unit,
+    onNavigateToLicensesAttributions: () -> Unit,
+    onNavigateToWatchParty: () -> Unit,
+    onNavigateToSportsTeams: () -> Unit = {},
+    onOpenTmdb: () -> Unit = {},
+    integrationAutoFocus: Boolean = true
 ) {
     when (selectedCategory) {
         SettingsCategory.EXPERIENCE -> EssentialAdvancedSettingsContent(
@@ -1073,7 +1219,7 @@ private fun SettingsDetailPane(
             tmdbFocusRequester = integrationTmdbFocusRequester,
             mdbListFocusRequester = integrationMdbListFocusRequester,
             animeSkipFocusRequester = integrationAnimeSkipFocusRequester,
-            autoFocusEnabled = allowDetailAutofocus
+            autoFocusEnabled = allowDetailAutofocus && integrationAutoFocus
         )
         SettingsCategory.ABOUT -> AboutSettingsContent(
             onNavigateToSupportersContributors = onNavigateToSupportersContributors,
@@ -1130,6 +1276,29 @@ private fun SettingsDetailPane(
             onOpenTmdb = onOpenTmdb,
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.ON_DEMAND]
+            } else {
+                null
+            }
+        )
+        SettingsCategory.PLAYLISTS -> LiveTvSettingsContent(
+            page = LiveTvPage.PLAYLISTS,
+            initialFocusRequester = if (allowDetailAutofocus) {
+                contentFocusRequesters[SettingsCategory.PLAYLISTS]
+            } else {
+                null
+            }
+        )
+        SettingsCategory.CHANNELS -> LiveTvSettingsContent(
+            page = LiveTvPage.CHANNELS,
+            initialFocusRequester = if (allowDetailAutofocus) {
+                contentFocusRequesters[SettingsCategory.CHANNELS]
+            } else {
+                null
+            }
+        )
+        SettingsCategory.TMDB -> TmdbSettingsContent(
+            initialFocusRequester = if (allowDetailAutofocus) {
+                contentFocusRequesters[SettingsCategory.TMDB]
             } else {
                 null
             }
@@ -1305,19 +1474,6 @@ private fun IntegrationSettingsContent(
                                     leadingIcon = Icons.Default.CloudDownload,
                                     onClick = { onSelectSection(IntegrationSettingsSection.Debrid) },
                                     modifier = if (hubEntryTargetSection == IntegrationSettingsSection.Debrid) {
-                                        Modifier.focusRequester(hubEntryFocusRequester)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                            }
-                            item(key = "integration_hub_tmdb") {
-                                SettingsActionRow(
-                                    title = "TMDB",
-                                    subtitle = stringResource(R.string.settings_tmdb_subtitle),
-                                    leadingRawIconRes = R.raw.mdblist_tmdb,
-                                    onClick = { onSelectSection(IntegrationSettingsSection.Tmdb) },
-                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.Tmdb) {
                                         Modifier.focusRequester(hubEntryFocusRequester)
                                     } else {
                                         Modifier

@@ -30,7 +30,12 @@ internal fun settingsSearchIndex(
     sections: List<SettingsSectionSpec>,
     isEssentialMode: Boolean
 ): List<SettingsSearchResult> {
-    val visible = sections.associateBy { it.category }
+    // Mosaic: pages that are now tabs of another page count as shown when that page is.
+    val visible = sections.associateBy { it.category }.toMutableMap().also { map ->
+        sections.forEach { section ->
+            settingsTabChildren(section.category).forEach { child -> if (child !in map) map[child] = section }
+        }
+    }
     val results = mutableListOf<SettingsSearchResult>()
 
     sections.forEach { section ->
@@ -197,8 +202,8 @@ private val integrationEntries = listOf(
         SettingsCategory.INTEGRATION, keywords = "debrid real debrid torbox premium"
     ),
     SettingsSearchResult(
-        "integration:tmdb", "TMDB", "Integration · Metadaten und Titelbilder",
-        SettingsCategory.INTEGRATION, keywords = "tmdb metadata posters artwork"
+        "integration:tmdb", "TMDB", "Filme und Serien · eigener Key, Metadaten und Poster",
+        SettingsCategory.TMDB, keywords = "tmdb metadata posters artwork key"
     ),
     SettingsSearchResult(
         "integration:mdblist", "MDBList", "Integration · Bewertungen und Listen",
@@ -314,7 +319,10 @@ private fun categoryKeywords(category: SettingsCategory): String = when (categor
     SettingsCategory.CONTENT_DISCOVERY -> "content discovery addons plugins media servers"
     SettingsCategory.PLAYBACK -> "playback player video audio subtitles buffer network"
     SettingsCategory.LIVE_TV -> "live tv playlists m3u xtream guide epg recordings"
-    SettingsCategory.ON_DEMAND -> "on demand vod movies series"
+    SettingsCategory.ON_DEMAND -> "on demand vod movies series filme serien"
+    SettingsCategory.PLAYLISTS -> "playlist playlists m3u xtream stalker epg guide tv programm quellen"
+    SettingsCategory.CHANNELS -> "sender channels countries laender senderlisten groups gruppen names"
+    SettingsCategory.TMDB -> "tmdb key api posters poster infos metadata"
     SettingsCategory.SPORTS -> "sports teams leagues games"
     SettingsCategory.YOUTUBE -> "onetube youtube account playback history"
     SettingsCategory.CALENDAR -> "calendar schedule"
