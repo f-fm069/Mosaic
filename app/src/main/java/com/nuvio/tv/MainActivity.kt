@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.RadioButtonChecked
@@ -1214,6 +1215,8 @@ open class MainActivity : ComponentActivity() {
                     // series are imported.
                     val onDemandHasContent = remember { onDemandRepository.also { it.start() }.hasContent }
                         .collectAsState().value
+                    val onDemandHasMovies = remember { onDemandRepository.hasMovies }.collectAsState().value
+                    val onDemandHasSeries = remember { onDemandRepository.hasSeries }.collectAsState().value
                     val onDemandInSidebar = onDemandHasContent && liveTvSettingsNow.onDemandEnabled && liveTvSettingsNow.onDemandInSidebar
                     // Live TV fork: Recordings, in the menu once anything is recorded or set to record
                     // (switched off in Settings → Menu & Features it only leaves the menu: recording
@@ -1266,6 +1269,7 @@ open class MainActivity : ComponentActivity() {
                             // first, like every other page), even while its catalog is being
                             // checked or updated; only its menu entry depends on having content.
                             add(Screen.OnDemand.route)
+                            add(Screen.OnDemandSeries.route)
                             add(Screen.Sports.route)
                             add(Screen.YouTube.route)
                             add(Screen.Music.route)
@@ -1297,6 +1301,8 @@ open class MainActivity : ComponentActivity() {
                         discoverLocation,
                         liveTvInSidebar,
                         onDemandInSidebar,
+                        onDemandHasMovies,
+                        onDemandHasSeries,
                         recordingNow,
                         recordingsInSidebar,
                         sportsInSidebar,
@@ -1320,7 +1326,9 @@ open class MainActivity : ComponentActivity() {
                             pages.LIVE_TV -> if (liveTvInSidebar) DrawerItem(route = Screen.LiveTv.route, label = "Live TV", icon = Icons.Default.LiveTv, badge = recordingNow && !recordingsInSidebar) else null
                             pages.RECORDINGS -> if (recordingsInSidebar) DrawerItem(route = Screen.Recordings.route, label = "Recordings", icon = Icons.Default.RadioButtonChecked, badge = recordingNow) else null
                             pages.SPORTS -> if (sportsInSidebar) DrawerItem(route = Screen.Sports.route, label = "Sports", icon = Icons.Default.EmojiEvents) else null
-                            pages.ON_DEMAND -> if (onDemandInSidebar) DrawerItem(route = Screen.OnDemand.route, label = "On Demand", icon = Icons.Default.VideoLibrary) else null
+                            // Movies and Series are two menu pages (each only when your provider has some).
+                            pages.MOVIES -> if (onDemandInSidebar && onDemandHasMovies && id !in hiddenPages) DrawerItem(route = Screen.OnDemand.route, label = "Filme", icon = Icons.Default.Movie) else null
+                            pages.SERIES -> if (onDemandInSidebar && onDemandHasSeries && id !in hiddenPages) DrawerItem(route = Screen.OnDemandSeries.route, label = "Serien", icon = Icons.Default.VideoLibrary) else null
                             // YouTube fork: OneTube and Music are ordinary menu pages now, so
                             // Menu & Features can switch them off and move them like the rest.
                             pages.YOUTUBE -> if (id !in hiddenPages) DrawerItem(route = Screen.YouTube.route, label = "OneTube", icon = Icons.Default.PlayCircle, sectionStart = true) else null

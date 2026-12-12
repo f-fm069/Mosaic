@@ -2078,7 +2078,9 @@ private fun PlaybackNavHost(
             )
         }
 
+        // Movies and Series are two menu pages, one screen each way: the same page on a fixed kind.
         forkPageComposable(Screen.OnDemand.route) {
+            val fixedKind = com.nuvio.tv.livetv.ondemand.VodKind.MOVIE
             // Live TV fork: On Demand in Nuvio's own home layout (Classic, Grid or Modern, as set
             // for Home), with every layout option taken from Home itself.
             // Home's settings, read safely: Home may not be in the history (it's removed when the
@@ -2097,6 +2099,62 @@ private fun PlaybackNavHost(
                 ?.also { com.nuvio.tv.livetv.ondemand.OnDemandHomeSettings.last = it }
                 ?: com.nuvio.tv.livetv.ondemand.OnDemandHomeSettings.last?.settingsOnly()
             com.nuvio.tv.livetv.ondemand.OnDemandHomeScreen(
+                fixedKind = fixedKind,
+                homeSettings = homeSettings,
+                onOpenDetail = { itemId, itemType, addonBaseUrl, onDemandUid ->
+                    navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl))
+                    navController.currentBackStackEntry?.savedStateHandle?.set(
+                        com.nuvio.tv.livetv.ondemand.OnDemandPlay.KEY, onDemandUid
+                    )
+                },
+                onPlay = { url, title, type, poster, contentId, contentName, season, episode, episodeName ->
+                    navController.navigate(
+                        Screen.Player.createRoute(
+                            streamUrl = url,
+                            title = title,
+                            contentId = contentId,
+                            contentType = type,
+                            contentName = contentName,
+                            poster = poster,
+                            videoId = if (type == "series" && season != null && episode != null) "$contentId:$season:$episode" else contentId,
+                            season = season,
+                            episode = episode,
+                            episodeTitle = episodeName,
+                            addonName = com.nuvio.tv.livetv.ondemand.OnDemandStreams.GROUP_NAME
+                        )
+                    )
+                },
+                // Search goes to Nuvio's own search (results open the usual details page, where
+                // your provider's copies are offered too).
+                onOpenSearch = {
+                    // What this search shows is set for On Demand in Live TV settings.
+                    com.nuvio.tv.livetv.ui.LiveTvSearchBridge.origin.value = com.nuvio.tv.livetv.ui.LiveTvSearchBridge.ON_DEMAND
+                    navController.navigate(Screen.Search.route) { launchSingleTop = true }
+                }
+            )
+        }
+
+        forkPageComposable(Screen.OnDemandSeries.route) {
+            val fixedKind = com.nuvio.tv.livetv.ondemand.VodKind.SERIES
+            // Live TV fork: On Demand in Nuvio's own home layout (Classic, Grid or Modern, as set
+            // for Home), with every layout option taken from Home itself.
+            // Home's settings, read safely: Home may not be in the history (it's removed when the
+            // side menu switches pages and a profile picker is the start), and a removed Home
+            // must never be touched (that crashed the app, often on Back). Looked up afresh each
+            // time, used only while alive; otherwise the last settings Home had are used.
+            val homeEntry = runCatching { navController.getBackStackEntry(Screen.Home.route) }.getOrNull()
+                ?.takeIf { it.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.CREATED) }
+            val homeVm: com.nuvio.tv.ui.screens.home.HomeViewModel? = homeEntry?.let { androidx.hilt.navigation.compose.hiltViewModel(it) }
+            // Only Home's settings (layout, poster size…), not its rows: Home loading or updating
+            // its own rows in the background must not rebuild this page.
+            val homeSettingsFlow = androidx.compose.runtime.remember(homeVm) {
+                homeVm?.uiState?.map { it.settingsOnly() }?.distinctUntilChanged()
+            }
+            val homeSettings = homeSettingsFlow?.collectAsStateWithLifecycle(initialValue = null)?.value
+                ?.also { com.nuvio.tv.livetv.ondemand.OnDemandHomeSettings.last = it }
+                ?: com.nuvio.tv.livetv.ondemand.OnDemandHomeSettings.last?.settingsOnly()
+            com.nuvio.tv.livetv.ondemand.OnDemandHomeScreen(
+                fixedKind = fixedKind,
                 homeSettings = homeSettings,
                 onOpenDetail = { itemId, itemType, addonBaseUrl, onDemandUid ->
                     navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl))

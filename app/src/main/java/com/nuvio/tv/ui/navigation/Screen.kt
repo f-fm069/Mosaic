@@ -152,6 +152,8 @@ sealed class Screen(val route: String) {
     data object SportsMultiview : Screen("sports_multiview")
     data object LiveTvSettings : Screen("live_tv_settings")
     data object OnDemand : Screen("on_demand")
+    /** The Series page: the same screen as [OnDemand] (which is Movies), opened on series. */
+    data object OnDemandSeries : Screen("on_demand_series")
     /** Live TV fork: recorded shows. */
     data object Recordings : Screen("recordings")
     /** Live TV fork: release dates of your shows and movies. */

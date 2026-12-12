@@ -70,6 +70,8 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
     val follows by calendar.follows.collectAsStateWithLifecycle()
     val discover by layout.discoverLocation.collectAsStateWithLifecycle(initialValue = DiscoverLocation.IN_SEARCH)
     val onDemandHas by onDemand.hasContent.collectAsStateWithLifecycle()
+    val onDemandHasMovies by onDemand.hasMovies.collectAsStateWithLifecycle()
+    val onDemandHasSeries by onDemand.hasSeries.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     fun update(t: (LiveTvSettings) -> LiveTvSettings) = scope.launch { prefs.updateSettings(t) }
     var dialog by remember { mutableStateOf<String?>(null) }
@@ -129,19 +131,19 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         SideMenuPages.SPORTS -> PageRow("Sports", "Die Sportseite, Spiel-Erinnerungen und Spielstände in der Infoleiste", sportsSettings.showInSidebar) {
             sports.updateSettings { it.copy(showInSidebar = !it.showInSidebar) }
         }
-        SideMenuPages.ON_DEMAND -> {
-            val mode = when { !s.onDemandEnabled -> "OFF"; s.onDemandInSidebar -> "ON"; else -> "NO_MENU" }
+        SideMenuPages.MOVIES, SideMenuPages.SERIES -> {
+            val movies = id == SideMenuPages.MOVIES
+            val has = if (movies) onDemandHasMovies else onDemandHasSeries
+            val master = s.onDemandEnabled && s.onDemandInSidebar
             PageRow(
-                "On Demand",
+                if (movies) "Filme" else "Serien",
                 when {
-                    mode == "OFF" -> "Off: no On Demand page, no On Demand in Search or in the stream list"
-                    mode == "NO_MENU" -> "Not in the menu. Your provider's movies and series still show in Search and in the stream list"
-                    onDemandHas -> "Filme und Serien deines Anbieters: die Seite, in der Suche und in der Streamliste"
-                    else -> "Filme und Serien deines Anbieters. Erscheint, sobald sie importiert sind (Einstellungen → Live TV → On Demand)"
+                    !master -> "On Demand ist ausgeschaltet oder nicht im Menü (Einstellungen → Filme)"
+                    has -> if (movies) "Die Filme deines Anbieters als eigene Seite im Menü" else "Die Serien deines Anbieters als eigene Seite im Menü"
+                    else -> "Erscheint, sobald dein Anbieter ${if (movies) "Filme" else "Serien"} hat (Einstellungen → Filme)"
                 },
-                mode != "OFF",
-                value = when (mode) { "OFF" -> "Aus"; "NO_MENU" -> "Nur aus dem Menü"; else -> "An" }
-            ) { dialog = "on_demand" }
+                id !in hidden
+            ) { setHidden(id, id !in hidden) }
         }
         SideMenuPages.RECORDINGS -> PageRow(
             "Aufnahmen",
@@ -168,7 +170,8 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         if (SideMenuPages.MUSIC !in hidden) add("MUSIC" to musicLabel)
         if (s.showInSidebar) add("LIVE_TV" to "Live TV")
         if (sportsSettings.showInSidebar) add("SPORTS" to "Sports")
-        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHas) add("ON_DEMAND" to "On Demand")
+        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasMovies && SideMenuPages.MOVIES !in hidden) add("MOVIES" to "Filme")
+        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasSeries && SideMenuPages.SERIES !in hidden) add("SERIES" to "Serien")
         if (SideMenuPages.CALENDAR !in hidden) add("CALENDAR" to "Calendar")
         if (SideMenuPages.LIBRARY !in hidden) add("LIBRARY" to "Library")
         if (SideMenuPages.SEARCH !in hidden) add("SEARCH" to "Search")

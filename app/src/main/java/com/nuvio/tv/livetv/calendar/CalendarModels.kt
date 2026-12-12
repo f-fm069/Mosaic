@@ -305,24 +305,30 @@ object SideMenuPages {
     const val LIVE_TV = "livetv"
     const val RECORDINGS = "recordings"
     const val SPORTS = "sports"
+    /** The old single "On Demand" page: now Movies and Series (kept to read old saved orders). */
     const val ON_DEMAND = "ondemand"
+    const val MOVIES = "movies"
+    const val SERIES = "series"
     const val DISCOVER = "discover"
     const val YOUTUBE = "youtube"
     const val MUSIC = "music"
 
     val DEFAULT_ORDER = listOf(
-        HOME, DISCOVER, SEARCH, LIBRARY, CALENDAR, LIVE_TV, SPORTS, ON_DEMAND, RECORDINGS, YOUTUBE, MUSIC
+        HOME, DISCOVER, SEARCH, LIBRARY, CALENDAR, LIVE_TV, MOVIES, SERIES, SPORTS, RECORDINGS, YOUTUBE, MUSIC
     )
 
     val NAMES = mapOf(
         HOME to "Home", SEARCH to "Search", LIBRARY to "Library", CALENDAR to "Calendar", LIVE_TV to "Live TV",
-        SPORTS to "Sports", ON_DEMAND to "On Demand", DISCOVER to "Discover", RECORDINGS to "Recordings",
+        SPORTS to "Sports", MOVIES to "Filme", SERIES to "Serien", DISCOVER to "Discover", RECORDINGS to "Recordings",
         YOUTUBE to "OneTube", MUSIC to "Music"
     )
 
     /** The order as saved, with any page it doesn't mention in its usual place. */
     fun order(saved: String): List<String> {
-        val mine = saved.split(',').map { it.trim() }.filter { it in DEFAULT_ORDER }.distinct()
+        // An order saved with the old "On Demand" page gets Movies and Series where it stood.
+        val mine = saved.split(',').map { it.trim() }
+            .flatMap { if (it == ON_DEMAND) listOf(MOVIES, SERIES) else listOf(it) }
+            .filter { it in DEFAULT_ORDER }.distinct()
         if (mine.isEmpty()) return DEFAULT_ORDER
         val out = mine.toMutableList()
         DEFAULT_ORDER.forEachIndexed { i, id ->
@@ -338,7 +344,7 @@ object SideMenuPages {
     fun hidden(saved: String): Set<String> = saved.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
     /** Live TV's own pages (a thin line goes above the first of them). */
-    val LIVE_FAMILY = setOf(LIVE_TV, SPORTS, ON_DEMAND, RECORDINGS)
+    val LIVE_FAMILY = setOf(LIVE_TV, SPORTS, MOVIES, SERIES, RECORDINGS)
 }
 
 /** The time TVmaze gives for [this] (its first airing), used to find it in the guide. */

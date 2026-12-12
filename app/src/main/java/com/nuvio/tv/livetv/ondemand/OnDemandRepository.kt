@@ -143,6 +143,17 @@ class OnDemandRepository @Inject constructor(
     /** True when at least one provider's movies or series are imported (shows the menu item). */
     val hasContent: StateFlow<Boolean> = _hasContent.asStateFlow()
 
+    private val _hasMovies = MutableStateFlow(false)
+    private val _hasSeries = MutableStateFlow(false)
+    /** Movies and Series are separate menu pages; each shows only when it has titles. */
+    val hasMovies: StateFlow<Boolean> = _hasMovies.asStateFlow()
+    val hasSeries: StateFlow<Boolean> = _hasSeries.asStateFlow()
+
+    private fun refreshKinds() {
+        _hasMovies.value = runCatching { db.count(VodKind.MOVIE) > 0 }.getOrDefault(_hasMovies.value)
+        _hasSeries.value = runCatching { db.count(VodKind.SERIES) > 0 }.getOrDefault(_hasSeries.value)
+    }
+
     /**
      * Whether any movies or series are imported, looked up right now when the start-up check
      * hasn't run yet (it waits behind guide and playlist updates, and a stream list asked for
@@ -151,7 +162,7 @@ class OnDemandRepository @Inject constructor(
     suspend fun contentReady(): Boolean {
         if (_hasContent.value) return true
         val has = withContext(Dispatchers.IO) { runCatching { db.hasAny() }.getOrDefault(false) }
-        if (has) _hasContent.value = true
+        if (has) { _hasContent.value = true; refreshKinds() }
         return has
     }
 
@@ -199,6 +210,7 @@ class OnDemandRepository @Inject constructor(
         scope.launch(com.nuvio.tv.livetv.data.BackgroundWork.quiet) {
             // A failed check (database busy) keeps the current answer instead of hiding On Demand.
             _hasContent.value = runCatching { db.hasAny() }.getOrDefault(_hasContent.value)
+            refreshKinds()
             contentCheckReady.complete(Unit)
             // The heavier work below waits a little, so it never competes with Nuvio's own
             // start-up (Continue watching looks up each title's details with a short time limit;
@@ -297,6 +309,7 @@ class OnDemandRepository @Inject constructor(
             _version.value++
         }
         _hasContent.value = runCatching { db.hasAny() }.getOrDefault(_hasContent.value)
+        refreshKinds()
         // A problem stays visible in Settings → Live TV → On Demand (no more silent failures).
         // Every login's problem, not only the last one imported.
         problemByPlaylist.keys.retainAll(keep)
@@ -1005,12 +1018,12 @@ class OnDemandRepository @Inject constructor(
         // Titles in categories you hid (or that are locked) never show up in Nuvio.
         val user = prefs.userState.first()
         val settings = prefs.settings.first()
-        val countryMatcher = com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(user.visibleCountries, vod = true)
+        val countryMatcher = VodCountryMatchers(user)
         val allowed = candidates.values.filter { item ->
             val uid = "${item.kind.key}:${item.playlistId}:${item.categoryId}"
             if (uid in user.vodHiddenCategories) return@filter false
             val name = runCatching { db.categoryName(item.playlistId, item.kind, item.categoryId) }.getOrNull().orEmpty()
-            if (countryMatcher.hides(name)) return@filter false
+            if (countryMatcher.hides(item.kind, name)) return@filter false
             !com.nuvio.tv.livetv.parental.ParentalControls.isLocked("vod:$uid", name, settings, user.lockedGroups)
         }
         // Best copies first: by the quality in the name here (so a 4K copy isn't cut by the limit),

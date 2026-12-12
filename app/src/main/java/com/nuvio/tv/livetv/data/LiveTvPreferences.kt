@@ -251,6 +251,9 @@ class LiveTvPreferences @Inject constructor(
         val groupTagFilters = stringSetPreferencesKey("group_tag_filters")
         /** Country codes this profile shows (plus a "#ON" marker once chosen). */
         val visibleCountries = stringSetPreferencesKey("visible_countries")
+        /** Countries shown on the Movies / Series pages; until chosen they follow [visibleCountries]. */
+        val movieCountries = stringSetPreferencesKey("movie_countries")
+        val seriesCountries = stringSetPreferencesKey("series_countries")
         val favorites = stringPreferencesKey("favorites")
         val recent = stringPreferencesKey("recent")
         /** Recently watched channel -> the group it was opened from, as JSON. */
@@ -289,7 +292,7 @@ class LiveTvPreferences @Inject constructor(
     )
     private val personalSetKeys: List<Preferences.Key<Set<String>>> = listOf(
         Keys.hiddenChannels, Keys.hiddenGroups, Keys.hiddenPlaylists, Keys.groupTagFilters,
-        Keys.visibleCountries, Keys.vodHiddenCategories
+        Keys.visibleCountries, Keys.vodHiddenCategories, Keys.movieCountries, Keys.seriesCountries
     )
 
     /**
@@ -770,6 +773,8 @@ class LiveTvPreferences @Inject constructor(
             hiddenPlaylists = p[Keys.hiddenPlaylists] ?: emptySet(),
             groupTagFilters = p[Keys.groupTagFilters] ?: emptySet(),
             visibleCountries = p[Keys.visibleCountries] ?: emptySet(),
+            movieCountries = p[Keys.movieCountries] ?: p[Keys.visibleCountries] ?: emptySet(),
+            seriesCountries = p[Keys.seriesCountries] ?: p[Keys.visibleCountries] ?: emptySet(),
             favorites = decodeStringList(p[Keys.favorites]),
             recent = decodeStringList(p[Keys.recent]),
             recentGroups = decodeStringMap(p[Keys.recentGroups]),
@@ -1614,27 +1619,40 @@ class LiveTvPreferences @Inject constructor(
         store.edit { it[my(Keys.groupTagFilters)] = clean }
     }
 
+    /** Which page a country choice belongs to: Live TV, Movies or Series each keep their own. */
+    enum class CountryArea { LIVE, MOVIES, SERIES }
+
+    private fun countryKey(area: CountryArea): Preferences.Key<Set<String>> = when (area) {
+        CountryArea.LIVE -> Keys.visibleCountries
+        CountryArea.MOVIES -> Keys.movieCountries
+        CountryArea.SERIES -> Keys.seriesCountries
+    }
+
+    /** What [area] shows now: its own choice, or (until it has one) the Live TV choice. */
+    private fun countriesNow(p: Preferences, area: CountryArea): Set<String> =
+        p[my(countryKey(area))] ?: p[my(Keys.visibleCountries)] ?: emptySet()
+
     /** Shows or hides one country. Choosing the first country switches the country filter on. */
-    suspend fun setCountryVisible(code: String, visible: Boolean) {
+    suspend fun setCountryVisible(code: String, visible: Boolean, area: CountryArea = CountryArea.LIVE) {
         val value = code.trim()
         if (value.isEmpty()) return
         store.edit { p ->
-            val cur = p[my(Keys.visibleCountries)] ?: emptySet()
-            p[my(Keys.visibleCountries)] =
+            val cur = countriesNow(p, area)
+            p[my(countryKey(area))] =
                 if (visible) cur + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON + value else cur - value
         }
     }
 
     /** Switches the country filter on and shows exactly [codes] ("Show all" / "Hide all"). */
-    suspend fun setVisibleCountries(codes: Collection<String>) {
+    suspend fun setVisibleCountries(codes: Collection<String>, area: CountryArea = CountryArea.LIVE) {
         store.edit {
-            it[my(Keys.visibleCountries)] = codes.toSet() + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON
+            it[my(countryKey(area))] = codes.toSet() + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON
         }
     }
 
     /** Back to no country filter: every country is shown. */
-    suspend fun clearCountryFilter() {
-        store.edit { it[my(Keys.visibleCountries)] = emptySet() }
+    suspend fun clearCountryFilter(area: CountryArea = CountryArea.LIVE) {
+        store.edit { it[my(countryKey(area))] = emptySet() }
     }
 
     suspend fun clearGroupTagFilters() {

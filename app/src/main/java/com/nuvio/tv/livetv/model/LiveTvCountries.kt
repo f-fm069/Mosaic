@@ -33,7 +33,8 @@ internal object LiveTvCountries {
         "EXYU" to "EXYU", "EX-YU" to "EXYU", "EX YU" to "EXYU", "YU" to "EXYU",
         "BALKAN" to "BALKAN", "BALKANS" to "BALKAN",
         "KS" to "XK", "XK" to "XK",
-        "NORDIC" to "NORDIC", "KURD" to "KURD"
+        "NORDIC" to "NORDIC", "KURD" to "KURD",
+        "EX" to "EXYU", "KU" to "KURD", "EN" to "EN"
     )
 
     /** Names for keys that are not an ISO country: German, then English. */
@@ -45,7 +46,8 @@ internal object LiveTvCountries {
         "BALKAN" to ("Balkan" to "Balkans"),
         "NORDIC" to ("Nordeuropa" to "Nordic countries"),
         "KURD" to ("Kurdistan" to "Kurdistan"),
-        "XK" to ("Kosovo" to "Kosovo")
+        "XK" to ("Kosovo" to "Kosovo"),
+        "EN" to ("Englisch" to "English")
     )
 
     /** Words that name a language or region instead of a country (already without accents). */
@@ -106,14 +108,17 @@ internal object LiveTvCountries {
             .trim()
             .replace(spaces, " ")
 
-    /** The key for one code or word from a group title ("BH" gives "BA", "Germany" gives "DE"). */
-    private fun resolvePart(part: String): String {
+    /**
+     * The key for one code or word from a group title ("BH" gives "BA", "Germany" gives "DE"), or
+     * null when it is no country at all ("DISNEY", "DOCU"): those groups go to "Other".
+     */
+    private fun resolvePart(part: String): String? {
         val up = part.trim().uppercase()
         overrides[up]?.let { return it }
         if (up in isoCodes) return up
         alpha3[up]?.let { return it }
         words[norm(part)]?.let { return it }
-        return up
+        return null
     }
 
     /** Words in [title] that name a country or language, longest names first. */
@@ -137,7 +142,7 @@ internal object LiveTvCountries {
         val prefix = (if (vod) vodSeparator else liveSeparator).find(title)?.groupValues?.get(1)?.trim().orEmpty()
         if (prefix.isNotEmpty()) {
             val keys = prefix.split(partSplit).map { it.trim() }.filter { it.isNotEmpty() }
-                .mapTo(LinkedHashSet()) { resolvePart(it) }
+                .mapNotNullTo(LinkedHashSet()) { resolvePart(it) }
             if (keys.isNotEmpty()) return keys
         }
         val found = wordSearch(title)

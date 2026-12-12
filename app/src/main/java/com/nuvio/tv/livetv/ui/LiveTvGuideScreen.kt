@@ -1969,17 +1969,17 @@ private fun LiveTvGuideScreenBody(
         }
 
         if (groupVisibilityList != null && countriesOpen) {
-            LaunchedEffect(Unit) { viewModel.loadCountries() }
-            val countryList by viewModel.countries.collectAsStateWithLifecycle()
-            com.nuvio.tv.ui.screens.settings.CountriesDialog(
-                countries = countryList,
+            val pick by viewModel.pickGroups.collectAsStateWithLifecycle()
+            com.nuvio.tv.ui.screens.settings.CountriesGroupsDialog(
+                title = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_cg_title_live),
+                groups = pick,
+                vod = false,
                 filterOn = user.countryFilterOn,
-                visible = user.visibleCountries,
-                onScan = {},
-                onToggle = viewModel::setCountryVisible,
-                onShowAll = { viewModel.setVisibleCountries(countryList.map { it.label }) },
-                onHideAll = { viewModel.setVisibleCountries(emptyList()) },
-                onReset = viewModel::resetCountryFilter,
+                visibleCountries = user.visibleCountries,
+                hiddenGroupIds = user.hiddenGroups,
+                onLoad = { viewModel.loadPickGroups() },
+                onSetCountries = { viewModel.setLiveCountries(it) },
+                onSetGroups = { show, hide -> viewModel.setLiveGroups(show, hide) },
                 onDismiss = {
                     countriesOpen = false
                     scope.launch { delay(120); runCatching { groupVisibilityActionsFocus.requestFocus() } }

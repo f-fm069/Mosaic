@@ -193,7 +193,8 @@ fun SportsHost(navController: NavController) {
                     Screen.Calendar.route -> SportsLaunch.Origin(Screen.Calendar.route, "Calendar")
                     Screen.Home.route -> SportsLaunch.Origin(Screen.Home.route, "Home")
                     Screen.LiveTv.route -> SportsLaunch.Origin(Screen.LiveTv.route, "Live TV")
-                    Screen.OnDemand.route -> SportsLaunch.Origin(Screen.OnDemand.route, "On Demand")
+                    Screen.OnDemand.route -> SportsLaunch.Origin(Screen.OnDemand.route, "Filme")
+                    Screen.OnDemandSeries.route -> SportsLaunch.Origin(Screen.OnDemandSeries.route, "Serien")
                     else -> null
                 }
                 SportsLaunch.openEvent(ev.id, from)

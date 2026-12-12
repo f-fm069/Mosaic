@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mosaic_cg_title_live">"Länder und Gruppen – Live TV"</string>
+    <string name="mosaic_cg_title_movies">"Länder und Gruppen – Filme"</string>
+    <string name="mosaic_cg_title_series">"Länder und Gruppen – Serien"</string>
+    <string name="mosaic_cg_row_subtitle">"Länder und einzelne Gruppen auswählen"</string>
+    <string name="mosaic_cg_hint">"Links: Länder. Rechts: die Gruppen des Landes, auf dem du stehst. An = wird angezeigt."</string>
+    <string name="mosaic_cg_groups_in">"Gruppen in %1$s"</string>
+    <string name="mosaic_cg_partly">"%1$d von %2$d Gruppen angezeigt"</string>
+    <string name="mosaic_cg_one_group">"1 Gruppe"</string>
+    <string name="mosaic_cg_n_groups">"%1$d Gruppen"</string>
+    <string name="mosaic_cg_channels">"%1$d Sender"</string>
+    <string name="mosaic_cg_titles">"%1$d Titel"</string>
+</resources>

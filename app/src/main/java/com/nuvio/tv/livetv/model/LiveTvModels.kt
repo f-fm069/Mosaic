@@ -698,6 +698,9 @@ data class LiveUserState(
      * Holds [LiveTvGroupTags.FILTER_ON] once you chose countries; everything else is hidden then.
      */
     val visibleCountries: Set<String> = emptySet(),
+    /** The same choice for the Movies and Series pages (they follow [visibleCountries] until chosen). */
+    val movieCountries: Set<String> = emptySet(),
+    val seriesCountries: Set<String> = emptySet(),
     val favorites: List<String> = emptyList(),
     val recent: List<String> = emptyList(),
     /** Recently watched channel key -> the group it was last opened from (your own group, Favorites…). */

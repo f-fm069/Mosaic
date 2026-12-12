@@ -79,6 +79,8 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun OnDemandHomeScreen(
+    /** Movies or Series when opened from its own menu page; null: both, with the two tabs. */
+    fixedKind: VodKind? = null,
     homeSettings: HomeUiState?,
     onOpenDetail: (itemId: String, itemType: String, addonBaseUrl: String?, onDemandUid: String) -> Unit,
     onPlay: (url: String, title: String, type: String, poster: String?, contentId: String, contentName: String, season: Int?, episode: Int?, episodeName: String?) -> Unit,
@@ -159,11 +161,12 @@ fun OnDemandHomeScreen(
 
     val base = homeSettings ?: HomeUiState()
     // Movies or Series: one at a time (mixed rows were confusing). Remembered while the app runs.
-    var kind by remember { mutableStateOf(OnDemandHomeTab.last) }
+    var kind by remember { mutableStateOf(fixedKind ?: OnDemandHomeTab.last) }
     val hasMovies = state.rows.any { it.type == com.nuvio.tv.domain.model.ContentType.MOVIE }
     val hasSeries = state.rows.any { it.type == com.nuvio.tv.domain.model.ContentType.SERIES }
     // Only one kind available: show that one.
     val shownKind = when {
+        fixedKind != null -> fixedKind
         kind == VodKind.SERIES && !hasSeries && hasMovies -> VodKind.MOVIE
         kind == VodKind.MOVIE && !hasMovies && hasSeries -> VodKind.SERIES
         else -> kind
@@ -496,7 +499,7 @@ fun OnDemandHomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (hasMovies && hasSeries) {
+            if (fixedKind == null && hasMovies && hasSeries) {
                 KindTab("Movies", selected = shownKind == VodKind.MOVIE) { switchTo(VodKind.MOVIE) }
                 KindTab("Series", selected = shownKind == VodKind.SERIES) { switchTo(VodKind.SERIES) }
                 Spacer(Modifier.size(6.dp))
@@ -563,17 +566,22 @@ fun OnDemandHomeScreen(
         )
     }
     if (showCountries) {
-        val countryList by viewModel.countries.collectAsStateWithLifecycle()
-        val chosen by viewModel.visibleCountries.collectAsStateWithLifecycle()
-        com.nuvio.tv.ui.screens.settings.CountriesDialog(
-            countries = countryList,
+        val pick by viewModel.pickGroups.collectAsStateWithLifecycle()
+        val user by viewModel.user.collectAsStateWithLifecycle()
+        val series = shownKind == VodKind.SERIES
+        val chosen = if (series) user.seriesCountries else user.movieCountries
+        com.nuvio.tv.ui.screens.settings.CountriesGroupsDialog(
+            title = androidx.compose.ui.res.stringResource(
+                if (series) com.nuvio.tv.R.string.mosaic_cg_title_series else com.nuvio.tv.R.string.mosaic_cg_title_movies
+            ),
+            groups = pick,
+            vod = true,
             filterOn = com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON in chosen,
-            visible = chosen,
-            onScan = viewModel::scanCountries,
-            onToggle = viewModel::setCountryVisible,
-            onShowAll = viewModel::showAllCountries,
-            onHideAll = viewModel::hideAllCountries,
-            onReset = viewModel::resetCountryFilter,
+            visibleCountries = chosen,
+            hiddenGroupIds = user.vodHiddenCategories,
+            onLoad = { viewModel.loadPickGroups(shownKind) },
+            onSetCountries = { viewModel.setKindCountries(shownKind, it) },
+            onSetGroups = { show, hide -> viewModel.setKindGroups(show, hide) },
             onDismiss = { showCountries = false; countriesTouched = true }
         )
     }

@@ -539,6 +539,28 @@ class LiveTvViewModel @Inject constructor(
         }
     }
 
+    private val _pickGroups = MutableStateFlow<List<com.nuvio.tv.ui.screens.settings.PickGroup>>(emptyList())
+    internal val pickGroups: StateFlow<List<com.nuvio.tv.ui.screens.settings.PickGroup>> = _pickGroups.asStateFlow()
+
+    /** The Live TV groups for the "Countries and groups" window. */
+    fun loadPickGroups() {
+        viewModelScope.launch {
+            val channels = displayChannels.value
+            _pickGroups.value = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                channels.groupBy { it.groupId }.map { (id, list) ->
+                    com.nuvio.tv.ui.screens.settings.PickGroup(id, list.first().group, list.size)
+                }
+            }
+        }
+    }
+
+    fun setLiveCountries(codes: List<String>?) = viewModelScope.launch {
+        if (codes == null) prefs.clearCountryFilter() else prefs.setVisibleCountries(codes)
+    }
+
+    fun setLiveGroups(show: Set<String>, hide: Set<String>) =
+        viewModelScope.launch { prefs.updateHiddenGroups(show, hide) }
+
     fun setCountryVisible(code: String, visible: Boolean) =
         viewModelScope.launch { prefs.setCountryVisible(code, visible) }
 
