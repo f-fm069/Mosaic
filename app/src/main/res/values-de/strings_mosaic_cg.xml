@@ -1,14 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mosaic_cg_title_live">"Länder und Gruppen – Live TV"</string>
-    <string name="mosaic_cg_title_movies">"Länder und Gruppen – Filme"</string>
-    <string name="mosaic_cg_title_series">"Länder und Gruppen – Serien"</string>
+    <string name="mosaic_cg_title_live">"Länder und Senderlisten"</string>
+    <string name="mosaic_cg_title_movies">"Länder und Filmlisten"</string>
+    <string name="mosaic_cg_title_series">"Länder und Serienlisten"</string>
     <string name="mosaic_cg_row_subtitle">"Länder und einzelne Gruppen auswählen"</string>
-    <string name="mosaic_cg_hint">"Links: Länder. Rechts: die Gruppen des Landes, auf dem du stehst. An = wird angezeigt."</string>
+    <string name="mosaic_cg_hint">"Links: Länder. Rechts: die Listen des gewählten Landes (Gruppen). An = wird angezeigt."</string>
     <string name="mosaic_cg_groups_in">"Gruppen in %1$s"</string>
-    <string name="mosaic_cg_partly">"%1$d von %2$d Gruppen angezeigt"</string>
-    <string name="mosaic_cg_one_group">"1 Gruppe"</string>
-    <string name="mosaic_cg_n_groups">"%1$d Gruppen"</string>
+    <string name="mosaic_cg_partly">"%1$d von %2$d Listen angezeigt"</string>
+    <string name="mosaic_cg_one_group">"1 Liste"</string>
+    <string name="mosaic_cg_n_groups">"%1$d Listen"</string>
     <string name="mosaic_cg_channels">"%1$d Sender"</string>
     <string name="mosaic_cg_titles">"%1$d Titel"</string>
+    <string name="mosaic_cg_row_subtitle_live">"Lege fest, welche Länder und Senderlisten (Gruppen) in der Programmübersicht erscheinen. Auch einzelne Listen lassen sich ein- und ausblenden."</string>
+    <string name="mosaic_cg_row_subtitle_movies">"Lege fest, welche Länder und Filmlisten (Kategorien) bei Filmen erscheinen. Auch einzelne Listen lassen sich ein- und ausblenden."</string>
+    <string name="mosaic_cg_row_subtitle_series">"Lege fest, welche Länder und Serienlisten (Kategorien) bei Serien erscheinen. Auch einzelne Listen lassen sich ein- und ausblenden."</string>
+    <string name="mosaic_cg_lists_in_live">"Senderlisten in %1$s"</string>
+    <string name="mosaic_cg_lists_in_movies">"Filmlisten in %1$s"</string>
+    <string name="mosaic_cg_lists_in_series">"Serienlisten in %1$s"</string>
+    <string name="mosaic_cg_country_show_all">"Alle Listen dieses Landes zeigen"</string>
+    <string name="mosaic_cg_country_hide_all">"Alle Listen dieses Landes verbergen"</string>
+    <string name="mosaic_cg_auto_new_title">"Neu hinzugefügte Listen automatisch anzeigen"</string>
+    <string name="mosaic_cg_auto_new_subtitle">"Aus: Listen, die dein Anbieter später anlegt, bleiben zuerst versteckt."</string>
+    <string name="mosaic_set_look">"Darstellung"</string>
+    <string name="mosaic_set_playlists">"Playlists und TV-Programm"</string>
+    <string name="mosaic_set_channels">"Sender"</string>
+    <string name="mosaic_set_movies_series">"Filme und Serien"</string>
+    <string name="mosaic_set_sport">"Sport"</string>
+    <string name="mosaic_set_advanced">"Erweitert"</string>
+    <string name="mosaic_set_about">"Über"</string>
+    <string name="mosaic_playlists_subtitle">"Deine Playlists, TV-Programm-Quellen (EPG) und Add-on-Sender"</string>
+    <string name="mosaic_channels_subtitle">"Länder, Senderlisten, Namen, ausgeblendete Sender und Gruppen"</string>
+    <string name="mosaic_live_general_subtitle">"Jugendschutz und Hilfe für Live TV"</string>
+    <string name="mosaic_tab_general">"Allgemein"</string>
+    <string name="mosaic_tab_providers">"Anbieter"</string>
+    <string name="mosaic_tab_tmdb">"TMDB"</string>
+    <string name="mosaic_tab_look">"Aussehen"</string>
+    <string name="mosaic_tab_layout">"Layout"</string>
+    <string name="mosaic_tab_menu">"Menü"</string>
+    <string name="mosaic_tab_content">"Inhalte und Entdecken"</string>
+    <string name="mosaic_tab_integrations">"Integrationen"</string>
+    <string name="mosaic_tab_calendar">"Kalender"</string>
+    <string name="mosaic_tab_vpn">"VPN"</string>
+    <string name="mosaic_tab_system">"System"</string>
 </resources>

@@ -7,7 +7,10 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @EntryPoint
@@ -39,6 +42,8 @@ object LiveTvPreload {
         )
         // Matched profiles keep Nuvio's own settings the same (whether or not Live TV is used).
         runCatching { entry.profileMatchMirror().start() }
+        // Mosaic: "show new groups" off hides groups the provider adds later (Live TV, Movies, Series).
+        startNewGroupPolicy(entry)
         // Reading the saved channel list and guide is quick and only uses storage, so it starts
         // almost straight away, as the app opens. Checking for updates (network, heavy) waits
         // until the app has settled.
@@ -48,6 +53,43 @@ object LiveTvPreload {
         val playlists = prefs.playlists.first()
         if (!settings.showInSidebar || playlists.none { it.liveEnabled }) return
         entry.liveTvRepository().ensureLoaded(updateCheckDelayMs = 20_000)
+    }
+}
+
+@OptIn(kotlinx.coroutines.FlowPreview::class)
+private fun startNewGroupPolicy(entry: LiveTvStartupEntryPoint) {
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    scope.launch {
+        runCatching {
+            val prefs = entry.liveTvPreferences()
+            entry.liveTvRepository().channels
+                .debounce(3_000L)
+                .collect { channels ->
+                    prefs.applyNewGroupPolicy(
+                        LiveTvPreferences.CountryArea.LIVE,
+                        channels.mapTo(HashSet()) { it.groupId }
+                    )
+                }
+        }
+    }
+    scope.launch {
+        runCatching {
+            val prefs = entry.liveTvPreferences()
+            val onDemand = entry.onDemandRepository()
+            onDemand.status
+                .map { it.loading }
+                .distinctUntilChanged()
+                .collect { loading ->
+                    if (loading) return@collect
+                    val pairs = listOf(
+                        LiveTvPreferences.CountryArea.MOVIES to com.nuvio.tv.livetv.ondemand.VodKind.MOVIE,
+                        LiveTvPreferences.CountryArea.SERIES to com.nuvio.tv.livetv.ondemand.VodKind.SERIES
+                    )
+                    pairs.forEach { (area, kind) ->
+                        prefs.applyNewGroupPolicy(area, onDemand.categories(kind).mapTo(HashSet()) { it.uid })
+                    }
+                }
+        }
     }
 }
 

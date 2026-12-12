@@ -1971,6 +1971,7 @@ private fun LiveTvGuideScreenBody(
         if (groupVisibilityList != null && countriesOpen) {
             val pick by viewModel.pickGroups.collectAsStateWithLifecycle()
             com.nuvio.tv.ui.screens.settings.CountriesGroupsDialog(
+                area = com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.LIVE,
                 title = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_cg_title_live),
                 groups = pick,
                 vod = false,

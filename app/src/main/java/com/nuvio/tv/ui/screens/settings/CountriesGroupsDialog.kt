@@ -12,7 +12,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.tv.livetv.data.LiveTvPreferences
+import com.nuvio.tv.livetv.startup.LiveTvStartupEntryPoint
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +50,7 @@ internal data class PickGroup(
 @Composable
 internal fun CountriesGroupsDialog(
     title: String,
+    area: LiveTvPreferences.CountryArea,
     groups: List<PickGroup>,
     vod: Boolean,
     filterOn: Boolean,
@@ -57,6 +63,14 @@ internal fun CountriesGroupsDialog(
 ) {
     LaunchedEffect(Unit) { onLoad() }
     val context = LocalContext.current
+    // Mosaic: "show new lists on their own" is kept per page (Live TV, Movies, Series).
+    val prefs = remember {
+        dagger.hilt.android.EntryPointAccessors.fromApplication(
+            context.applicationContext, LiveTvStartupEntryPoint::class.java
+        ).liveTvPreferences()
+    }
+    val autoNew by remember(area) { prefs.autoShowNew(area) }.collectAsStateWithLifecycle(initialValue = true)
+    val dialogScope = rememberCoroutineScope()
 
     // Which countries each group belongs to, worked out once per list.
     val countriesOfGroup = remember(groups, vod) {
@@ -161,10 +175,48 @@ internal fun CountriesGroupsDialog(
                 ) {
                     item(key = "head") {
                         Text(
-                            text = context.getString(R.string.mosaic_cg_groups_in, selected?.let { countryName(it) }.orEmpty()),
+                            text = context.getString(
+                                when (area) {
+                                    LiveTvPreferences.CountryArea.LIVE -> R.string.mosaic_cg_lists_in_live
+                                    LiveTvPreferences.CountryArea.MOVIES -> R.string.mosaic_cg_lists_in_movies
+                                    LiveTvPreferences.CountryArea.SERIES -> R.string.mosaic_cg_lists_in_series
+                                },
+                                selected?.let { countryName(it) }.orEmpty()
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             color = NuvioTheme.colors.TextSecondary,
                             modifier = Modifier.padding(start = 6.dp, bottom = 4.dp)
+                        )
+                    }
+                    // Show or hide every list of the country you stand on.
+                    item(key = "country_all_on") {
+                        SettingsActionRow(
+                            title = stringResource(R.string.mosaic_cg_country_show_all),
+                            subtitle = null,
+                            onClick = {
+                                val key = selected
+                                if (key != null) {
+                                    val now = countriesOnNow().toMutableList().also { if (key !in it) it += key }
+                                    onSetCountries(if (now.size >= countryKeys.size) null else now)
+                                    onSetGroups(shownGroups.map { it.id }.toSet(), emptySet())
+                                }
+                            }
+                        )
+                    }
+                    item(key = "country_all_off") {
+                        SettingsActionRow(
+                            title = stringResource(R.string.mosaic_cg_country_hide_all),
+                            subtitle = null,
+                            onClick = { onSetGroups(emptySet(), shownGroups.map { it.id }.toSet()) }
+                        )
+                    }
+                    item(key = "auto_new") {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.mosaic_cg_auto_new_title),
+                            subtitle = stringResource(R.string.mosaic_cg_auto_new_subtitle),
+                            checked = autoNew,
+                            compact = true,
+                            onToggle = { dialogScope.launch { prefs.setAutoShowNew(area, !autoNew) } }
                         )
                     }
                     items(shownGroups, key = { it.id }) { g ->

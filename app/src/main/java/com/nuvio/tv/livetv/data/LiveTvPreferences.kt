@@ -238,6 +238,13 @@ class LiveTvPreferences @Inject constructor(
         val channelAudio = stringPreferencesKey("channel_audio")
         val channelCaptions = stringPreferencesKey("channel_captions")
         val vodHiddenCategories = stringSetPreferencesKey("vod_hidden_categories")
+        /** Mosaic: show newly added groups on their own ("auto_new_*", default on) and which groups were already seen ("known_*"). */
+        val autoNewLive = booleanPreferencesKey("auto_new_live")
+        val autoNewMovies = booleanPreferencesKey("auto_new_movies")
+        val autoNewSeries = booleanPreferencesKey("auto_new_series")
+        val knownLive = stringSetPreferencesKey("known_groups_live")
+        val knownMovies = stringSetPreferencesKey("known_groups_movies")
+        val knownSeries = stringSetPreferencesKey("known_groups_series")
         val vodGroupOrder = stringPreferencesKey("vod_group_order")
         val vodGroupNames = stringPreferencesKey("vod_group_names")
         val onDemandImports = stringPreferencesKey("on_demand_imports")
@@ -1621,6 +1628,50 @@ class LiveTvPreferences @Inject constructor(
 
     /** Which page a country choice belongs to: Live TV, Movies or Series each keep their own. */
     enum class CountryArea { LIVE, MOVIES, SERIES }
+
+    private fun autoNewKey(area: CountryArea): Preferences.Key<Boolean> = when (area) {
+        CountryArea.LIVE -> Keys.autoNewLive
+        CountryArea.MOVIES -> Keys.autoNewMovies
+        CountryArea.SERIES -> Keys.autoNewSeries
+    }
+
+    private fun knownKey(area: CountryArea): Preferences.Key<Set<String>> = when (area) {
+        CountryArea.LIVE -> Keys.knownLive
+        CountryArea.MOVIES -> Keys.knownMovies
+        CountryArea.SERIES -> Keys.knownSeries
+    }
+
+    /** Mosaic: whether groups the provider adds later show up by themselves (default yes). */
+    fun autoShowNew(area: CountryArea): Flow<Boolean> = store.data.map { it[autoNewKey(area)] ?: true }
+
+    suspend fun setAutoShowNew(area: CountryArea, on: Boolean) {
+        store.edit { it[autoNewKey(area)] = on }
+    }
+
+    /**
+     * Mosaic: with "show new groups" switched off, a group that has appeared since the last check is
+     * put in the hidden list. The first check only notes what is there (nothing is hidden by it).
+     */
+    suspend fun applyNewGroupPolicy(area: CountryArea, currentIds: Set<String>) {
+        if (currentIds.isEmpty()) return
+        store.edit { p ->
+            val known = p[knownKey(area)]
+            if (known == null) {
+                p[knownKey(area)] = currentIds
+                return@edit
+            }
+            val fresh = currentIds - known
+            if (fresh.isEmpty()) return@edit
+            if (!(p[autoNewKey(area)] ?: true)) {
+                if (area == CountryArea.LIVE) {
+                    p[my(Keys.hiddenGroups)] = (p[my(Keys.hiddenGroups)] ?: emptySet()) + fresh
+                } else {
+                    p[my(Keys.vodHiddenCategories)] = (p[my(Keys.vodHiddenCategories)] ?: emptySet()) + fresh
+                }
+            }
+            p[knownKey(area)] = known + fresh
+        }
+    }
 
     private fun countryKey(area: CountryArea): Preferences.Key<Set<String>> = when (area) {
         CountryArea.LIVE -> Keys.visibleCountries

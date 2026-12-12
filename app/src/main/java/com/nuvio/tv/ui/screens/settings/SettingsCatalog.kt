@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+
 internal enum class SettingsRailGroup {
     YOU,
     LOOK,
@@ -19,6 +23,9 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     PLAYBACK(SettingsRailGroup.WATCH),
     LIVE_TV(SettingsRailGroup.WATCH), // Live TV fork
     ON_DEMAND(SettingsRailGroup.WATCH), // Live TV fork
+    PLAYLISTS(SettingsRailGroup.WATCH), // Mosaic: playlists and TV guide sources
+    CHANNELS(SettingsRailGroup.WATCH), // Mosaic: countries and channel lists, names, groups
+    TMDB(SettingsRailGroup.WATCH), // Mosaic: a tab of Filme und Serien
     SPORTS(SettingsRailGroup.WATCH), // Live TV fork
     YOUTUBE(SettingsRailGroup.WATCH), // YouTube fork
     CALENDAR(SettingsRailGroup.WATCH), // Live TV fork
@@ -31,12 +38,68 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     EXPERIENCE(SettingsRailGroup.SYSTEM)
 }
 
+/** Mosaic: the rail is one short list in this order. */
+private val MOSAIC_RAIL = listOf(
+    SettingsCategory.APPEARANCE,
+    SettingsCategory.PLAYLISTS,
+    SettingsCategory.CHANNELS,
+    SettingsCategory.LIVE_TV,
+    SettingsCategory.ON_DEMAND,
+    SettingsCategory.SPORTS,
+    SettingsCategory.YOUTUBE,
+    SettingsCategory.PLAYBACK,
+    SettingsCategory.ADVANCED,
+    SettingsCategory.ABOUT
+)
+
+/**
+ * Mosaic: pages that hold several of the older pages as tabs. Darstellung = Aussehen, Layout, Menü;
+ * Filme und Serien = Anbieter, TMDB; Erweitert = Inhalte und Entdecken, Integrationen, Kalender, VPN, System.
+ */
+internal fun settingsTabChildren(category: SettingsCategory): List<SettingsCategory> = when (category) {
+    SettingsCategory.APPEARANCE -> listOf(SettingsCategory.APPEARANCE, SettingsCategory.LAYOUT, SettingsCategory.SIDE_MENU)
+    SettingsCategory.ON_DEMAND -> listOf(SettingsCategory.ON_DEMAND, SettingsCategory.TMDB)
+    SettingsCategory.ADVANCED -> listOf(
+        SettingsCategory.CONTENT_DISCOVERY,
+        SettingsCategory.INTEGRATION,
+        SettingsCategory.CALENDAR,
+        SettingsCategory.VPN,
+        SettingsCategory.ADVANCED
+    )
+    else -> emptyList()
+}
+
+/** The rail page a (possibly tab-only) category lives on. */
+internal fun settingsContainerOf(category: SettingsCategory): SettingsCategory =
+    MOSAIC_RAIL.firstOrNull { it != category && category in settingsTabChildren(it) } ?: category
+
+/** Opens a tab of a tabbed page once (for search and shortcuts); the page takes it when it shows. */
+internal object SettingsTabLaunch {
+    var nonce by mutableIntStateOf(0)
+        private set
+    private var pending: SettingsCategory? = null
+
+    fun request(child: SettingsCategory) {
+        pending = child
+        nonce++
+    }
+
+    /** The tab to show on [container], if one was asked for. */
+    fun take(container: SettingsCategory): Int? {
+        val child = pending ?: return null
+        val index = settingsTabChildren(container).indexOf(child)
+        if (index < 0) return null
+        pending = null
+        return index
+    }
+}
+
 internal fun visibleSettingsCategories(
     isPrimaryProfile: Boolean,
     isEssentialMode: Boolean,
     isDebugBuild: Boolean,
     isWatchPartyAvailable: Boolean = false
-): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
+): List<SettingsCategory> = orderedForMosaic(SettingsCategory.entries.filter { category ->
     when (category) {
         // Mosaic: no Nuvio account, no extra profiles, no Watch Party, no Trakt/Simkl (see LiveTvBranding).
         SettingsCategory.ACCOUNT,
@@ -51,7 +114,13 @@ internal fun visibleSettingsCategories(
         SettingsCategory.EXPERIENCE -> false
         else -> true
     }
+})
+
+private fun orderedForMosaic(shown: List<SettingsCategory>): List<SettingsCategory> {
+    val children = SettingsCategory.entries.filter { settingsContainerOf(it) != it }.toSet()
+    return MOSAIC_RAIL.filter { it in shown } + shown.filter { it !in MOSAIC_RAIL && it !in children }
 }
 
-internal fun List<SettingsCategory>.startsNewGroup(index: Int): Boolean =
-    index > 0 && this[index - 1].group != this[index].group
+// Mosaic: one flat list, no gaps between groups.
+@Suppress("UNUSED_PARAMETER")
+internal fun List<SettingsCategory>.startsNewGroup(index: Int): Boolean = false

@@ -571,6 +571,7 @@ fun OnDemandHomeScreen(
         val series = shownKind == VodKind.SERIES
         val chosen = if (series) user.seriesCountries else user.movieCountries
         com.nuvio.tv.ui.screens.settings.CountriesGroupsDialog(
+            area = if (series) com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.SERIES else com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.MOVIES,
             title = androidx.compose.ui.res.stringResource(
                 if (series) com.nuvio.tv.R.string.mosaic_cg_title_series else com.nuvio.tv.R.string.mosaic_cg_title_movies
             ),
