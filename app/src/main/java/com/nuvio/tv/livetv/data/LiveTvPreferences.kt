@@ -225,6 +225,8 @@ class LiveTvPreferences @Inject constructor(
         val panelBackground = stringPreferencesKey("panel_background")
         val guideInfoBackground = stringPreferencesKey("guide_info_background")
         val guideBackdrop = stringPreferencesKey("guide_backdrop")
+        /** Mosaic: set once the background has been switched to "Schlicht" (or picked again since). */
+        val plainBackdropSet = booleanPreferencesKey("mosaic_plain_backdrop_1")
         val recentInPanel = booleanPreferencesKey("recent_in_panel")
         val panelRow = stringPreferencesKey("panel_row")
         val panelRowLists = stringPreferencesKey("panel_row_lists")
@@ -721,7 +723,8 @@ class LiveTvPreferences @Inject constructor(
             clockBackground = p[Keys.clockBackground] ?: d.clockBackground,
             panelBackground = p[Keys.panelBackground] ?: d.panelBackground,
             guideInfoBackground = p[Keys.guideInfoBackground] ?: d.guideInfoBackground,
-            guideBackdrop = p[Keys.guideBackdrop] ?: d.guideBackdrop,
+            // Mosaic: until saved again after this version, the plain background (like the menu bar).
+            guideBackdrop = if (p[Keys.plainBackdropSet] != true) "plain" else p[Keys.guideBackdrop] ?: d.guideBackdrop,
             recentInPanel = p[Keys.recentInPanel] ?: d.recentInPanel,
             // Before the choice existed it was an on / off switch for Recent.
             panelRow = p[Keys.panelRow] ?: if (p[Keys.recentInPanel] == false) "OFF" else d.panelRow,
@@ -1078,6 +1081,7 @@ class LiveTvPreferences @Inject constructor(
         p[Keys.panelBackground] = s.panelBackground
         p[Keys.guideInfoBackground] = s.guideInfoBackground
         p[Keys.guideBackdrop] = s.guideBackdrop
+        p[Keys.plainBackdropSet] = true
         p[Keys.recentInPanel] = s.recentInPanel
         p[Keys.panelRow] = s.panelRow
         p[Keys.panelRowLists] = s.panelRowLists

@@ -182,6 +182,8 @@ private class Blob(val x: Float, val y: Float, val r: Float, val color: Color, v
 /** The choices for the guide / Sports / On Demand background: the app icon colors, plus Onyx. */
 internal object GuideBackdrops {
     val all: List<Pair<String, String>> = listOf(
+        // Mosaic: the app's own background colour, plain (the same as the menu bar). The default.
+        "plain" to "Schlicht",
         "auto" to "Match Theme",
         "onyx" to "Onyx",
         "original" to "Original",
@@ -195,6 +197,7 @@ internal object GuideBackdrops {
     /** Settings saved by earlier versions: Midnight Blue is now Arctic Blue, Dark Red is Rose Gold. */
     fun normalize(key: String): String = when {
         key.startsWith("auto:") -> key // already resolved to the theme's colors
+        key.startsWith("plain:") -> key
         // "oled" was the default, so it follows the theme until someone picks Onyx themselves.
         key == "oled" -> "auto"
         key == "midnight" -> "arctic"
@@ -229,7 +232,9 @@ private fun accentOfKey(style: String): Pair<Color, Color> = when (style) {
     else -> Color(0xFF59606E) to Color(0xFF3E5566) // "graphite"
 }
 
-private fun backdropBase(style: String): Color = if (style.startsWith("auto:")) {
+private fun backdropBase(style: String): Color = if (style.startsWith("plain:")) {
+    Color(style.substringAfter(':').toLong().toInt())
+} else if (style.startsWith("auto:")) {
     androidx.compose.ui.graphics.lerp(accentOf(style).first, Color.Black, 0.94f)
 } else when (GuideBackdrops.normalize(style)) {
     "onyx" -> Color(0xFF000000)
@@ -242,6 +247,7 @@ private fun backdropBase(style: String): Color = if (style.startsWith("auto:")) 
 }
 
 private fun backdropBlobs(styleKey: String): List<Blob> {
+    if (styleKey.startsWith("plain")) return emptyList()
     val style = GuideBackdrops.normalize(styleKey)
     if (style == "onyx") return listOf(
         Blob(0.14f, 0.00f, 0.60f, Color(0xFF2A2F4A), 0.40f),
@@ -261,6 +267,8 @@ private fun backdropBlobs(styleKey: String): List<Blob> {
 @Composable
 internal fun resolveBackdrop(style: String): String {
     val key = GuideBackdrops.normalize(style)
+    PlainBackdrop.active = key == "plain"
+    if (key == "plain") return "plain:${NuvioTheme.colors.Background.toArgb().toLong() and 0xFFFFFFFFL}"
     if (key != "auto") return key
     val c = NuvioTheme.colors
     val a = androidx.compose.ui.graphics.lerp(c.Secondary, Color.Black, 0.25f)
@@ -472,6 +480,8 @@ internal fun ThemeGlow(modifier: Modifier = Modifier) {
  * rounded corners in exactly the colors behind them.
  */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawThemeGlow(accent: Color, top: Color, w: Float, h: Float) {
+    // Mosaic: with the plain background there's no glow either (pages look like the menu bar).
+    if (PlainBackdrop.active) return
     val strength = if (accent.luminance() > 0.8f) 0.08f else 0.16f
     drawRect(
         Brush.verticalGradient(listOf(top.copy(alpha = 0.85f), Color.Transparent), startY = 0f, endY = h),
@@ -1042,4 +1052,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.paintOutline(
         }
         is androidx.compose.ui.graphics.Outline.Generic -> drawPath(outline.path, color, style = st)
     }
+}
+
+/** Mosaic: whether the plain background ("Schlicht") is in use, so the theme glow stays off. */
+internal object PlainBackdrop {
+    @Volatile var active: Boolean = true
 }

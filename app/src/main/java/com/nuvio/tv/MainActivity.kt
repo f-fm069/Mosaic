@@ -1932,6 +1932,18 @@ private fun LegacySidebarScaffold(
                         label = "legacySidebarItemWidth"
                     )
 
+                    if (!isExpanded) {
+                        // Mosaic: the logo at the top of the slim icon bar, as in TiviMate.
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_mark),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 30.dp)
+                                .offset(x = 3.dp)
+                                .size(30.dp)
+                        )
+                    }
                     if (isExpanded) {
                         Column(
                             modifier = Modifier
@@ -2034,7 +2046,8 @@ private fun LegacySidebarScaffold(
                                             if (i > 0) drawerItems.getOrNull(i - 1)?.let { p -> drawerItemFocusRequesters[p.route]?.let { up = it } }
                                         }
                                         .width(itemWidth)
-                                        .offset(x = NuvioTheme.spacing.md)
+                                        // Mosaic: in the slimmer icon bar the icons sit in its middle.
+                                        .offset(x = if (isExpanded) NuvioTheme.spacing.md else (-6).dp)
                                 )
                             }
                         }
@@ -2193,7 +2206,8 @@ private fun LegacySidebarButton(
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val itemShape = NuvioTheme.shapes.navItem
+    // Mosaic: less rounded than a pill.
+    val itemShape = RoundedCornerShape(10.dp)
     val backgroundColor by animateColorAsState(
         targetValue = when {
             isFocused -> NuvioTheme.colors.FocusBackground
@@ -2205,7 +2219,8 @@ private fun LegacySidebarButton(
     val contentColor by animateColorAsState(
         targetValue = when {
             isFocused -> NuvioTheme.colors.TextPrimary
-            expanded && selected -> NuvioTheme.colors.OnSecondary
+            // Mosaic: dark on the light highlight of the page you're on, so it can be read.
+            expanded && selected -> Color(0xFF111111)
             else -> NuvioTheme.colors.TextSecondary
         },
         label = "legacySidebarItemContent"
@@ -2213,7 +2228,7 @@ private fun LegacySidebarButton(
     val iconTint by animateColorAsState(
         targetValue = when {
             isFocused -> NuvioTheme.colors.TextPrimary
-            expanded && selected -> NuvioTheme.colors.OnSecondary
+            expanded && selected -> Color(0xFF111111)
             selected -> NuvioTheme.colors.Secondary
             !expanded -> NuvioTheme.colors.TextTertiary
             else -> NuvioTheme.colors.TextSecondary
