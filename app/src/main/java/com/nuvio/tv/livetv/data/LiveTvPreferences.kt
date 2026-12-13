@@ -238,13 +238,6 @@ class LiveTvPreferences @Inject constructor(
         val channelAudio = stringPreferencesKey("channel_audio")
         val channelCaptions = stringPreferencesKey("channel_captions")
         val vodHiddenCategories = stringSetPreferencesKey("vod_hidden_categories")
-        /** Mosaic: show newly added groups on their own ("auto_new_*", default on) and which groups were already seen ("known_*"). */
-        val autoNewLive = booleanPreferencesKey("auto_new_live")
-        val autoNewMovies = booleanPreferencesKey("auto_new_movies")
-        val autoNewSeries = booleanPreferencesKey("auto_new_series")
-        val knownLive = stringSetPreferencesKey("known_groups_live")
-        val knownMovies = stringSetPreferencesKey("known_groups_movies")
-        val knownSeries = stringSetPreferencesKey("known_groups_series")
         val vodGroupOrder = stringPreferencesKey("vod_group_order")
         val vodGroupNames = stringPreferencesKey("vod_group_names")
         val onDemandImports = stringPreferencesKey("on_demand_imports")
@@ -256,11 +249,6 @@ class LiveTvPreferences @Inject constructor(
         /** Playlist source ids this profile hides; the sources themselves stay shared. */
         val hiddenPlaylists = stringSetPreferencesKey("hidden_playlists")
         val groupTagFilters = stringSetPreferencesKey("group_tag_filters")
-        /** Country codes this profile shows (plus a "#ON" marker once chosen). */
-        val visibleCountries = stringSetPreferencesKey("visible_countries")
-        /** Countries shown on the Movies / Series pages; until chosen they follow [visibleCountries]. */
-        val movieCountries = stringSetPreferencesKey("movie_countries")
-        val seriesCountries = stringSetPreferencesKey("series_countries")
         val favorites = stringPreferencesKey("favorites")
         val recent = stringPreferencesKey("recent")
         /** Recently watched channel -> the group it was opened from, as JSON. */
@@ -299,7 +287,7 @@ class LiveTvPreferences @Inject constructor(
     )
     private val personalSetKeys: List<Preferences.Key<Set<String>>> = listOf(
         Keys.hiddenChannels, Keys.hiddenGroups, Keys.hiddenPlaylists, Keys.groupTagFilters,
-        Keys.visibleCountries, Keys.vodHiddenCategories, Keys.movieCountries, Keys.seriesCountries
+        Keys.vodHiddenCategories
     )
 
     /**
@@ -759,8 +747,7 @@ class LiveTvPreferences @Inject constructor(
             v[Keys.hiddenChannels] ?: emptySet(),
             hiddenGroups,
             kept,
-            v[Keys.groupTagFilters] ?: emptySet(),
-            v[Keys.visibleCountries] ?: emptySet()
+            v[Keys.groupTagFilters] ?: emptySet()
         )
         })
     }.distinctUntilChanged()
@@ -779,9 +766,6 @@ class LiveTvPreferences @Inject constructor(
             hiddenGroups = p[Keys.hiddenGroups] ?: emptySet(),
             hiddenPlaylists = p[Keys.hiddenPlaylists] ?: emptySet(),
             groupTagFilters = p[Keys.groupTagFilters] ?: emptySet(),
-            visibleCountries = p[Keys.visibleCountries] ?: emptySet(),
-            movieCountries = p[Keys.movieCountries] ?: p[Keys.visibleCountries] ?: emptySet(),
-            seriesCountries = p[Keys.seriesCountries] ?: p[Keys.visibleCountries] ?: emptySet(),
             favorites = decodeStringList(p[Keys.favorites]),
             recent = decodeStringList(p[Keys.recent]),
             recentGroups = decodeStringMap(p[Keys.recentGroups]),
@@ -1620,92 +1604,6 @@ class LiveTvPreferences @Inject constructor(
         }
     }
 
-    /** Replaces this profile's whole group-tag filter with [tags] (used by "Hide all"). */
-    suspend fun setGroupTagFilters(tags: Collection<String>) {
-        val clean = tags.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-        store.edit { it[my(Keys.groupTagFilters)] = clean }
-    }
-
-    /** Which page a country choice belongs to: Live TV, Movies or Series each keep their own. */
-    enum class CountryArea { LIVE, MOVIES, SERIES }
-
-    private fun autoNewKey(area: CountryArea): Preferences.Key<Boolean> = when (area) {
-        CountryArea.LIVE -> Keys.autoNewLive
-        CountryArea.MOVIES -> Keys.autoNewMovies
-        CountryArea.SERIES -> Keys.autoNewSeries
-    }
-
-    private fun knownKey(area: CountryArea): Preferences.Key<Set<String>> = when (area) {
-        CountryArea.LIVE -> Keys.knownLive
-        CountryArea.MOVIES -> Keys.knownMovies
-        CountryArea.SERIES -> Keys.knownSeries
-    }
-
-    /** Mosaic: whether groups the provider adds later show up by themselves (default yes). */
-    fun autoShowNew(area: CountryArea): Flow<Boolean> = store.data.map { it[autoNewKey(area)] ?: true }
-
-    suspend fun setAutoShowNew(area: CountryArea, on: Boolean) {
-        store.edit { it[autoNewKey(area)] = on }
-    }
-
-    /**
-     * Mosaic: with "show new groups" switched off, a group that has appeared since the last check is
-     * put in the hidden list. The first check only notes what is there (nothing is hidden by it).
-     */
-    suspend fun applyNewGroupPolicy(area: CountryArea, currentIds: Set<String>) {
-        if (currentIds.isEmpty()) return
-        store.edit { p ->
-            val known = p[knownKey(area)]
-            if (known == null) {
-                p[knownKey(area)] = currentIds
-                return@edit
-            }
-            val fresh = currentIds - known
-            if (fresh.isEmpty()) return@edit
-            if (!(p[autoNewKey(area)] ?: true)) {
-                if (area == CountryArea.LIVE) {
-                    p[my(Keys.hiddenGroups)] = (p[my(Keys.hiddenGroups)] ?: emptySet()) + fresh
-                } else {
-                    p[my(Keys.vodHiddenCategories)] = (p[my(Keys.vodHiddenCategories)] ?: emptySet()) + fresh
-                }
-            }
-            p[knownKey(area)] = known + fresh
-        }
-    }
-
-    private fun countryKey(area: CountryArea): Preferences.Key<Set<String>> = when (area) {
-        CountryArea.LIVE -> Keys.visibleCountries
-        CountryArea.MOVIES -> Keys.movieCountries
-        CountryArea.SERIES -> Keys.seriesCountries
-    }
-
-    /** What [area] shows now: its own choice, or (until it has one) the Live TV choice. */
-    private fun countriesNow(p: Preferences, area: CountryArea): Set<String> =
-        p[my(countryKey(area))] ?: p[my(Keys.visibleCountries)] ?: emptySet()
-
-    /** Shows or hides one country. Choosing the first country switches the country filter on. */
-    suspend fun setCountryVisible(code: String, visible: Boolean, area: CountryArea = CountryArea.LIVE) {
-        val value = code.trim()
-        if (value.isEmpty()) return
-        store.edit { p ->
-            val cur = countriesNow(p, area)
-            p[my(countryKey(area))] =
-                if (visible) cur + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON + value else cur - value
-        }
-    }
-
-    /** Switches the country filter on and shows exactly [codes] ("Show all" / "Hide all"). */
-    suspend fun setVisibleCountries(codes: Collection<String>, area: CountryArea = CountryArea.LIVE) {
-        store.edit {
-            it[my(countryKey(area))] = codes.toSet() + com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON
-        }
-    }
-
-    /** Back to no country filter: every country is shown. */
-    suspend fun clearCountryFilter(area: CountryArea = CountryArea.LIVE) {
-        store.edit { it[my(countryKey(area))] = emptySet() }
-    }
-
     suspend fun clearGroupTagFilters() {
         store.edit { it[my(Keys.groupTagFilters)] = emptySet() }
     }
@@ -2243,19 +2141,13 @@ data class HiddenView(
     val channels: Set<String>,
     val groups: Set<String>,
     val kept: Set<String> = emptySet(),
-    val tags: Set<String> = emptySet(),
-    val countries: Set<String> = emptySet()
+    val tags: Set<String> = emptySet()
 ) {
     private val tagMatcher: com.nuvio.tv.livetv.model.LiveTvGroupTags.Matcher by lazy {
         com.nuvio.tv.livetv.model.LiveTvGroupTags.Matcher(tags)
     }
 
-    private val countryMatcher: com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher by lazy {
-        com.nuvio.tv.livetv.model.LiveTvGroupTags.CountryMatcher(countries)
-    }
-
-    fun matchesTag(groupTitle: String): Boolean =
-        (tags.isNotEmpty() && tagMatcher.matches(groupTitle)) || countryMatcher.hides(groupTitle)
+    fun matchesTag(groupTitle: String): Boolean = tags.isNotEmpty() && tagMatcher.matches(groupTitle)
 }
 
 data class HiddenEverywhere(private val views: List<HiddenView>) {

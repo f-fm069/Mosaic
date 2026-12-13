@@ -51,8 +51,7 @@ class SportsWatchViewModel @Inject constructor(
         preferences.userState.distinctUntilChanged { a, b ->
             a.hiddenChannels == b.hiddenChannels && a.hiddenGroups == b.hiddenGroups &&
                 a.hiddenPlaylists == b.hiddenPlaylists &&
-                a.groupTagFilters == b.groupTagFilters && a.visibleCountries == b.visibleCountries &&
-                a.lockedGroups == b.lockedGroups
+                a.groupTagFilters == b.groupTagFilters && a.lockedGroups == b.lockedGroups
         },
         preferences.settings.distinctUntilChanged { a, b ->
             a.parentalPin == b.parentalPin && a.lockAdultContent == b.lockAdultContent

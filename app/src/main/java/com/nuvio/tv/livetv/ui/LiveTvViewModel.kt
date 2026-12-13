@@ -20,8 +20,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -100,8 +98,7 @@ class LiveTvViewModel @Inject constructor(
     driveSync: com.nuvio.tv.livetv.sync.LiveTvDriveSync,
     val recorder: com.nuvio.tv.livetv.record.LiveTvRecorder,
     val scheduler: com.nuvio.tv.livetv.record.LiveTvRecordingScheduler,
-    private val hooks: com.nuvio.tv.livetv.player.LiveTvPlayerHooks,
-    private val onDemand: com.nuvio.tv.livetv.ondemand.OnDemandRepository
+    private val hooks: com.nuvio.tv.livetv.player.LiveTvPlayerHooks
 ) : ViewModel(), com.nuvio.tv.livetv.player.LiveTvPlayerHooks.Owner {
 
     init {
@@ -509,7 +506,7 @@ class LiveTvViewModel @Inject constructor(
 
     /** Every channel in the current group, hidden ones included, for Manage visibility. */
     fun channelsWithHidden(): List<LiveChannel> {
-        val user = userState.value.copy(hiddenChannels = emptySet(), groupTagFilters = emptySet(), visibleCountries = emptySet())
+        val user = userState.value.copy(hiddenChannels = emptySet(), groupTagFilters = emptySet())
         return buildUi(
             displayChannels.value, user, settings.value,
             session.currentGroupId.value ?: uiState.value.selectedGroupId, "", true
@@ -518,58 +515,9 @@ class LiveTvViewModel @Inject constructor(
 
     /** Every group you can hide (not Favorites, Recently watched or All), hidden ones included. */
     fun groupsWithHidden(): List<ChannelGroup> {
-        val user = userState.value.copy(hiddenGroups = emptySet(), groupTagFilters = emptySet(), visibleCountries = emptySet())
+        val user = userState.value.copy(hiddenGroups = emptySet(), groupTagFilters = emptySet())
         return buildUi(displayChannels.value, user, settings.value, uiState.value.selectedGroupId, "", true)
             .groups.filter { !it.special && !it.id.startsWith(ChannelGroup.CUSTOM_PREFIX) }
-    }
-
-    /** Country codes at the start of the group titles, for the country picker in Manage visibility. */
-    private val _countries = MutableStateFlow<List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag>>(emptyList())
-    internal val countries: StateFlow<List<com.nuvio.tv.livetv.model.LiveTvGroupTags.Tag>> = _countries.asStateFlow()
-
-    /** Lists the countries of the live groups and the On Demand groups together. */
-    fun loadCountries() {
-        viewModelScope.launch {
-            val channels = displayChannels.value
-            val vodNames = (onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.MOVIE) +
-                onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.SERIES)).map { it.name }
-            _countries.value = withContext(kotlinx.coroutines.Dispatchers.Default) {
-                com.nuvio.tv.livetv.model.LiveTvGroupTags.scanCountries(channels, vodNames)
-            }
-        }
-    }
-
-    private val _pickGroups = MutableStateFlow<List<com.nuvio.tv.ui.screens.settings.PickGroup>>(emptyList())
-    internal val pickGroups: StateFlow<List<com.nuvio.tv.ui.screens.settings.PickGroup>> = _pickGroups.asStateFlow()
-
-    /** The Live TV groups for the "Countries and groups" window. */
-    fun loadPickGroups() {
-        viewModelScope.launch {
-            val channels = displayChannels.value
-            _pickGroups.value = withContext(kotlinx.coroutines.Dispatchers.Default) {
-                channels.groupBy { it.groupId }.map { (id, list) ->
-                    com.nuvio.tv.ui.screens.settings.PickGroup(id, list.first().group, list.size)
-                }
-            }
-        }
-    }
-
-    fun setLiveCountries(codes: List<String>?) = viewModelScope.launch {
-        if (codes == null) prefs.clearCountryFilter() else prefs.setVisibleCountries(codes)
-    }
-
-    fun setLiveGroups(show: Set<String>, hide: Set<String>) =
-        viewModelScope.launch { prefs.updateHiddenGroups(show, hide) }
-
-    fun setCountryVisible(code: String, visible: Boolean) =
-        viewModelScope.launch { prefs.setCountryVisible(code, visible) }
-
-    fun setVisibleCountries(codes: List<String>) =
-        viewModelScope.launch { prefs.setVisibleCountries(codes) }
-
-    fun resetCountryFilter() = viewModelScope.launch {
-        prefs.clearCountryFilter()
-        prefs.clearGroupTagFilters()
     }
 
     fun saveGroupVisibility(inList: List<ChannelGroup>, hidden: Set<String>) = viewModelScope.launch {
@@ -1777,8 +1725,7 @@ internal fun sameForLiveTvLists(a: LiveUserState, b: LiveUserState): Boolean =
     a.favorites == b.favorites && a.recent == b.recent &&
         a.hiddenChannels == b.hiddenChannels && a.hiddenGroups == b.hiddenGroups &&
         a.hiddenPlaylists == b.hiddenPlaylists &&
-        a.groupTagFilters == b.groupTagFilters && a.visibleCountries == b.visibleCountries &&
-        a.lockedGroups == b.lockedGroups && a.customGroups == b.customGroups &&
+        a.groupTagFilters == b.groupTagFilters && a.lockedGroups == b.lockedGroups && a.customGroups == b.customGroups &&
         a.channelOrder == b.channelOrder && a.groupOrder == b.groupOrder &&
         a.channelCopies == b.channelCopies
 

@@ -101,8 +101,6 @@ fun OnDemandHomeScreen(
     }
 
     var showManage by remember { mutableStateOf(false) }
-    var showCountries by remember { mutableStateOf(false) }
-    var countriesTouched by remember { mutableStateOf(false) }
     // The card last highlighted, for the Menu button's "Fix poster".
     var lastFocusedCard by remember { mutableStateOf<String?>(null) }
     var cardMenu by remember { mutableStateOf<VodItem?>(null) }
@@ -555,35 +553,9 @@ fun OnDemandHomeScreen(
         ManageVodGroupsPanel(
             groups = state.groups,
             defaultSortLabel = viewModel.defaultSortLabel(),
-            onDone = { edited -> showManage = false; countriesTouched = false; viewModel.saveGroups(edited) },
-            onReset = { showManage = false; countriesTouched = false; viewModel.resetGroups() },
-            onDismiss = {
-                showManage = false
-                // The country choice applies at once; the page is rebuilt when you leave.
-                if (countriesTouched) { countriesTouched = false; viewModel.loadHome() }
-            },
-            onCountries = { showCountries = true }
-        )
-    }
-    if (showCountries) {
-        val pick by viewModel.pickGroups.collectAsStateWithLifecycle()
-        val user by viewModel.user.collectAsStateWithLifecycle()
-        val series = shownKind == VodKind.SERIES
-        val chosen = if (series) user.seriesCountries else user.movieCountries
-        com.nuvio.tv.ui.screens.settings.CountriesGroupsDialog(
-            area = if (series) com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.SERIES else com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.MOVIES,
-            title = androidx.compose.ui.res.stringResource(
-                if (series) com.nuvio.tv.R.string.mosaic_cg_title_series else com.nuvio.tv.R.string.mosaic_cg_title_movies
-            ),
-            groups = pick,
-            vod = true,
-            filterOn = com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON in chosen,
-            visibleCountries = chosen,
-            hiddenGroupIds = user.vodHiddenCategories,
-            onLoad = { viewModel.loadPickGroups(shownKind) },
-            onSetCountries = { viewModel.setKindCountries(shownKind, it) },
-            onSetGroups = { show, hide -> viewModel.setKindGroups(show, hide) },
-            onDismiss = { showCountries = false; countriesTouched = true }
+            onDone = { edited -> showManage = false; viewModel.saveGroups(edited) },
+            onReset = { showManage = false; viewModel.resetGroups() },
+            onDismiss = { showManage = false }
         )
     }
     com.nuvio.tv.ui.components.posteroptions.PosterOptionsHost(

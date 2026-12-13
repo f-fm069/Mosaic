@@ -29,7 +29,7 @@
     <string name="mosaic_set_advanced">"Advanced"</string>
     <string name="mosaic_set_about">"About"</string>
     <string name="mosaic_playlists_subtitle">"Your playlists, TV guide sources (EPG) and add-on channels"</string>
-    <string name="mosaic_channels_subtitle">"Countries, channel lists, names, hidden channels and groups"</string>
+    <string name="mosaic_channels_subtitle">"Channel names, hidden channels, groups and favourites"</string>
     <string name="mosaic_live_general_subtitle">"Parental controls and help for Live TV"</string>
     <string name="mosaic_tab_general">"General"</string>
     <string name="mosaic_tab_providers">"Provider"</string>

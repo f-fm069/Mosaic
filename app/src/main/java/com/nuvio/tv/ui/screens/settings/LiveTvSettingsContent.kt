@@ -120,7 +120,7 @@ internal enum class LiveTvPage(
     INTEGRATION(R.string.iptv_settings_live_tv, R.string.iptv_settings_how_live_tv_shows_up_in_the_rest, R.string.iptv_settings_integration),
     /** Mosaic: playlists, TV guide (EPG) sources, add-on channels and backups: their own page in Settings. */
     PLAYLISTS(R.string.mosaic_set_playlists, R.string.mosaic_playlists_subtitle),
-    /** Mosaic: countries and channel lists, names, hidden channels and groups: their own page in Settings. */
+    /** Mosaic: channel names, hidden channels and groups, favourites: their own page in Settings. */
     CHANNELS(R.string.mosaic_set_channels, R.string.mosaic_channels_subtitle)
 }
 
@@ -263,7 +263,7 @@ private sealed interface LiveDialog {
     data class EditEpg(val source: EpgSource) : LiveDialog
     data object HiddenChannels : LiveDialog
     data object HiddenGroups : LiveDialog
-    data class CountriesGroups(val area: com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea) : LiveDialog
+    data object GroupTags : LiveDialog
     data object PlaylistVisibility : LiveDialog
     data class PlaylistGuideShift(val source: PlaylistSource) : LiveDialog
     data class PlaylistGuides(val playlistId: String) : LiveDialog
@@ -419,7 +419,9 @@ internal fun LiveTvSettingsContent(
     val installedAddons by viewModel.installedAddons.collectAsStateWithLifecycle()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val user by viewModel.userState.collectAsStateWithLifecycle()
-    val countries by viewModel.countries.collectAsStateWithLifecycle()
+    val groupTags by viewModel.groupTags.collectAsStateWithLifecycle()
+    val scanningGroupTags by viewModel.scanningGroupTags.collectAsStateWithLifecycle()
+    val groupTagChannelCount by viewModel.groupTagChannelCount.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<LiveDialog?>(null) }
@@ -691,20 +693,6 @@ internal fun LiveTvSettingsContent(
                 }
             }
 
-            // ------------------------------------------------------------ Countries and channel lists (first on the Sender page)
-            if (show(LiveTvPage.CHANNELS)) item(key = "countries_live") {
-                SettingsGroupCard {
-                    CountriesGroupsRow(
-                        title = context.getString(R.string.mosaic_cg_title_live),
-                        subtitle = context.getString(R.string.mosaic_cg_row_subtitle_live),
-                        filterOn = user.countryFilterOn,
-                        shown = user.visibleCountries.size - 1,
-                        onClick = { dialog = LiveDialog.CountriesGroups(com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.LIVE) },
-                        modifier = if (page == LiveTvPage.CHANNELS && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier
-                    )
-                }
-            }
-
             // ------------------------------------------------------------ Channels
             if (show(LiveTvPage.CHANNELS)) item(key = "channels") {
                 LiveSection(
@@ -712,7 +700,8 @@ internal fun LiveTvSettingsContent(
                     summary = context.getString(R.string.iptv_settings_name_cleanup_hidden_channels_and_groups_your_groups),
                     icon = Icons.Default.LiveTv,
                     open = "channels" in open,
-                    onToggle = { toggle("channels") }
+                    onToggle = { toggle("channels") },
+                    modifier = if (page == LiveTvPage.CHANNELS && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier
                 ) {
                     Text(
                         text = context.getString(R.string.iptv_settings_tip_long_press_a_channel_in_the_guide),
@@ -749,6 +738,13 @@ internal fun LiveTvSettingsContent(
                     )
                     SettingsActionRow(context.getString(R.string.iptv_settings_hidden_channels), context.getString(R.string.iptv_settings_channels_you_hid_select_one_to_show_it), "${user.hiddenChannels.size}", leadingIcon = Icons.Default.VisibilityOff, onClick = { dialog = LiveDialog.HiddenChannels })
                     SettingsActionRow(context.getString(R.string.iptv_settings_hidden_groups), context.getString(R.string.iptv_settings_groups_you_hid_select_one_to_show_it), "${user.hiddenGroups.size}", leadingIcon = Icons.Default.VisibilityOff, onClick = { dialog = LiveDialog.HiddenGroups })
+                    SettingsActionRow(
+                        title = context.getString(R.string.iptv_settings_filter_by_group_tag),
+                        subtitle = context.getString(R.string.iptv_settings_filter_by_group_tag_subtitle),
+                        value = context.getString(R.string.iptv_settings_group_tags_selected, user.groupTagFilters.size),
+                        leadingIcon = Icons.Default.FilterAlt,
+                        onClick = { dialog = LiveDialog.GroupTags }
+                    )
                     SettingsActionRow(context.getString(R.string.iptv_settings_my_groups), context.getString(R.string.iptv_settings_groups_you_created_select_one_to_delete_it), "${user.customGroups.size}", onClick = { dialog = LiveDialog.CustomGroups })
                     SubHeading(context.getString(R.string.iptv_settings_clear_reset))
                     SettingsActionRow(context.getString(R.string.iptv_settings_clear_favorites), context.getString(R.string.iptv_settings_removes_every_channel_from_favorites), "${user.favorites.size}", onClick = {
@@ -893,20 +889,6 @@ internal fun LiveTvSettingsContent(
                         context.getString(R.string.iptv_settings_update_movies_series_now),
                         onDemandStatus.message ?: if (onDemandHas) context.getString(R.string.iptv_settings_imported_updates_once_a_day_by_itself) else context.getString(R.string.iptv_settings_nothing_imported_yet),
                         onClick = { viewModel.onDemand.refreshNow() }
-                    )
-                    CountriesGroupsRow(
-                        title = context.getString(R.string.mosaic_cg_title_movies),
-                        subtitle = context.getString(R.string.mosaic_cg_row_subtitle_movies),
-                        filterOn = com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON in user.movieCountries,
-                        shown = user.movieCountries.size - 1,
-                        onClick = { dialog = LiveDialog.CountriesGroups(com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.MOVIES) }
-                    )
-                    CountriesGroupsRow(
-                        title = context.getString(R.string.mosaic_cg_title_series),
-                        subtitle = context.getString(R.string.mosaic_cg_row_subtitle_series),
-                        filterOn = com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON in user.seriesCountries,
-                        shown = user.seriesCountries.size - 1,
-                        onClick = { dialog = LiveDialog.CountriesGroups(com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.SERIES) }
                     )
                     // Posters, descriptions and cast come from TMDB; its page sits under Integration.
                     if (onOpenTmdb != null) {
@@ -2309,35 +2291,16 @@ internal fun LiveTvSettingsContent(
             onUnhideAll = { viewModel.unhideAllGroups(); close() },
             onDismiss = close
         )
-        is LiveDialog.CountriesGroups -> {
-            val area = d.area
-            val pick by viewModel.pickGroups.collectAsStateWithLifecycle()
-            val areaCountries = when (area) {
-                com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.LIVE -> user.visibleCountries
-                com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.MOVIES -> user.movieCountries
-                com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.SERIES -> user.seriesCountries
-            }
-            val isLive = area == com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.LIVE
-            CountriesGroupsDialog(
-                area = area,
-                title = context.getString(
-                    when (area) {
-                        com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.LIVE -> R.string.mosaic_cg_title_live
-                        com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.MOVIES -> R.string.mosaic_cg_title_movies
-                        com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.SERIES -> R.string.mosaic_cg_title_series
-                    }
-                ),
-                groups = pick,
-                vod = !isLive,
-                filterOn = com.nuvio.tv.livetv.model.LiveTvGroupTags.FILTER_ON in areaCountries,
-                visibleCountries = areaCountries,
-                hiddenGroupIds = if (isLive) user.hiddenGroups else user.vodHiddenCategories,
-                onLoad = { viewModel.loadPickGroups(area) },
-                onSetCountries = { viewModel.setAreaCountries(area, it) },
-                onSetGroups = { show, hide -> viewModel.setAreaGroups(area, show, hide) },
-                onDismiss = close
-            )
-        }
+        LiveDialog.GroupTags -> GroupTagsDialog(
+            tags = groupTags,
+            selected = user.groupTagFilters,
+            scanning = scanningGroupTags,
+            channelCount = groupTagChannelCount,
+            onScan = viewModel::scanGroupTags,
+            onToggle = viewModel::setGroupTagFilter,
+            onClear = viewModel::clearGroupTagFilters,
+            onDismiss = close
+        )
         LiveDialog.PlaylistVisibility -> PlaylistVisibilityDialog(
             playlists = playlists,
             hidden = user.hiddenPlaylists,
@@ -3692,17 +3655,3 @@ private fun expiryLabel(context: Context, account: com.nuvio.tv.livetv.model.Pla
     }
 
 
-/** One settings row that opens the "Countries and groups" window of Live TV, Movies or Series. */
-@Composable
-private fun CountriesGroupsRow(title: String, subtitle: String, filterOn: Boolean, shown: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    SettingsActionRow(
-        title = title,
-        modifier = modifier,
-        subtitle = subtitle,
-        value = if (filterOn) context.getString(R.string.iptv_settings_countries_shown, shown.coerceAtLeast(0))
-        else context.getString(R.string.iptv_settings_countries_all),
-        leadingIcon = Icons.Default.FilterAlt,
-        onClick = onClick
-    )
-}

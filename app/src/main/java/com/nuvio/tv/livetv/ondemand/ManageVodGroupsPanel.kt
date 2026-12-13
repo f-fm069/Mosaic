@@ -62,7 +62,6 @@ private sealed interface PanelSpot {
     data class Line(val index: Int, val control: GroupControl) : PanelSpot
     data object SelectAll : PanelSpot
     data object DeselectAll : PanelSpot
-    data object Countries : PanelSpot
     data object Reset : PanelSpot
     data object Done : PanelSpot
 }
@@ -81,9 +80,7 @@ internal fun ManageVodGroupsPanel(
     defaultSortLabel: String = VodSort.DEFAULT.label,
     onDone: (List<VodGroupEntry>) -> Unit,
     onReset: () -> Unit,
-    onDismiss: () -> Unit,
-    /** Opens the country picker (shared with the Live TV guide). */
-    onCountries: () -> Unit = {}
+    onDismiss: () -> Unit
 ) {
     val colors = NuvioTheme.colors
     val edited = remember(groups) { mutableStateListOf<VodGroupEntry>().apply { addAll(groups) } }
@@ -128,7 +125,6 @@ internal fun ManageVodGroupsPanel(
             }
             PanelSpot.SelectAll -> edited.indices.forEach { i -> edited[i] = edited[i].copy(visible = true) }
             PanelSpot.DeselectAll -> edited.indices.forEach { i -> edited[i] = edited[i].copy(visible = false) }
-            PanelSpot.Countries -> onCountries()
             PanelSpot.Reset -> onReset()
             PanelSpot.Done -> onDone(edited.toList())
         }
@@ -159,7 +155,6 @@ internal fun ManageVodGroupsPanel(
                                     is PanelSpot.Line -> if (s.index < last) s.copy(index = s.index + 1) else PanelSpot.SelectAll
                                     PanelSpot.SelectAll -> PanelSpot.Reset
                                     PanelSpot.DeselectAll -> PanelSpot.Done
-                                    PanelSpot.Countries -> PanelSpot.Done
                                     else -> s
                                 }; true
                             }
@@ -176,7 +171,6 @@ internal fun ManageVodGroupsPanel(
                                     is PanelSpot.Line -> s.copy(control = GroupControl.entries[(s.control.ordinal - 1).coerceAtLeast(0)])
                                     PanelSpot.Done -> PanelSpot.Reset
                                     PanelSpot.DeselectAll -> PanelSpot.SelectAll
-                                    PanelSpot.Countries -> PanelSpot.DeselectAll
                                     else -> s
                                 }; true
                             }
@@ -187,7 +181,6 @@ internal fun ManageVodGroupsPanel(
                                         else s.copy(control = GroupControl.entries[s.control.ordinal + 1])
                                     PanelSpot.Reset -> PanelSpot.Done
                                     PanelSpot.SelectAll -> PanelSpot.DeselectAll
-                                    PanelSpot.DeselectAll -> PanelSpot.Countries
                                     else -> s
                                 }; true
                             }
@@ -245,7 +238,6 @@ internal fun ManageVodGroupsPanel(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PanelButton(stringResource(R.string.action_select_all), primary = false, focused = spot == PanelSpot.SelectAll, onClick = { press(PanelSpot.SelectAll) }, modifier = Modifier.weight(1f))
                     PanelButton(stringResource(R.string.iptv_guide_deselect_all), primary = false, focused = spot == PanelSpot.DeselectAll, onClick = { press(PanelSpot.DeselectAll) }, modifier = Modifier.weight(1f))
-                    PanelButton(stringResource(R.string.iptv_settings_countries_title), primary = false, focused = spot == PanelSpot.Countries, onClick = { press(PanelSpot.Countries) }, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

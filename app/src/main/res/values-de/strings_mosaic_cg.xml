@@ -29,7 +29,7 @@
     <string name="mosaic_set_advanced">"Erweitert"</string>
     <string name="mosaic_set_about">"Über"</string>
     <string name="mosaic_playlists_subtitle">"Deine Playlists, TV-Programm-Quellen (EPG) und Add-on-Sender"</string>
-    <string name="mosaic_channels_subtitle">"Länder, Senderlisten, Namen, ausgeblendete Sender und Gruppen"</string>
+    <string name="mosaic_channels_subtitle">"Sendernamen, ausgeblendete Sender, Gruppen und Favoriten"</string>
     <string name="mosaic_live_general_subtitle">"Jugendschutz und Hilfe für Live TV"</string>
     <string name="mosaic_tab_general">"Allgemein"</string>
     <string name="mosaic_tab_providers">"Anbieter"</string>

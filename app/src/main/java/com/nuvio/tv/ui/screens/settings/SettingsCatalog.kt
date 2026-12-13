@@ -24,7 +24,7 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     LIVE_TV(SettingsRailGroup.WATCH), // Live TV fork
     ON_DEMAND(SettingsRailGroup.WATCH), // Live TV fork
     PLAYLISTS(SettingsRailGroup.WATCH), // Mosaic: playlists and TV guide sources
-    CHANNELS(SettingsRailGroup.WATCH), // Mosaic: countries and channel lists, names, groups
+    CHANNELS(SettingsRailGroup.WATCH), // Mosaic: channel names, hidden channels, groups
     TMDB(SettingsRailGroup.WATCH), // Mosaic: a tab of Filme und Serien
     SPORTS(SettingsRailGroup.WATCH), // Live TV fork
     YOUTUBE(SettingsRailGroup.WATCH), // YouTube fork

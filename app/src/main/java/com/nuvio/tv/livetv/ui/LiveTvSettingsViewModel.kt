@@ -242,74 +242,8 @@ class LiveTvSettingsViewModel @Inject constructor(
         }
     }
 
-    private val _countries = MutableStateFlow<List<LiveTvGroupTags.Tag>>(emptyList())
-    internal val countries: StateFlow<List<LiveTvGroupTags.Tag>> = _countries.asStateFlow()
-
-    /** Lists the country codes found at the start of the loaded group titles. */
-    fun scanCountries() {
-        viewModelScope.launch {
-            val channels = repository.channels.value
-            val vodNames = (onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.MOVIE) +
-                onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.SERIES)).map { it.name }
-            _countries.value = withContext(Dispatchers.Default) { LiveTvGroupTags.scanCountries(channels, vodNames) }
-        }
-    }
-
-    private val _pickGroups = MutableStateFlow<List<com.nuvio.tv.ui.screens.settings.PickGroup>>(emptyList())
-    internal val pickGroups: StateFlow<List<com.nuvio.tv.ui.screens.settings.PickGroup>> = _pickGroups.asStateFlow()
-
-    /** The groups the "Countries and groups" window lists: Live TV groups, or the Movies / Series categories. */
-    fun loadPickGroups(area: LiveTvPreferences.CountryArea) {
-        viewModelScope.launch {
-            _pickGroups.value = withContext(Dispatchers.Default) {
-                when (area) {
-                    LiveTvPreferences.CountryArea.LIVE ->
-                        repository.channels.value
-                            .groupBy { it.groupId }
-                            .map { (id, list) ->
-                                com.nuvio.tv.ui.screens.settings.PickGroup(id, list.first().group, list.size)
-                            }
-                    else -> {
-                        val kind = if (area == LiveTvPreferences.CountryArea.SERIES)
-                            com.nuvio.tv.livetv.ondemand.VodKind.SERIES else com.nuvio.tv.livetv.ondemand.VodKind.MOVIE
-                        onDemand.categories(kind).map {
-                            com.nuvio.tv.ui.screens.settings.PickGroup(it.uid, it.name, it.count)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /** null = no country filter (all countries shown). */
-    fun setAreaCountries(area: LiveTvPreferences.CountryArea, codes: List<String>?) = viewModelScope.launch {
-        if (codes == null) prefs.clearCountryFilter(area) else prefs.setVisibleCountries(codes, area)
-    }
-
-    fun setAreaGroups(area: LiveTvPreferences.CountryArea, show: Set<String>, hide: Set<String>) = viewModelScope.launch {
-        if (area == LiveTvPreferences.CountryArea.LIVE) prefs.updateHiddenGroups(show, hide)
-        else prefs.updateVodHiddenCategories(show, hide)
-    }
-
-    fun setCountryVisible(code: String, visible: Boolean) =
-        viewModelScope.launch { prefs.setCountryVisible(code, visible) }
-
-    fun showAllCountries() =
-        viewModelScope.launch { prefs.setVisibleCountries(_countries.value.map { it.label }) }
-
-    fun hideAllCountries() = viewModelScope.launch { prefs.setVisibleCountries(emptyList()) }
-
-    /** Back to showing every country; also drops any old group-tag filter. */
-    fun resetCountryFilter() = viewModelScope.launch {
-        prefs.clearCountryFilter()
-        prefs.clearGroupTagFilters()
-    }
-
     fun setGroupTagFilter(tag: String, enabled: Boolean) =
         viewModelScope.launch { prefs.setGroupTagFilter(tag, enabled) }
-
-    fun setAllGroupTagFilters(tags: List<String>) =
-        viewModelScope.launch { prefs.setGroupTagFilters(tags) }
 
     fun clearGroupTagFilters() = viewModelScope.launch { prefs.clearGroupTagFilters() }
     fun clearFavorites() = viewModelScope.launch { prefs.clearFavorites() }

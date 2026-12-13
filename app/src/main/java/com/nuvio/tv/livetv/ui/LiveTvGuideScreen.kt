@@ -455,7 +455,6 @@ private fun LiveTvGuideScreenBody(
     // Manage visibility for groups: every group (hidden ones too) and which ones are hidden.
     var groupVisibilityList by remember { mutableStateOf<List<ChannelGroup>?>(null) }
     var groupHiddenPending by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var countriesOpen by remember { mutableStateOf(false) }
     // Parental controls: the group waiting for its PIN (and whether that removes the lock).
     var pinGroup by remember { mutableStateOf<ChannelGroup?>(null) }
     var pinWrong by remember { mutableStateOf(false) }
@@ -1281,17 +1280,6 @@ private fun LiveTvGuideScreenBody(
                     },
                     onHideAllGroups = { groupHiddenPending = groupVisibilityList.orEmpty().map { it.id }.toSet() },
                     onShowAllGroups = { groupHiddenPending = emptySet() },
-                    onTogglePrefixVisible = { id ->
-                        val all = groupVisibilityList.orEmpty()
-                        val prefix = all.firstOrNull { it.id == id }?.let { groupPrefixOf(it.title) }
-                        if (prefix == null) {
-                            groupHiddenPending = if (id in groupHiddenPending) groupHiddenPending - id else groupHiddenPending + id
-                        } else {
-                            val same = all.filter { groupPrefixOf(it.title) == prefix }.map { it.id }.toSet()
-                            // The focused group decides: hidden -> show the whole prefix, shown -> hide it.
-                            groupHiddenPending = if (id in groupHiddenPending) groupHiddenPending - same else groupHiddenPending + same
-                        }
-                    },
                     onVisibilityDone = ::finishGroupVisibility,
                     onVisibilityActions = { groupVisibilityActionsFocus.requestFocus() },
                     visibilityFirstRowFocus = groupVisibilityFirstRowFocus,
@@ -1968,25 +1956,6 @@ private fun LiveTvGuideScreenBody(
             }
         }
 
-        if (groupVisibilityList != null && countriesOpen) {
-            val pick by viewModel.pickGroups.collectAsStateWithLifecycle()
-            com.nuvio.tv.ui.screens.settings.CountriesGroupsDialog(
-                area = com.nuvio.tv.livetv.data.LiveTvPreferences.CountryArea.LIVE,
-                title = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_cg_title_live),
-                groups = pick,
-                vod = false,
-                filterOn = user.countryFilterOn,
-                visibleCountries = user.visibleCountries,
-                hiddenGroupIds = user.hiddenGroups,
-                onLoad = { viewModel.loadPickGroups() },
-                onSetCountries = { viewModel.setLiveCountries(it) },
-                onSetGroups = { show, hide -> viewModel.setLiveGroups(show, hide) },
-                onDismiss = {
-                    countriesOpen = false
-                    scope.launch { delay(120); runCatching { groupVisibilityActionsFocus.requestFocus() } }
-                }
-            )
-        }
         if (groupVisibilityList != null) {
             Column(
                 modifier = Modifier
@@ -2022,13 +1991,11 @@ private fun LiveTvGuideScreenBody(
                         }
                     },
                     onDone = ::finishGroupVisibility,
-                    onCountries = { countriesOpen = true },
                 )
                 LiveText(stringResource(R.string.iptv_ge_hint_actions), color = NuvioTheme.colors.TextSecondary, size = 12.sp)
                 LiveText(stringResource(R.string.iptv_ge_hint_actions2), color = NuvioTheme.colors.TextSecondary, size = 12.sp)
                 LiveText(stringResource(R.string.iptv_ge_left_hide_all), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText(stringResource(R.string.iptv_ge_right_show_all), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
-                LiveText(stringResource(R.string.iptv_ge_hold_ok_prefix), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText(stringResource(R.string.iptv_ge_back_save_return), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
             }
         }
@@ -3383,54 +3350,27 @@ private fun VisibilityBulkActions(
     onReturnToFirst: () -> Unit,
     onReturnToList: () -> Unit,
     onDone: () -> Unit,
-    /** Opens the country picker (group visibility only); null = no third button. */
-    onCountries: (() -> Unit)? = null,
 ) {
     val secondFocus = remember { FocusRequester() }
-    val thirdFocus = remember { FocusRequester() }
-    var current by remember { mutableIntStateOf(0) }
     Row(
         modifier = Modifier.padding(vertical = 8.dp).onPreviewKeyEvent { event ->
             val down = event.type == KeyEventType.KeyDown
             when (event.key) {
                 Key.DirectionUp -> { if (down) onReturnToList(); true }
                 Key.DirectionDown -> { if (down) onReturnToFirst(); true }
-                Key.DirectionLeft -> {
-                    if (down) { if (current == 2) secondFocus.requestFocus() else firstFocus.requestFocus() }
-                    true
-                }
-                Key.DirectionRight -> {
-                    if (down) {
-                        if (current == 0) secondFocus.requestFocus()
-                        else if (current == 1 && onCountries != null) thirdFocus.requestFocus()
-                    }
-                    true
-                }
+                Key.DirectionLeft -> { if (down) firstFocus.requestFocus(); true }
+                Key.DirectionRight -> { if (down) secondFocus.requestFocus(); true }
                 Key.Back -> { if (down) onDone(); true }
                 else -> false
             }
         },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LiveFocusRow(
-            modifier = Modifier.width(128.dp).focusRequester(firstFocus).onFocusChanged { if (it.hasFocus) current = 0 },
-            onClick = onSelectAll
-        ) { focused ->
+        LiveFocusRow(modifier = Modifier.width(128.dp).focusRequester(firstFocus), onClick = onSelectAll) { focused ->
             LiveText(stringResource(R.string.action_select_all), color = focusedTextColor(focused), size = 13.sp)
         }
-        LiveFocusRow(
-            modifier = Modifier.width(148.dp).focusRequester(secondFocus).onFocusChanged { if (it.hasFocus) current = 1 },
-            onClick = onDeselectAll
-        ) { focused ->
+        LiveFocusRow(modifier = Modifier.width(148.dp).focusRequester(secondFocus), onClick = onDeselectAll) { focused ->
             LiveText(stringResource(R.string.iptv_guide_deselect_all), color = focusedTextColor(focused), size = 13.sp)
-        }
-        if (onCountries != null) {
-            LiveFocusRow(
-                modifier = Modifier.width(112.dp).focusRequester(thirdFocus).onFocusChanged { if (it.hasFocus) current = 2 },
-                onClick = onCountries
-            ) { focused ->
-                LiveText(stringResource(R.string.iptv_settings_countries_title), color = focusedTextColor(focused), size = 13.sp)
-            }
         }
     }
 }
@@ -3472,8 +3412,6 @@ private fun GroupColumn(
     onToggleGroupVisible: (String) -> Unit = {},
     onHideAllGroups: () -> Unit = {},
     onShowAllGroups: () -> Unit = {},
-    /** Hold OK while managing visibility: hide or show every group with the focused group's prefix (e.g. "US|"). */
-    onTogglePrefixVisible: (String) -> Unit = {},
     onVisibilityDone: () -> Unit = {},
     onVisibilityActions: () -> Unit = {},
     visibilityFirstRowFocus: FocusRequester? = null,
@@ -3579,18 +3517,8 @@ private fun GroupColumn(
                     // Manage visibility: OK toggles, Left hides all, Right shows all, Back saves.
                     val isOk = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     return@onPreviewKeyEvent when {
-                        isOk && e.type == KeyEventType.KeyUp -> {
-                            if (!okHeld) focusedGroupId?.let(onToggleGroupVisible)
-                            okHeld = false
-                            true
-                        }
-                        isOk -> {
-                            if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 1) {
-                                okHeld = true
-                                focusedGroupId?.let(onTogglePrefixVisible)
-                            }
-                            true
-                        }
+                        isOk && e.type == KeyEventType.KeyUp -> { focusedGroupId?.let(onToggleGroupVisible); true }
+                        isOk -> true
                         e.type != KeyEventType.KeyDown -> e.key == Key.Back || e.key == Key.DirectionLeft || e.key == Key.DirectionRight
                         e.key == Key.DirectionLeft -> { onHideAllGroups(); true }
                         e.key == Key.DirectionRight -> { onShowAllGroups(); true }
@@ -5410,10 +5338,4 @@ private fun LogoFromPhoneDialog(channelName: String, onDismiss: () -> Unit, onUr
         Spacer(Modifier.height(12.dp))
         MenuItem(stringResource(R.string.action_close), onClick = onDismiss)
     }
-}
-
-/** The country or provider prefix of a group title: "US| Sports" and "US: Sports" both give "US". */
-internal fun groupPrefixOf(title: String): String? {
-    val m = Regex("^\\s*([^|:]{1,12}?)\\s*[|:]").find(title) ?: return null
-    return m.groupValues[1].trim().uppercase().ifEmpty { null }
 }
