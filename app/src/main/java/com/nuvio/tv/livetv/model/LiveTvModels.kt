@@ -601,6 +601,8 @@ data class LiveTvSettings(
     val showPosters: Boolean = true,
     /** On Demand: show each title once, even when the provider lists several copies. */
     val vodMergeDuplicates: Boolean = true,
+    /** Mosaic: Movies and Series as "list + grid" (lists left, posters right); off: Nuvio's rows. */
+    val vodListView: Boolean = true,
     /** On Demand: how categories are sorted unless you picked one for that category (VodSort name). */
     val vodDefaultSort: String = "NEWEST",
     /** Recordings: where new ones are saved ("" = this device, else a storage volume's id). */

@@ -93,6 +93,8 @@ fun OnDemandHomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by viewModel.home.collectAsStateWithLifecycle()
+    // Mosaic: "Liste + Raster" (default) or Nuvio's rows, set in Settings → Filme und Serien.
+    val vodSettings by viewModel.settings.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         // Opening a title and pressing Back rebuilds this screen over the same ViewModel.
         // Rebuilding the page would reset every group to its first page and pull the saved
@@ -387,6 +389,18 @@ fun OnDemandHomeScreen(
                     }
                 )
             }
+            vodSettings.vodListView -> OnDemandListGrid(
+                rows = rows,
+                posterCardStyle = posterCardStyle,
+                showLabels = ui.posterLabelsEnabled,
+                onOpen = { open(it) },
+                onFocus = { card -> lastFocusedCard = card.id; viewModel.focusHome(card.id) },
+                onLoadMore = { uid -> viewModel.loadMoreHome(uid) },
+                onEnrich = { uid -> viewModel.enrichSeeAll(uid) },
+                onStopEnrich = { viewModel.stopSeeAll() },
+                isWatched = isWatched,
+                onLongPress = longPress
+            )
             else -> when (ui.homeLayout) {
                 HomeLayout.CLASSIC -> ClassicHomeContent(
                     uiState = ui,

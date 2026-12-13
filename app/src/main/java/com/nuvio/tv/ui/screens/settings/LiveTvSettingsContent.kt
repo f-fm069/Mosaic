@@ -438,8 +438,9 @@ internal fun LiveTvSettingsContent(
 
     fun update(t: (LiveTvSettings) -> LiveTvSettings) = viewModel.update(t)
 
-    // Every section starts folded; OK on its header opens or closes it (not remembered).
-    var open by remember { mutableStateOf(setOf<String>()) }
+    // Every section starts folded (Mosaic: but Playlists & Guides starts open); OK on its header
+    // opens or closes it (not remembered).
+    var open by remember { mutableStateOf(setOf("sources")) }
     fun toggle(key: String) { open = if (key in open) open - key else open + key }
     /** Asks before doing something that can't simply be undone. */
     fun confirm(title: String, message: String, label: String, action: () -> Unit) {
@@ -492,72 +493,6 @@ internal fun LiveTvSettingsContent(
             contentPadding = PaddingValues(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
-            // ------------------------------------------------------------ Setup Sync
-            if (show(LiveTvPage.PLAYLISTS) && cloud.available) item(key = "cloud") {
-                CloudSyncCard(
-                    modifier = if (firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier,
-                    state = cloud,
-                    enabledParts = syncParts,
-                    onTogglePart = { viewModel.cloudSync.setPart(it, it !in syncParts) },
-                    expanded = "cloud" in open,
-                    onToggleExpanded = { toggle("cloud") },
-                    onTurnOn = { viewModel.cloudSync.turnOn() },
-                    driveAvailable = drive.available,
-                    onImportDrive = {
-                        confirm(
-                            context.getString(R.string.iptv_settings_import_from_google_drive),
-                            if (drive.connected) context.getString(R.string.iptv_settings_your_google_drive_backup_is_combined_with_this)
-                            else context.getString(R.string.iptv_settings_you_sign_in_to_google_with_a_code),
-                            context.getString(R.string.iptv_settings_import)
-                        ) { viewModel.cloudSync.importFromDrive() }
-                    },
-                    onSyncNow = { viewModel.cloudSync.syncNow() },
-                    onRestorePrevious = {
-                        confirm(
-                            context.getString(R.string.iptv_settings_restore_the_earlier_copy),
-                            context.getString(R.string.iptv_settings_this_tv_s_setup_is_replaced_with_the),
-                            context.getString(R.string.iptv_settings_restore)
-                        ) { viewModel.cloudSync.restorePrevious() }
-                    },
-                    onTurnOff = { viewModel.cloudSync.turnOff() },
-                    onDelete = {
-                        confirm(
-                            context.getString(R.string.iptv_settings_delete_the_saved_setup),
-                            context.getString(R.string.iptv_settings_the_saved_copy_is_deleted_and_this_tv),
-                            context.getString(R.string.action_delete)
-                        ) { viewModel.cloudSync.deleteCloudCopy() }
-                    }
-                )
-            }
-
-            // ------------------------------------------------------------ Backup & Sync
-            if (show(LiveTvPage.PLAYLISTS)) item(key = "drive") {
-                DriveSyncCard(
-                    modifier = if (firstRequester != null && !cloud.available) Modifier.focusRequester(firstRequester) else Modifier,
-                    state = drive,
-                    expanded = "drive" in open,
-                    onToggleExpanded = { toggle("drive") },
-                    onConnect = { viewModel.driveSync.beginSignIn() },
-                    onAutoSync = { viewModel.driveSync.setAutoSync(it) },
-                    onBackUp = {
-                        confirm(
-                            context.getString(R.string.iptv_settings_back_up_now),
-                            context.getString(R.string.iptv_settings_the_copy_in_your_google_drive_is_replaced),
-                            context.getString(R.string.iptv_settings_back_up)
-                        ) { viewModel.driveSync.backUpNow() }
-                    },
-                    onRestore = { dialog = LiveDialog.ConfirmRestore },
-                    onRestorePhone = { text -> viewModel.restoreFromBackupText(text) },
-                    onDisconnect = {
-                        confirm(
-                            context.getString(R.string.iptv_settings_disconnect_google_drive),
-                            context.getString(R.string.iptv_settings_this_tv_stops_syncing_your_backup_stays_in),
-                            context.getString(R.string.iptv_settings_disconnect)
-                        ) { viewModel.driveSync.disconnect() }
-                    }
-                )
-            }
-
             // ------------------------------------------------------------ Playlists & Guides
             if (show(LiveTvPage.PLAYLISTS)) item(key = "sources") {
                 LiveSection(
@@ -566,7 +501,9 @@ internal fun LiveTvSettingsContent(
                     else context.getString(R.string.iptv_settings_source_counts, context.resources.getQuantityString(R.plurals.iptv_settings_playlist_count, playlists.size, playlists.size), context.resources.getQuantityString(R.plurals.iptv_settings_guide_count, epgs.size, epgs.size)),
                     icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                     open = "sources" in open,
-                    onToggle = { toggle("sources") }
+                    onToggle = { toggle("sources") },
+                    // Mosaic: on top and the first thing focused, so "Add from your phone" is right there.
+                    modifier = if (firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier
                 ) {
                     SubHeading(context.getString(R.string.iptv_settings_playlists))
                     SettingsActionRow(
@@ -692,6 +629,72 @@ internal fun LiveTvSettingsContent(
                         dnsLabel(context, dnsChoice), onClick = { dialog = LiveDialog.Dns }
                     )
                 }
+            }
+
+            // ------------------------------------------------------------ Setup Sync
+            if (show(LiveTvPage.PLAYLISTS) && cloud.available) item(key = "cloud") {
+                CloudSyncCard(
+                    modifier = Modifier,
+                    state = cloud,
+                    enabledParts = syncParts,
+                    onTogglePart = { viewModel.cloudSync.setPart(it, it !in syncParts) },
+                    expanded = "cloud" in open,
+                    onToggleExpanded = { toggle("cloud") },
+                    onTurnOn = { viewModel.cloudSync.turnOn() },
+                    driveAvailable = drive.available,
+                    onImportDrive = {
+                        confirm(
+                            context.getString(R.string.iptv_settings_import_from_google_drive),
+                            if (drive.connected) context.getString(R.string.iptv_settings_your_google_drive_backup_is_combined_with_this)
+                            else context.getString(R.string.iptv_settings_you_sign_in_to_google_with_a_code),
+                            context.getString(R.string.iptv_settings_import)
+                        ) { viewModel.cloudSync.importFromDrive() }
+                    },
+                    onSyncNow = { viewModel.cloudSync.syncNow() },
+                    onRestorePrevious = {
+                        confirm(
+                            context.getString(R.string.iptv_settings_restore_the_earlier_copy),
+                            context.getString(R.string.iptv_settings_this_tv_s_setup_is_replaced_with_the),
+                            context.getString(R.string.iptv_settings_restore)
+                        ) { viewModel.cloudSync.restorePrevious() }
+                    },
+                    onTurnOff = { viewModel.cloudSync.turnOff() },
+                    onDelete = {
+                        confirm(
+                            context.getString(R.string.iptv_settings_delete_the_saved_setup),
+                            context.getString(R.string.iptv_settings_the_saved_copy_is_deleted_and_this_tv),
+                            context.getString(R.string.action_delete)
+                        ) { viewModel.cloudSync.deleteCloudCopy() }
+                    }
+                )
+            }
+
+            // ------------------------------------------------------------ Backup & Sync
+            if (show(LiveTvPage.PLAYLISTS)) item(key = "drive") {
+                DriveSyncCard(
+                    modifier = Modifier,
+                    state = drive,
+                    expanded = "drive" in open,
+                    onToggleExpanded = { toggle("drive") },
+                    onConnect = { viewModel.driveSync.beginSignIn() },
+                    onAutoSync = { viewModel.driveSync.setAutoSync(it) },
+                    onBackUp = {
+                        confirm(
+                            context.getString(R.string.iptv_settings_back_up_now),
+                            context.getString(R.string.iptv_settings_the_copy_in_your_google_drive_is_replaced),
+                            context.getString(R.string.iptv_settings_back_up)
+                        ) { viewModel.driveSync.backUpNow() }
+                    },
+                    onRestore = { dialog = LiveDialog.ConfirmRestore },
+                    onRestorePhone = { text -> viewModel.restoreFromBackupText(text) },
+                    onDisconnect = {
+                        confirm(
+                            context.getString(R.string.iptv_settings_disconnect_google_drive),
+                            context.getString(R.string.iptv_settings_this_tv_stops_syncing_your_backup_stays_in),
+                            context.getString(R.string.iptv_settings_disconnect)
+                        ) { viewModel.driveSync.disconnect() }
+                    }
+                )
             }
 
             // ------------------------------------------------------------ Channels
@@ -902,6 +905,13 @@ internal fun LiveTvSettingsContent(
                         )
                     }
                     SubHeading(context.getString(R.string.iptv_settings_browsing))
+                    // Mosaic: how Movies and Series look.
+                    SettingsActionRow(
+                        title = "Ansicht",
+                        subtitle = "Liste + Raster: Listen links, Poster rechts. Reihen: Listen untereinander.",
+                        value = if (s.vodListView) "Liste + Raster" else "Reihen",
+                        onClick = { update { it.copy(vodListView = !it.vodListView) } }
+                    )
                     var pickingSort by remember { mutableStateOf(false) }
                     val defaultSort = com.nuvio.tv.livetv.ondemand.VodSort.parse(s.vodDefaultSort)?.first
                         ?: com.nuvio.tv.livetv.ondemand.VodSort.DEFAULT
