@@ -122,8 +122,12 @@ class LiveTvSettingsViewModel @Inject constructor(
             clean.isNullOrEmpty() -> R.string.iptv_settings_restore_file_failed
             root == null || data == null -> R.string.iptv_settings_restore_file_invalid
             !prefs.syncHasSources(data) -> R.string.iptv_settings_restore_file_empty
-            else -> runCatching { driveSync.applyLocally(data) }
-                .fold({ R.string.iptv_settings_restore_file_done }, { R.string.iptv_settings_restore_file_failed })
+            else -> runCatching {
+                driveSync.applyLocally(data)
+                // Mosaic: a backup made with "Sicherung erstellen" also carries the TMDB key.
+                root?.optJSONObject("mosaic")?.optString("tmdbKey")?.takeIf { it.isNotBlank() }
+                    ?.let { com.nuvio.tv.core.tmdb.TmdbKey.set(it) }
+            }.fold({ R.string.iptv_settings_restore_file_done }, { R.string.iptv_settings_restore_file_failed })
         }
     }
 

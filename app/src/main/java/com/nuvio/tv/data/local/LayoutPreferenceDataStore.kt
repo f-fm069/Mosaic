@@ -78,6 +78,11 @@ class LayoutPreferenceDataStore @Inject constructor(
     private val customCatalogTitlesKey = stringPreferencesKey("custom_catalog_titles")
     private val sidebarCollapsedKey = booleanPreferencesKey("sidebar_collapsed_by_default")
     private val modernSidebarEnabledKey = booleanPreferencesKey("modern_sidebar_enabled")
+    /**
+     * Mosaic: until the menu settings are changed (again) after this version, the menu is the
+     * slim icon bar on the left, as in TiviMate (Nuvio's classic menu, not collapsed).
+     */
+    private val mosaicIconRailKey = booleanPreferencesKey("mosaic_icon_rail_1")
     private val legacyModernSidebarEnabledKey = booleanPreferencesKey("glass_sidepanel_enabled")
     private val modernSidebarBlurEnabledKey = booleanPreferencesKey("modern_sidebar_blur_enabled")
     private val modernLandscapePostersEnabledKey = booleanPreferencesKey("modern_landscape_posters_enabled")
@@ -232,11 +237,12 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val sidebarCollapsedByDefault: Flow<Boolean> = profileFlow { prefs ->
-        prefs[sidebarCollapsedKey] ?: true
+        if (prefs[mosaicIconRailKey] != true) false else prefs[sidebarCollapsedKey] ?: false
     }
 
     val modernSidebarEnabled: Flow<Boolean> = profileFlow { prefs ->
-        prefs[modernSidebarEnabledKey] ?: prefs[legacyModernSidebarEnabledKey] ?: true
+        if (prefs[mosaicIconRailKey] != true) false
+        else prefs[modernSidebarEnabledKey] ?: prefs[legacyModernSidebarEnabledKey] ?: false
     }
 
     val modernSidebarBlurEnabled: Flow<Boolean> = profileFlow { prefs ->
@@ -584,12 +590,22 @@ class LayoutPreferenceDataStore @Inject constructor(
 
     suspend fun setSidebarCollapsedByDefault(collapsed: Boolean) {
         store().edit { prefs ->
+            // Mosaic: the first change keeps the icon bar's classic menu as the starting point.
+            if (prefs[mosaicIconRailKey] != true) {
+                prefs[modernSidebarEnabledKey] = false
+                prefs.remove(legacyModernSidebarEnabledKey)
+                prefs[mosaicIconRailKey] = true
+            }
             prefs[sidebarCollapsedKey] = collapsed
         }
     }
 
     suspend fun setModernSidebarEnabled(enabled: Boolean) {
         store().edit { prefs ->
+            if (prefs[mosaicIconRailKey] != true) {
+                prefs[sidebarCollapsedKey] = false
+                prefs[mosaicIconRailKey] = true
+            }
             prefs[modernSidebarEnabledKey] = enabled
             prefs.remove(legacyModernSidebarEnabledKey)
         }

@@ -95,6 +95,10 @@ fun OnDemandHomeScreen(
     val state by viewModel.home.collectAsStateWithLifecycle()
     // Mosaic: "Liste + Raster" (default) or Nuvio's rows, set in Settings → Filme und Serien.
     val vodSettings by viewModel.settings.collectAsStateWithLifecycle()
+    val special by viewModel.special.collectAsStateWithLifecycle()
+    val myList by viewModel.myList.collectAsStateWithLifecycle()
+    // Counts returns to this page (back from a title or the player): Verlauf is read again then.
+    var resumes by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         // Opening a title and pressing Back rebuilds this screen over the same ViewModel.
         // Rebuilding the page would reset every group to its first page and pull the saved
@@ -151,6 +155,7 @@ fun OnDemandHomeScreen(
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
                     runCatching { ownPool.reclaim() }
                     trailersActive = true
+                    resumes++
                 }
                 else -> Unit
             }
@@ -195,6 +200,11 @@ fun OnDemandHomeScreen(
         }
         OnDemandReturnState.seeAllUid = uid
         seeAllUid = uid
+    }
+    // Mosaic: Meine Liste, Verlauf, Alle and Zuletzt hinzugefügt for the list view, filled once the
+    // page is built (and Verlauf again after watching something).
+    LaunchedEffect(shownKind, vodSettings.vodListView, state.rows.isNotEmpty(), resumes) {
+        if (vodSettings.vodListView && state.rows.isNotEmpty()) viewModel.loadSpecials(shownKind)
     }
     val homeRows = remember(rows) { rows.map { HomeRow.Catalog(it) } }
     val gridItems = remember(rows) {
@@ -292,13 +302,15 @@ fun OnDemandHomeScreen(
     val posterOptions: com.nuvio.tv.ui.components.posteroptions.PosterOptionsViewModel = hiltViewModel()
     val optionsState by posterOptions.controller.state.collectAsStateWithLifecycle()
     var optionsUid by remember { mutableStateOf<String?>(null) }
-    val longPress: (MetaPreview) -> Unit = { card ->
-        val item = viewModel.homeItem(card.id)
+    // Mosaic: holding OK opens the title's menu (Meine Liste, more options, fix poster).
+    val longPress: (MetaPreview) -> Unit = { card -> viewModel.homeItem(card.id)?.let { cardMenu = it } }
+    val moreOptions: (String) -> Unit = { cardId ->
+        val item = viewModel.homeItem(cardId)
         if (item != null && !opening) {
             opening = true
             scope.launch {
                 try {
-                    val target = viewModel.optionsTarget(card.id)
+                    val target = viewModel.optionsTarget(cardId)
                     if (target != null) {
                         optionsUid = item.uid
                         posterOptions.controller.show(target.first, target.second)
@@ -390,7 +402,7 @@ fun OnDemandHomeScreen(
                 )
             }
             vodSettings.vodListView -> OnDemandListGrid(
-                rows = rows,
+                rows = special[shownKind].orEmpty() + rows,
                 posterCardStyle = posterCardStyle,
                 showLabels = ui.posterLabelsEnabled,
                 onOpen = { open(it) },
@@ -542,7 +554,13 @@ fun OnDemandHomeScreen(
             com.nuvio.tv.livetv.ui.LiveText(OnDemandDatabase.displayTitle(item.name), size = 20.sp, weight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2)
             androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                com.nuvio.tv.livetv.ui.MenuItem(stringResource(R.string.iptv_od_fix_poster), Modifier.focusRequester(first)) { cardMenu = null; fixFor = item }
+                val kept = item.uid in myList
+                com.nuvio.tv.livetv.ui.MenuItem(
+                    if (kept) "Von Meine Liste entfernen" else "Zu Meine Liste hinzufügen",
+                    Modifier.focusRequester(first)
+                ) { cardMenu = null; viewModel.toggleMyList(item) }
+                com.nuvio.tv.livetv.ui.MenuItem("Weitere Optionen") { cardMenu = null; moreOptions(VodHomeIds.metaId(item.uid)) }
+                com.nuvio.tv.livetv.ui.MenuItem(stringResource(R.string.iptv_od_fix_poster)) { cardMenu = null; fixFor = item }
             }
         }
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }

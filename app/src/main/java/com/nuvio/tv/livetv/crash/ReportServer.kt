@@ -34,6 +34,75 @@ object ReportServer {
         return Handle("http://$ip:${server.localPort}/$token", server)
     }
 
+    /**
+     * Mosaic: offers one file for download on the home network (a backup), with a small page and a
+     * download button. [content] is read again on every request. Null when there's no home network.
+     */
+    fun startFile(title: String, hint: String, fileName: String, content: () -> String): Handle? {
+        val ip = localAddress() ?: return null
+        val server = bind() ?: return null
+        val token = randomToken()
+        Thread {
+            while (!server.isClosed) {
+                val client = try { server.accept() } catch (e: Exception) { break }
+                Thread { serveFile(client, token, title, hint, fileName, content) }.apply { isDaemon = true; start() }
+            }
+        }.apply { isDaemon = true; name = "backup-server"; start() }
+        return Handle("http://$ip:${server.localPort}/$token", server)
+    }
+
+    private fun serveFile(client: Socket, token: String, title: String, hint: String, fileName: String, content: () -> String) {
+        runCatching {
+            client.use { c ->
+                c.soTimeout = 5_000
+                val reader = c.getInputStream().bufferedReader()
+                val request = reader.readLine().orEmpty()
+                while (true) { val l = reader.readLine() ?: break; if (l.isEmpty()) break }
+                val path = request.split(' ').getOrNull(1).orEmpty().substringBefore('?').trim('/')
+                val out = c.getOutputStream()
+                when (path) {
+                    token -> {
+                        val body = filePage(token, title, hint, fileName).toByteArray(Charsets.UTF_8)
+                        out.write(
+                            ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
+                                "Cache-Control: no-store\r\nConnection: close\r\n\r\n").toByteArray()
+                        )
+                        out.write(body)
+                    }
+                    "$token/file" -> {
+                        val body = content().toByteArray(Charsets.UTF_8)
+                        out.write(
+                            ("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n" +
+                                "Content-Disposition: attachment; filename=\"$fileName\"\r\nContent-Length: ${body.size}\r\n" +
+                                "Cache-Control: no-store\r\nConnection: close\r\n\r\n").toByteArray()
+                        )
+                        out.write(body)
+                    }
+                    else -> {
+                        val body = "Not found".toByteArray()
+                        out.write("HTTP/1.1 404 Not Found\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                        out.write(body)
+                    }
+                }
+                out.flush()
+            }
+        }
+    }
+
+    private fun filePage(token: String, title: String, hint: String, fileName: String): String = """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<style>
+body{font-family:-apple-system,Roboto,sans-serif;background:#111;color:#eee;margin:0;padding:16px}
+h1{font-size:20px;margin:0 0 6px}
+p{color:#aaa;font-size:15px;margin:8px 0 16px;line-height:1.5}
+a.b{display:inline-block;font-size:17px;padding:14px 20px;border-radius:10px;background:#fff;color:#111;font-weight:600;text-decoration:none}
+</style></head><body>
+<h1>${esc(title)}</h1>
+<p>${esc(hint)}</p>
+<a class="b" href="/$token/file" download="${esc(fileName)}">${esc(fileName)} herunterladen</a>
+</body></html>"""
+
     private fun bind(): ServerSocket? {
         for (port in 8080..8090) {
             val s = runCatching { ServerSocket(port) }.getOrNull()

@@ -190,6 +190,8 @@ class LiveTvPreferences @Inject constructor(
         val showPosters = booleanPreferencesKey("show_posters")
         val vodMergeDuplicates = booleanPreferencesKey("vod_merge_duplicates")
         val vodListView = booleanPreferencesKey("mosaic_vod_list_view")
+        /** Mosaic: "Meine Liste" (On Demand titles you keep), uids newest first, one per line. */
+        val vodMyList = stringPreferencesKey("mosaic_vod_my_list")
         val vodDefaultSort = stringPreferencesKey("vod_default_sort")
         val recordingStorage = stringPreferencesKey("recording_storage")
         val recordingSpaceRule = stringPreferencesKey("recording_space_rule")
@@ -1622,6 +1624,21 @@ class LiveTvPreferences @Inject constructor(
     }
 
     /** Whether lists the provider adds later show up by themselves (default yes). */
+    /** Mosaic: "Meine Liste" for Movies and Series: the titles' uids, the latest added first. */
+    val vodMyList: Flow<List<String>> = kotlinx.coroutines.flow.combine(store.data, profileManager.activeProfileId) { p, id ->
+        p[own(Keys.vodMyList, id)].orEmpty().split('\n').filter { it.isNotBlank() }
+    }.distinctUntilChanged()
+
+    /** Adds a title to "Meine Liste" (at the top) or takes it off again. */
+    suspend fun toggleVodMyList(uid: String) {
+        store.edit { p ->
+            val key = own(Keys.vodMyList, currentProfile)
+            val cur = p[key].orEmpty().split('\n').filter { it.isNotBlank() }
+            val next = if (uid in cur) cur - uid else listOf(uid) + cur
+            p[key] = next.joinToString("\n")
+        }
+    }
+
     fun autoShowNew(area: ListArea): Flow<Boolean> = store.data.map { it[autoNewKey(area)] ?: true }
 
     suspend fun setAutoShowNew(area: ListArea, on: Boolean) {

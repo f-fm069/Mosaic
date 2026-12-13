@@ -455,6 +455,8 @@ class OnDemandViewModel @Inject constructor(
                     !ParentalControls.isLocked("vod:${c.uid}", c.name, settings.value, user.lockedGroups)
             }
             homeGroups = visible.map { it to (user.vodGroupNames[it.uid]?.takeIf { n -> n.isNotBlank() } ?: it.name) }
+            // Mosaic: lists switched off (or locked) stay out of "Alle" and "Zuletzt hinzugefügt" too.
+            homeExcluded = cats.map { it.uid }.toSet() - visible.map { it.uid }.toSet()
             // Before anything is highlighted, the header names the first group's playlist.
             if (focusedPlaylist.value == null) focusedPlaylist.value = homeGroups.firstOrNull()?.first?.playlistId
             homeItems.clear(); homeEnded.clear(); homeRead.clear()
@@ -471,6 +473,8 @@ class OnDemandViewModel @Inject constructor(
             }
             _home.value = VodHomeState(rows = buildHomeRows(), groups = entries, loading = false)
             homeVersion = versionAtStart
+            // Mosaic: the fixed lists were cleared with the rest; fill them again.
+            specialLoaded.toList().forEach { loadSpecials(it) }
             enrichHome()
         }
     }
@@ -478,6 +482,7 @@ class OnDemandViewModel @Inject constructor(
     /** More titles for one group, as you scroll along it. */
     fun loadMoreHome(uid: String) {
         if (uid in homeEnded) return
+        if (isSpecial(uid)) { loadMoreSpecial(uid); return }
         val (c, _) = homeGroups.firstOrNull { it.first.uid == uid } ?: return
         // One page at a time per group (scrolling asks again and again near the end).
         if (!homeLoadingMore.add(uid)) return
@@ -634,6 +639,119 @@ class OnDemandViewModel @Inject constructor(
     private suspend fun updateHomeRows() {
         val rows = buildHomeRows()
         _home.value = _home.value.copy(rows = rows)
+        // Mosaic: the fixed lists show the same posters and names.
+        if (specialLoaded.isNotEmpty()) _special.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            specialLoaded.associateWith { buildSpecialRowsNow(it) }
+        }
+    }
+
+    // ------------------------------------------------------------ Mosaic: the fixed lists
+
+    @Volatile private var homeExcluded: Set<String> = emptySet()
+    private val specialLoaded = java.util.concurrent.ConcurrentHashMap.newKeySet<VodKind>()
+    private val _special = MutableStateFlow<Map<VodKind, List<com.nuvio.tv.domain.model.CatalogRow>>>(emptyMap())
+    /** "Meine Liste", "Verlauf", "Alle …" and "Zuletzt hinzugefügt" for Movies and for Series. */
+    val special: StateFlow<Map<VodKind, List<com.nuvio.tv.domain.model.CatalogRow>>> = _special
+
+    /** "Meine Liste": the uids kept, newest first. */
+    val myList: StateFlow<List<String>> = prefs.vodMyList
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private fun specialKey(kind: VodKind, what: String) = "mosaic.$what:${kind.key}"
+    private fun isSpecial(uid: String) = uid.startsWith("mosaic.")
+    private fun specialTitle(kind: VodKind, what: String) = when (what) {
+        "mine" -> "Meine Liste"
+        "history" -> "Verlauf"
+        "all" -> if (kind == VodKind.SERIES) "Alle Serien" else "Alle Filme"
+        else -> "Zuletzt hinzugefügt"
+    }
+    private val specialOrder = listOf("mine", "history", "all", "recent")
+
+    private fun buildSpecialRowsNow(kind: VodKind): List<com.nuvio.tv.domain.model.CatalogRow> = specialOrder.map { what ->
+        val key = specialKey(kind, what)
+        val items = homeItems[key].orEmpty()
+        VodHomeIds.row(
+            uid = key,
+            name = specialTitle(kind, what),
+            kind = kind,
+            items = items.map { item ->
+                VodHomeIds.toMeta(item, homeMatched[item.uid], posters[item.uid], names[item.uid] ?: OnDemandDatabase.displayTitle(item.name))
+            },
+            hasMore = key !in homeEnded,
+            page = (items.size + HOME_PAGE - 1) / HOME_PAGE
+        )
+    }
+
+    /** Fills the fixed lists for [kind] (again): what you keep, what you're watching, everything, what's new. */
+    fun loadSpecials(kind: VodKind) {
+        viewModelScope.launch {
+            val merge = settings.value.vodMergeDuplicates
+            val (sort, seed) = VodSort.parse(settings.value.vodDefaultSort) ?: (VodSort.DEFAULT to 1L)
+            homeItems[specialKey(kind, "mine")] = myListItems(kind)
+            homeEnded += specialKey(kind, "mine")
+            homeItems[specialKey(kind, "history")] = historyItems(kind)
+            homeEnded += specialKey(kind, "history")
+            for (what in listOf("all", "recent")) {
+                val key = specialKey(kind, what)
+                val raw = runCatching {
+                    repository.items(kind, null, homeExcluded, what == "recent", HOME_PAGE, 0, if (what == "recent") VodSort.DEFAULT else sort, merge = merge, seed = seed)
+                }.rethrowCancel().getOrDefault(emptyList())
+                val page = dedupe(emptyList(), raw)
+                primePosters(page)
+                homeItems[key] = page
+                homeRead[key] = raw.size
+                if (raw.size < HOME_PAGE) homeEnded += key else homeEnded -= key
+            }
+            specialLoaded += kind
+            _special.value = _special.value + (kind to buildSpecialRowsNow(kind))
+        }
+    }
+
+    private suspend fun myListItems(kind: VodKind): List<VodItem> =
+        prefs.vodMyList.first().mapNotNull { runCatching { repository.itemByUid(it) }.getOrNull() }.filter { it.kind == kind }
+
+    /** Started and not finished, the latest first (one card per title; a series once). */
+    private suspend fun historyItems(kind: VodKind): List<VodItem> {
+        val progress = runCatching { watchProgressRepository.continueWatching.first() }.getOrDefault(emptyList())
+        return progress.asSequence()
+            .filter { VodHomeIds.isOnDemandContentId(it.contentId) }
+            .sortedByDescending { it.lastWatched }
+            .distinctBy { it.contentId }
+            .toList()
+            .mapNotNull { e -> VodHomeIds.uidOfProgress(e.contentId)?.let { runCatching { repository.itemByUid(it) }.getOrNull() } }
+            .filter { it.kind == kind }
+            .distinctBy { it.uid }
+    }
+
+    private fun loadMoreSpecial(key: String) {
+        val what = key.removePrefix("mosaic.").substringBefore(':')
+        if (what != "all" && what != "recent") return
+        val kind = if (key.endsWith(":" + VodKind.SERIES.key)) VodKind.SERIES else VodKind.MOVIE
+        if (!homeLoadingMore.add(key)) return
+        viewModelScope.launch {
+            try {
+                val have = homeItems[key].orEmpty()
+                val (sort, seed) = VodSort.parse(settings.value.vodDefaultSort) ?: (VodSort.DEFAULT to 1L)
+                val offset = homeRead[key] ?: have.size
+                val raw = repository.items(kind, null, homeExcluded, what == "recent", HOME_PAGE, offset, if (what == "recent") VodSort.DEFAULT else sort, merge = settings.value.vodMergeDuplicates, seed = seed)
+                homeRead[key] = offset + raw.size
+                // "Zuletzt hinzugefügt" stops after 200 titles, as before.
+                if (raw.size < HOME_PAGE || (what == "recent" && offset + raw.size >= 200)) homeEnded += key
+                val more = dedupe(have, raw)
+                primePosters(more)
+                homeItems[key] = have + more
+                updateHomeRows()
+            } finally { homeLoadingMore.remove(key) }
+        }
+    }
+
+    /** "Meine Liste": adds the title, or takes it off; the list updates straight away. */
+    fun toggleMyList(item: VodItem) {
+        viewModelScope.launch {
+            prefs.toggleVodMyList(item.uid)
+            homeItems[specialKey(item.kind, "mine")] = myListItems(item.kind)
+            if (item.kind in specialLoaded) _special.value = _special.value + (item.kind to buildSpecialRowsNow(item.kind))
+        }
     }
 
     /**

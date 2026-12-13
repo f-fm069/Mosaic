@@ -2539,6 +2539,7 @@ private fun DriveSyncCard(
 ) {
     val context = LocalContext.current
     var restorePhoneOpen by remember { mutableStateOf(false) }
+    var backupPhoneOpen by remember { mutableStateOf(false) }
     val status = when {
         !state.available -> context.getString(R.string.iptv_settings_not_available_in_this_build)
         !state.connected -> context.getString(R.string.playback_afr_off)
@@ -2547,8 +2548,10 @@ private fun DriveSyncCard(
         else -> context.getString(R.string.iptv_settings_on)
     }
     LiveSection(
-        title = context.getString(R.string.iptv_settings_backup_sync),
-        summary = context.getString(R.string.iptv_settings_drive_status, status),
+        // Mosaic: without Google Drive in this build it's just "Sicherung" (to and from the phone).
+        title = if (state.available) context.getString(R.string.iptv_settings_backup_sync) else "Sicherung",
+        summary = if (state.available) context.getString(R.string.iptv_settings_drive_status, status)
+        else "Einstellungen aufs Handy sichern und wiederherstellen",
         icon = Icons.Default.Backup,
         open = expanded,
         onToggle = onToggleExpanded,
@@ -2556,11 +2559,7 @@ private fun DriveSyncCard(
     ) {
         run {
             when {
-                !state.available -> Text(
-                    text = context.getString(R.string.iptv_settings_google_drive_sync_needs_to_be_set_up),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NuvioTheme.colors.TextSecondary
-                )
+                !state.available -> Unit
                 !state.connected -> {
                     Text(
                         text = context.getString(R.string.iptv_settings_your_playlists_guides_favorites_hidden_channels_and_live),
@@ -2586,10 +2585,18 @@ private fun DriveSyncCard(
                 Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
             }
             SettingsActionRow(
+                "Sicherung erstellen",
+                "Speichert Playlists, Programmführer, Listen, Favoriten und den TMDB-Schlüssel als Datei auf deinem Handy.",
+                onClick = { backupPhoneOpen = true }
+            )
+            SettingsActionRow(
                 context.getString(R.string.iptv_settings_restore_from_phone),
                 context.getString(R.string.iptv_settings_restore_from_phone_hint),
                 onClick = { restorePhoneOpen = true }
             )
+            if (backupPhoneOpen) {
+                com.nuvio.tv.livetv.ui.BackupToPhoneDialog(onDismiss = { backupPhoneOpen = false })
+            }
             if (restorePhoneOpen) {
                 RestoreFromPhoneDialog(
                     onDismiss = { restorePhoneOpen = false },

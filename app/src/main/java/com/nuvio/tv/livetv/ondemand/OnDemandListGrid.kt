@@ -144,109 +144,164 @@ internal fun OnDemandListGrid(
     }
 
     val colors = NuvioTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = 32.dp, end = 24.dp, top = 24.dp)
+    // Above the posters: the highlighted title; on the list, the list's first title.
+    val shown = focused ?: items.firstOrNull()
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // ------------------------------------------------------------ the highlighted title
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .padding(start = 316.dp, end = 120.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        // ------------------------------------------------------------ left: your lists, from the top
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.width(300.dp).fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            contentPadding = PaddingValues(start = 24.dp, top = 20.dp, bottom = 32.dp)
         ) {
-            if (focused != null) {
-                LiveText(focused.name, size = 26.sp, weight = FontWeight.Bold, maxLines = 1)
-                val meta = listOfNotNull(
-                    focused.releaseInfo?.takeIf { it.isNotBlank() },
-                    focused.runtime?.takeIf { it.isNotBlank() },
-                    focused.genres.take(2).joinToString(", ").takeIf { it.isNotBlank() },
-                    focused.imdbRating?.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.GERMANY, "%.1f", it) }
-                ).joinToString("  ·  ")
-                if (meta.isNotBlank()) LiveText(meta, size = 15.sp, color = colors.TextSecondary)
-                focused.description?.takeIf { it.isNotBlank() }?.let {
-                    LiveText(it, size = 14.sp, color = colors.TextSecondary, maxLines = 3)
+            listItemsIndexed(rows, key = { _, r -> r.catalogId }) { index, r ->
+              Column {
+                // A thin line between the fixed lists and the provider's.
+                if (index > 0 && isFixedList(rows[index - 1].catalogId) && !isFixedList(r.catalogId)) {
+                    Box(
+                        Modifier
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(Color.White.copy(alpha = 0.15f))
+                    )
                 }
-            } else if (row != null) {
-                LiveText(row.catalogName, size = 26.sp, weight = FontWeight.Bold, maxLines = 1)
+                ListEntry(
+                    name = r.catalogName,
+                    selected = r.catalogId == selectedUid,
+                    requester = listRequester(r.catalogId),
+                    onClick = { runCatching { firstCard.requestFocus() } },
+                    onFocused = {
+                        inGrid = false
+                        OnDemandListReturn.inGrid = false
+                        if (selectedUid != r.catalogId) {
+                            selectedUid = r.catalogId
+                            focusedId = null
+                            OnDemandListReturn.focusedId = null
+                        }
+                    }
+                )
+              }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // ------------------------------------------------------------ left: your lists
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.width(300.dp).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(bottom = 32.dp)
-            ) {
-                listItemsIndexed(rows, key = { _, r -> r.catalogId }) { _, r ->
-                    ListEntry(
-                        name = r.catalogName,
-                        selected = r.catalogId == selectedUid,
-                        requester = listRequester(r.catalogId),
-                        onClick = { runCatching { firstCard.requestFocus() } },
-                        onFocused = {
-                            inGrid = false
-                            OnDemandListReturn.inGrid = false
-                            if (selectedUid != r.catalogId) {
-                                selectedUid = r.catalogId
-                                focusedId = null
-                                OnDemandListReturn.focusedId = null
-                            }
-                        }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            // ------------------------------------------------------------ the title's picture, fading out
+            val picture = shown?.let { it.background ?: it.landscapePoster }
+            if (!picture.isNullOrBlank()) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .fillMaxWidth(0.78f)
+                        .height(300.dp)
+                ) {
+                    coil3.compose.AsyncImage(
+                        model = picture,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                0f to colors.Background, 0.45f to colors.Background.copy(alpha = 0.55f), 1f to Color.Transparent
+                            )
+                        )
+                    )
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0.55f to Color.Transparent, 1f to colors.Background
+                            )
+                        )
                     )
                 }
             }
 
-            // ------------------------------------------------------------ right: its posters
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .onFocusChanged {
-                        if (it.hasFocus) { inGrid = true; OnDemandListReturn.inGrid = true }
-                    }
-            ) {
-                when {
-                    row == null -> Unit
-                    items.isEmpty() && row?.hasMore == true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                    items.isEmpty() -> LiveText("Diese Liste ist leer.", size = 15.sp, color = colors.TextSecondary)
-                    else -> LazyVerticalGrid(
-                        state = gridState,
-                        columns = GridCells.Adaptive(minSize = posterCardStyle.width),
-                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 40.dp),
-                        horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
-                    ) {
-                        itemsIndexed(items, key = { index, item -> "$index:${item.id}" }) { index, item ->
-                            GridContentCard(
-                                item = item,
-                                posterCardStyle = posterCardStyle,
-                                showLabel = showLabels,
-                                focusRequester = when {
-                                    item.id == OnDemandListReturn.focusedId -> restoredCard
-                                    index == 0 -> firstCard
-                                    else -> null
-                                },
-                                isWatched = isWatched(item),
-                                onLongPress = { onLongPress(item) },
-                                onFocused = {
-                                    focusedId = item.id
-                                    OnDemandListReturn.focusedId = item.id
-                                    onFocus(item)
-                                },
-                                onClick = { onOpen(item.id) }
-                            )
+            Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
+                // ------------------------------------------------------------ the title
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(196.dp)
+                        .padding(top = 24.dp, end = 110.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (shown != null) {
+                        LiveText(shown.name, size = 26.sp, weight = FontWeight.Bold, maxLines = 1, shadow = true)
+                        val meta = listOfNotNull(
+                            shown.releaseInfo?.takeIf { it.isNotBlank() },
+                            shown.runtime?.takeIf { it.isNotBlank() },
+                            shown.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
+                            shown.imdbRating?.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.GERMANY, "%.1f", it) }
+                        ).joinToString("  ·  ")
+                        if (meta.isNotBlank()) LiveText(meta, size = 15.sp, color = colors.TextPrimary, shadow = true)
+                        shown.description?.takeIf { it.isNotBlank() }?.let {
+                            LiveText(it, size = 14.sp, color = colors.TextSecondary, maxLines = 4, shadow = true)
                         }
-                        if (row?.hasMore == true) {
-                            item(key = "loading_more") {
-                                Box(Modifier.padding(top = 12.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    }
+                }
+
+                // ------------------------------------------------------------ the list's name, small
+                if (row != null) {
+                    LiveText(
+                        row.catalogName,
+                        size = 15.sp, weight = FontWeight.SemiBold, color = colors.TextSecondary,
+                        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
+                    )
+                }
+
+                // ------------------------------------------------------------ its posters
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .onFocusChanged {
+                            if (it.hasFocus) { inGrid = true; OnDemandListReturn.inGrid = true }
+                        }
+                ) {
+                    when {
+                        row == null -> Unit
+                        items.isEmpty() && row?.hasMore == true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                        items.isEmpty() -> LiveText(
+                            emptyText(row?.catalogId.orEmpty()),
+                            size = 15.sp, color = colors.TextSecondary, maxLines = 3,
+                            modifier = Modifier.padding(start = 8.dp, top = 8.dp)
+                        )
+                        else -> LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Adaptive(minSize = posterCardStyle.width),
+                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 40.dp),
+                            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
+                        ) {
+                            itemsIndexed(items, key = { index, item -> "$index:${item.id}" }) { index, item ->
+                                GridContentCard(
+                                    item = item,
+                                    posterCardStyle = posterCardStyle,
+                                    showLabel = showLabels,
+                                    focusRequester = when {
+                                        item.id == OnDemandListReturn.focusedId -> restoredCard
+                                        index == 0 -> firstCard
+                                        else -> null
+                                    },
+                                    isWatched = isWatched(item),
+                                    onLongPress = { onLongPress(item) },
+                                    onFocused = {
+                                        focusedId = item.id
+                                        OnDemandListReturn.focusedId = item.id
+                                        onFocus(item)
+                                    },
+                                    onClick = { onOpen(item.id) }
+                                )
+                            }
+                            if (row?.hasMore == true) {
+                                item(key = "loading_more") {
+                                    Box(Modifier.padding(top = 12.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                                }
                             }
                         }
                     }
@@ -254,6 +309,15 @@ internal fun OnDemandListGrid(
             }
         }
     }
+}
+
+/** Mosaic's fixed lists (Meine Liste, Verlauf, Alle, Zuletzt hinzugefügt) have ids starting "mosaic.". */
+private fun isFixedList(id: String) = id.startsWith("mosaic.")
+
+private fun emptyText(id: String): String = when {
+    id.startsWith("mosaic.mine") -> "Noch leer. Halte OK auf einem Titel gedrückt und wähle „Zu Meine Liste hinzufügen“."
+    id.startsWith("mosaic.history") -> "Hier erscheint, was du angefangen und noch nicht zu Ende geschaut hast."
+    else -> "Diese Liste ist leer."
 }
 
 /** One list on the left: highlighted when focused, marked when it's the one shown. */
