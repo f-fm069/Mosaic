@@ -42,4 +42,10 @@
     <string name="mosaic_tab_calendar">"Calendar"</string>
     <string name="mosaic_tab_vpn">"VPN"</string>
     <string name="mosaic_tab_system">"System"</string>
+    <string name="mosaic_export_lists_group">"Provider lists"</string>
+    <string name="mosaic_export_lists_title">"Export list names"</string>
+    <string name="mosaic_export_lists_subtitle">"Shows the names of all channel, movie and series lists exactly as your provider sends them. Only names, no logins."</string>
+    <string name="mosaic_export_lists_dialog_hint">"Open the address on a computer or phone in the same Wi-Fi. The page shows only list names and counts: no server address, no login, no stream links."</string>
+    <string name="mosaic_export_lists_loading">"Collecting list names…"</string>
+    <string name="mosaic_export_lists_open_address">"Open this address in a browser:"</string>
 </resources>

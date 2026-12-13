@@ -409,6 +409,7 @@ fun AdvancedSettingsContent(
     val networkListState = rememberLazyListState()
     var showExperienceModeConfirmation by remember { mutableStateOf(false) }
     var showSentryDialog by remember { mutableStateOf(false) }
+    var showListExport by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         state = networkListState,
@@ -775,6 +776,20 @@ fun AdvancedSettingsContent(
             }
         }
 
+        // Mosaic: the provider's list names, exactly as received, to look at on another device.
+        item(key = "mosaic_export_list_names") {
+            SettingsGroupCard(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(R.string.mosaic_export_lists_group)
+            ) {
+                SettingsActionRow(
+                    title = stringResource(R.string.mosaic_export_lists_title),
+                    subtitle = stringResource(R.string.mosaic_export_lists_subtitle),
+                    onClick = { showListExport = true }
+                )
+            }
+        }
+
         item(key = "clear_cw_cache") {
             SettingsGroupCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -881,6 +896,10 @@ fun AdvancedSettingsContent(
             },
             onDismiss = { showSentryDialog = false }
         )
+    }
+
+    if (showListExport) {
+        com.nuvio.tv.livetv.ui.ListNamesExportDialog(onDismiss = { showListExport = false })
     }
 }
 
