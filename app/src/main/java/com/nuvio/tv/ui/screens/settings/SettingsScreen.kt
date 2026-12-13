@@ -65,6 +65,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -180,6 +181,7 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
     SettingsCategory.LIVE_TV -> SettingsSectionSpec(category, stringResource(R.string.iptv_settings_live_tv), Icons.Default.LiveTv, destination = SettingsSectionDestination.Inline)
     SettingsCategory.ON_DEMAND -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_movies_series), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
     SettingsCategory.PLAYLISTS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_playlists), Icons.AutoMirrored.Filled.PlaylistPlay, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.LISTS -> SettingsSectionSpec(category, "Listen verwalten", Icons.AutoMirrored.Filled.List, destination = SettingsSectionDestination.Inline)
     SettingsCategory.CHANNELS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_channels), Icons.Default.LiveTv, destination = SettingsSectionDestination.Inline)
     SettingsCategory.TMDB -> SettingsSectionSpec(category, stringResource(R.string.mosaic_tab_tmdb), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
     SettingsCategory.SPORTS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_sport), Icons.Default.EmojiEvents, destination = SettingsSectionDestination.Inline)
@@ -272,6 +274,7 @@ fun SettingsScreen(
             SettingsCategory.LIVE_TV to FocusRequester(),
             SettingsCategory.ON_DEMAND to FocusRequester(),
             SettingsCategory.PLAYLISTS to FocusRequester(),
+            SettingsCategory.LISTS to FocusRequester(),
             SettingsCategory.CHANNELS to FocusRequester(),
             SettingsCategory.TMDB to FocusRequester(),
             SettingsCategory.SPORTS to FocusRequester(),
@@ -1276,6 +1279,13 @@ private fun SettingsCategoryBody(
             onOpenTmdb = onOpenTmdb,
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.ON_DEMAND]
+            } else {
+                null
+            }
+        )
+        SettingsCategory.LISTS -> ListManagerContent(
+            initialFocusRequester = if (allowDetailAutofocus) {
+                contentFocusRequesters[SettingsCategory.LISTS]
             } else {
                 null
             }

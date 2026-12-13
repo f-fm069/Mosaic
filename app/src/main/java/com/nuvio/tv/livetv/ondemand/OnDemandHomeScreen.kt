@@ -337,8 +337,8 @@ fun OnDemandHomeScreen(
                 if (e.type == KeyEventType.KeyDown && e.key == Key.Menu) {
                     // On a title: Fix poster or Manage VOD Groups. Elsewhere: Manage VOD Groups.
                     val item = lastFocusedCard?.let { viewModel.homeItem(it) }
-                    if (item != null) cardMenu = item else showManage = true
-                    true
+                    // Mosaic: lists are managed only in Settings → Listen verwalten.
+                    if (item != null) { cardMenu = item; true } else false
                 } else false
             }
     ) {
@@ -503,7 +503,6 @@ fun OnDemandHomeScreen(
                 Spacer(Modifier.size(6.dp))
             }
             TopButton(Icons.Default.Search, onClick = onOpenSearch)
-            TopButton(Icons.Default.Tune, onClick = { showManage = true })
         }
     }
 
@@ -530,7 +529,6 @@ fun OnDemandHomeScreen(
             androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 com.nuvio.tv.livetv.ui.MenuItem(stringResource(R.string.iptv_od_fix_poster), Modifier.focusRequester(first)) { cardMenu = null; fixFor = item }
-                com.nuvio.tv.livetv.ui.MenuItem(stringResource(R.string.iptv_vod_manage_groups)) { cardMenu = null; showManage = true }
             }
         }
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }

@@ -408,7 +408,8 @@ internal fun LiveTvSettingsContent(
     val hub = page == LiveTvPage.HUB
     var tab by remember { mutableStateOf(LiveTvPage.MAIN) }
     @Suppress("NAME_SHADOWING") val page = if (hub) tab else page
-    fun show(p: LiveTvPage) = page == LiveTvPage.ALL || page == p
+    // Mosaic: the former "Sender" page (names, hidden channels, own groups) sits in Live TV's first tab.
+    fun show(p: LiveTvPage) = page == LiveTvPage.ALL || page == p || (page == LiveTvPage.MAIN && p == LiveTvPage.CHANNELS)
     val flat = page != LiveTvPage.ALL && page != LiveTvPage.MAIN && page != LiveTvPage.PLAYLISTS && page != LiveTvPage.CHANNELS
     /** The first section takes the focus when you come in from the list on the left (the tab row does, in a hub). */
     val firstRequester = if (hub) null else initialFocusRequester
@@ -737,14 +738,7 @@ internal fun LiveTvSettingsContent(
                         { viewModel.toggleHideStrayEntries() }
                     )
                     SettingsActionRow(context.getString(R.string.iptv_settings_hidden_channels), context.getString(R.string.iptv_settings_channels_you_hid_select_one_to_show_it), "${user.hiddenChannels.size}", leadingIcon = Icons.Default.VisibilityOff, onClick = { dialog = LiveDialog.HiddenChannels })
-                    SettingsActionRow(context.getString(R.string.iptv_settings_hidden_groups), context.getString(R.string.iptv_settings_groups_you_hid_select_one_to_show_it), "${user.hiddenGroups.size}", leadingIcon = Icons.Default.VisibilityOff, onClick = { dialog = LiveDialog.HiddenGroups })
-                    SettingsActionRow(
-                        title = context.getString(R.string.iptv_settings_filter_by_group_tag),
-                        subtitle = context.getString(R.string.iptv_settings_filter_by_group_tag_subtitle),
-                        value = context.getString(R.string.iptv_settings_group_tags_selected, user.groupTagFilters.size),
-                        leadingIcon = Icons.Default.FilterAlt,
-                        onClick = { dialog = LiveDialog.GroupTags }
-                    )
+                    // Mosaic: hiding and ordering lists is done in Settings → Listen verwalten.
                     SettingsActionRow(context.getString(R.string.iptv_settings_my_groups), context.getString(R.string.iptv_settings_groups_you_created_select_one_to_delete_it), "${user.customGroups.size}", onClick = { dialog = LiveDialog.CustomGroups })
                     SubHeading(context.getString(R.string.iptv_settings_clear_reset))
                     SettingsActionRow(context.getString(R.string.iptv_settings_clear_favorites), context.getString(R.string.iptv_settings_removes_every_channel_from_favorites), "${user.favorites.size}", onClick = {

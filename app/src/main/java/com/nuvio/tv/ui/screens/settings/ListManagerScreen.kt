@@ -1,0 +1,376 @@
+package com.nuvio.tv.ui.screens.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.tv.material3.Text
+import com.nuvio.tv.livetv.data.LiveTvChannelStore
+import com.nuvio.tv.livetv.data.LiveTvPreferences
+import com.nuvio.tv.livetv.data.LiveTvPreferences.ListArea
+import com.nuvio.tv.livetv.model.ChannelGroup
+import com.nuvio.tv.livetv.ondemand.OnDemandRepository
+import com.nuvio.tv.livetv.ondemand.VodCategory
+import com.nuvio.tv.livetv.ondemand.VodKind
+import com.nuvio.tv.livetv.ui.buildUi
+import com.nuvio.tv.ui.screens.collection.NuvioTextField
+import com.nuvio.tv.ui.theme.NuvioTheme
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Mosaic: one list as the provider sends it. [id] is the guide's group id (TV) or the category
+ * uid (Movies, Series); [name] is never changed; [group] is just how the name starts.
+ */
+data class ManagedList(
+    val id: String,
+    val name: String,
+    val count: Int,
+    val shown: Boolean,
+    val group: String
+)
+
+/**
+ * How a list name starts, written exactly as it is: the text before "|", else before " - ",
+ * else the first word. Nothing is translated or guessed ("AG" stays "AG").
+ */
+internal fun listGroupOf(name: String): String {
+    val t = name.trim()
+    val bar = t.indexOf('|')
+    if (bar in 1..8) return t.substring(0, bar).trim()
+    val dash = t.indexOf(" - ")
+    if (dash in 1..8) return t.substring(0, dash).trim()
+    return t.split(' ', limit = 2).first().ifBlank { t }
+}
+
+@HiltViewModel
+class ListManagerViewModel @Inject constructor(
+    private val prefs: LiveTvPreferences,
+    channelStore: LiveTvChannelStore,
+    private val onDemand: OnDemandRepository
+) : ViewModel() {
+
+    private val vodCats = MutableStateFlow<Map<VodKind, List<VodCategory>>>(emptyMap())
+
+    init {
+        viewModelScope.launch {
+            onDemand.version.collect {
+                vodCats.value = mapOf(
+                    VodKind.MOVIE to onDemand.categories(VodKind.MOVIE),
+                    VodKind.SERIES to onDemand.categories(VodKind.SERIES)
+                )
+            }
+        }
+    }
+
+    /** TV: the guide's own groups in the guide's own order, hidden ones included, names as sent. */
+    val live: StateFlow<List<ManagedList>> = combine(channelStore.displayChannels, prefs.userState, prefs.settings) { channels, user, s ->
+        val hidden = user.hiddenGroups
+        val open = user.copy(hiddenGroups = emptySet(), groupTagFilters = emptySet(), groupNames = emptyMap())
+        buildUi(channels, open, s, null, "", true).groups
+            .filter { !it.special && !it.id.startsWith(ChannelGroup.CUSTOM_PREFIX) }
+            .map { g ->
+                val isHidden = g.id in hidden || g.title in hidden || g.id.substringAfter("::") in hidden
+                ManagedList(g.id, g.title, g.count, !isHidden, listGroupOf(g.title))
+            }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private fun vodFlow(kind: VodKind): StateFlow<List<ManagedList>> = combine(vodCats, prefs.userState) { cats, user ->
+        val list = cats[kind].orEmpty()
+        val orderIndex = HashMap<String, Int>()
+        user.vodGroupOrder.forEachIndexed { i, uid -> orderIndex.putIfAbsent(uid, i) }
+        list.withIndex()
+            .sortedWith(compareBy({ orderIndex[it.value.uid] ?: Int.MAX_VALUE }, { it.index }))
+            .map { iv ->
+                val c = iv.value
+                ManagedList(c.uid, c.name, c.count, c.uid !in user.vodHiddenCategories, listGroupOf(c.name))
+            }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val movies: StateFlow<List<ManagedList>> = vodFlow(VodKind.MOVIE)
+    val series: StateFlow<List<ManagedList>> = vodFlow(VodKind.SERIES)
+
+    fun listsOf(area: ListArea): StateFlow<List<ManagedList>> = when (area) {
+        ListArea.LIVE -> live
+        ListArea.MOVIES -> movies
+        ListArea.SERIES -> series
+    }
+
+    fun autoNew(area: ListArea): Flow<Boolean> = prefs.autoShowNew(area)
+
+    fun setAutoNew(area: ListArea, on: Boolean) {
+        viewModelScope.launch { prefs.setAutoShowNew(area, on) }
+    }
+
+    /** Shows [show] and hides [hide]; on TV the older ways a hidden group was written are cleared too. */
+    fun apply(area: ListArea, show: List<ManagedList>, hide: List<ManagedList>) {
+        if (show.isEmpty() && hide.isEmpty()) return
+        viewModelScope.launch {
+            val showIds = show.mapTo(HashSet()) { it.id }
+            val hideIds = hide.mapTo(HashSet()) { it.id }
+            if (area == ListArea.LIVE) {
+                val showAll = HashSet<String>(showIds)
+                show.forEach { showAll += it.name; showAll += it.id.substringAfter("::") }
+                prefs.updateHiddenGroups(show = showAll, hide = hideIds)
+            } else {
+                prefs.updateVodHiddenCategories(show = showIds, hide = hideIds)
+            }
+        }
+    }
+
+    /**
+     * Moves [id] one place up ([delta] -1) or down (+1) past its neighbour in [visible] (what's on
+     * screen), within the whole order [all] of the page.
+     */
+    fun move(area: ListArea, all: List<ManagedList>, visible: List<ManagedList>, id: String, delta: Int) {
+        val vi = visible.indexOfFirst { it.id == id }
+        val ni = vi + delta
+        if (vi < 0 || ni !in visible.indices) return
+        val neighbour = visible[ni].id
+        val ids = all.map { it.id }.toMutableList()
+        ids.remove(id)
+        val n = ids.indexOf(neighbour)
+        if (n < 0) return
+        ids.add(if (delta < 0) n else n + 1, id)
+        when (area) {
+            ListArea.LIVE -> prefs.saveGroupOrder(ids)
+            ListArea.MOVIES -> viewModelScope.launch { prefs.saveVodListOrder(VodKind.MOVIE.key + ":", ids) }
+            ListArea.SERIES -> viewModelScope.launch { prefs.saveVodListOrder(VodKind.SERIES.key + ":", ids) }
+        }
+    }
+
+    /** Back to the provider's order for this page. */
+    fun resetOrder(area: ListArea) {
+        viewModelScope.launch {
+            when (area) {
+                ListArea.LIVE -> prefs.resetLiveListOrder()
+                ListArea.MOVIES -> prefs.resetVodListOrder(VodKind.MOVIE.key + ":")
+                ListArea.SERIES -> prefs.resetVodListOrder(VodKind.SERIES.key + ":")
+            }
+        }
+    }
+}
+
+private const val KEY_MINE = "\u0000mine"
+private const val KEY_ALL = "\u0000all"
+private const val KEY_OTHER = "\u0000other"
+
+/** Mosaic: Settings → Listen verwalten. The one place where lists are shown, hidden and ordered. */
+@Composable
+internal fun ListManagerContent(
+    initialFocusRequester: FocusRequester? = null,
+    viewModel: ListManagerViewModel = hiltViewModel()
+) {
+    var tab by rememberSaveable { mutableStateOf(0) }
+    val area = ListArea.entries[tab.coerceIn(0, ListArea.entries.lastIndex)]
+    val all by viewModel.listsOf(area).collectAsStateWithLifecycle()
+    val autoNew by remember(area) { viewModel.autoNew(area) }.collectAsStateWithLifecycle(initialValue = true)
+    var selected by remember(area) { mutableStateOf(KEY_ALL) }
+    var query by remember(area) { mutableStateOf("") }
+    val unit = if (area == ListArea.LIVE) "Sender" else "Titel"
+
+    // Groups by how the names start; a start with only one list goes to "Sonstige".
+    val groupCounts = remember(all) { all.groupingBy { it.group }.eachCount() }
+    val single = remember(groupCounts) { groupCounts.filterValues { it < 2 }.keys }
+    val groups = remember(all, groupCounts) {
+        val withShown = all.filter { it.shown }.mapTo(HashSet()) { it.group }
+        groupCounts.keys.filter { it !in single }
+            .sortedWith(compareBy<String>({ if (it in withShown) 0 else 1 }, { it.lowercase() }))
+    }
+    val q = query.trim()
+    val visible = remember(all, selected, q, single) {
+        when {
+            q.isNotEmpty() -> all.filter { it.name.contains(q, ignoreCase = true) }
+            selected == KEY_MINE -> all.filter { it.shown }
+            selected == KEY_ALL -> all
+            selected == KEY_OTHER -> all.filter { it.group in single }
+            else -> all.filter { it.group == selected }
+        }
+    }
+    val shownCount = all.count { it.shown }
+    val selectedLabel = when {
+        q.isNotEmpty() -> null
+        selected == KEY_MINE || selected == KEY_ALL -> null
+        selected == KEY_OTHER -> "Sonstige"
+        else -> selected
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+    ) {
+        SettingsDetailHeader(
+            title = "Listen verwalten",
+            subtitle = "$shownCount von ${all.size} an · Namen genau wie vom Anbieter"
+        )
+        SettingsTabRow(
+            labels = listOf("TV", "Filme", "Serien"),
+            selected = tab,
+            first = initialFocusRequester,
+            onSelect = { tab = it }
+        )
+        NuvioTextField(
+            value = query,
+            onValueChange = { query = it; if (it.isNotBlank()) selected = KEY_ALL },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = "Suchen, z. B. netflix"
+        )
+        if (all.isNotEmpty() && shownCount == all.size && q.isEmpty()) {
+            Text(
+                text = "Tipp: Wähle links deine Sprache und drücke „Nur … anzeigen“.",
+                fontSize = 13.sp,
+                color = NuvioTheme.colors.TextSecondary
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+        ) {
+            // ---------------------------------------------------------------- left: how names start
+            LazyColumn(
+                modifier = Modifier.width(240.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                item(key = KEY_MINE) {
+                    SettingsActionRow(
+                        title = "Meine Listen",
+                        subtitle = null,
+                        value = "$shownCount",
+                        onClick = { selected = KEY_MINE; query = "" },
+                        onFocused = { if (q.isEmpty()) selected = KEY_MINE }
+                    )
+                }
+                item(key = KEY_ALL) {
+                    SettingsActionRow(
+                        title = "Alle",
+                        subtitle = null,
+                        value = "${all.size}",
+                        onClick = { selected = KEY_ALL; query = "" },
+                        onFocused = { if (q.isEmpty()) selected = KEY_ALL }
+                    )
+                }
+                items(groups, key = { "g:$it" }) { g ->
+                    SettingsActionRow(
+                        title = g,
+                        subtitle = null,
+                        value = "${groupCounts[g] ?: 0}",
+                        onClick = { selected = g; query = "" },
+                        onFocused = { if (q.isEmpty()) selected = g }
+                    )
+                }
+                if (single.isNotEmpty()) item(key = KEY_OTHER) {
+                    SettingsActionRow(
+                        title = "Sonstige",
+                        subtitle = null,
+                        value = "${all.count { it.group in single }}",
+                        onClick = { selected = KEY_OTHER; query = "" },
+                        onFocused = { if (q.isEmpty()) selected = KEY_OTHER }
+                    )
+                }
+            }
+
+            // ---------------------------------------------------------------- right: the lists
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                item(key = "actions") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
+                        if (selectedLabel != null) {
+                            SettingsDialogActionButton(
+                                text = "Nur $selectedLabel anzeigen",
+                                onClick = { viewModel.apply(area, show = visible, hide = all.filter { a -> visible.none { it.id == a.id } }) },
+                                primary = true
+                            )
+                        }
+                        SettingsDialogActionButton(
+                            text = if (q.isNotEmpty()) "Alle Treffer an" else "Alle an",
+                            onClick = { viewModel.apply(area, show = visible.filter { !it.shown }, hide = emptyList()) }
+                        )
+                        SettingsDialogActionButton(
+                            text = if (q.isNotEmpty()) "Alle Treffer aus" else "Alle aus",
+                            onClick = { viewModel.apply(area, show = emptyList(), hide = visible.filter { it.shown }) }
+                        )
+                    }
+                }
+                if (visible.isEmpty()) item(key = "empty") {
+                    Text(
+                        text = if (all.isEmpty()) "Noch keine Listen geladen." else "Keine passenden Listen.",
+                        fontSize = 14.sp,
+                        color = NuvioTheme.colors.TextSecondary,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+                items(visible, key = { "l:" + it.id }) { list ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            SettingsToggleRow(
+                                title = list.name,
+                                subtitle = "${list.count} $unit",
+                                checked = list.shown,
+                                compact = true,
+                                onToggle = {
+                                    if (list.shown) viewModel.apply(area, show = emptyList(), hide = listOf(list))
+                                    else viewModel.apply(area, show = listOf(list), hide = emptyList())
+                                }
+                            )
+                        }
+                        SettingsDialogActionButton(text = "▲", onClick = { viewModel.move(area, all, visible, list.id, -1) })
+                        SettingsDialogActionButton(text = "▼", onClick = { viewModel.move(area, all, visible, list.id, 1) })
+                    }
+                }
+                item(key = "auto_new") {
+                    SettingsToggleRow(
+                        title = "Neue Listen automatisch anzeigen",
+                        subtitle = "Aus: Listen, die dein Anbieter später anlegt, bleiben zuerst ausgeblendet.",
+                        checked = autoNew,
+                        compact = true,
+                        onToggle = { viewModel.setAutoNew(area, !autoNew) }
+                    )
+                }
+                item(key = "reset_order") {
+                    SettingsActionRow(
+                        title = "Standard-Reihenfolge",
+                        subtitle = "Stellt die Reihenfolge des Anbieters wieder her.",
+                        onClick = { viewModel.resetOrder(area) }
+                    )
+                }
+            }
+        }
+    }
+}

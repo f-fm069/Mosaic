@@ -238,6 +238,14 @@ class LiveTvPreferences @Inject constructor(
         val channelAudio = stringPreferencesKey("channel_audio")
         val channelCaptions = stringPreferencesKey("channel_captions")
         val vodHiddenCategories = stringSetPreferencesKey("vod_hidden_categories")
+        /** Mosaic (Listen verwalten): show lists the provider adds later (default on) and the lists already seen. */
+        val autoNewLive = booleanPreferencesKey("mosaic_auto_new_live")
+        val autoNewMovies = booleanPreferencesKey("mosaic_auto_new_movies")
+        val autoNewSeries = booleanPreferencesKey("mosaic_auto_new_series")
+        val knownLive = stringSetPreferencesKey("mosaic_known_live")
+        val knownMovies = stringSetPreferencesKey("mosaic_known_movies")
+        val knownSeries = stringSetPreferencesKey("mosaic_known_series")
+        val listsMigrated = booleanPreferencesKey("mosaic_lists_migrated_1")
         val vodGroupOrder = stringPreferencesKey("vod_group_order")
         val vodGroupNames = stringPreferencesKey("vod_group_names")
         val onDemandImports = stringPreferencesKey("on_demand_imports")
@@ -1591,6 +1599,103 @@ class LiveTvPreferences @Inject constructor(
 
     suspend fun clearHiddenGroups() {
         store.edit { it[my(Keys.hiddenGroups)] = emptySet() }
+    }
+
+    // ------------------------------------------------------------ Mosaic: Listen verwalten
+
+    /** Which page of "Listen verwalten" a setting belongs to. */
+    enum class ListArea { LIVE, MOVIES, SERIES }
+
+    private fun autoNewKey(area: ListArea): Preferences.Key<Boolean> = when (area) {
+        ListArea.LIVE -> Keys.autoNewLive
+        ListArea.MOVIES -> Keys.autoNewMovies
+        ListArea.SERIES -> Keys.autoNewSeries
+    }
+
+    private fun knownKey(area: ListArea): Preferences.Key<Set<String>> = when (area) {
+        ListArea.LIVE -> Keys.knownLive
+        ListArea.MOVIES -> Keys.knownMovies
+        ListArea.SERIES -> Keys.knownSeries
+    }
+
+    /** Whether lists the provider adds later show up by themselves (default yes). */
+    fun autoShowNew(area: ListArea): Flow<Boolean> = store.data.map { it[autoNewKey(area)] ?: true }
+
+    suspend fun setAutoShowNew(area: ListArea, on: Boolean) {
+        store.edit { it[autoNewKey(area)] = on }
+    }
+
+    /**
+     * With "show new lists" off, a list that has appeared since the last check starts hidden.
+     * The first check only notes what is there. Only this switch's own list is written to:
+     * the same hidden list the guide and "Listen verwalten" use.
+     */
+    suspend fun applyNewListPolicy(area: ListArea, currentIds: Set<String>) {
+        if (currentIds.isEmpty()) return
+        store.edit { p ->
+            val known = p[knownKey(area)]
+            if (known == null) {
+                p[knownKey(area)] = currentIds
+                return@edit
+            }
+            val fresh = currentIds - known
+            if (fresh.isEmpty()) return@edit
+            if (!(p[autoNewKey(area)] ?: true)) {
+                if (area == ListArea.LIVE) {
+                    p[my(Keys.hiddenGroups)] = (p[my(Keys.hiddenGroups)] ?: emptySet()) + fresh
+                } else {
+                    p[my(Keys.vodHiddenCategories)] = (p[my(Keys.vodHiddenCategories)] ?: emptySet()) + fresh
+                }
+            }
+            p[knownKey(area)] = known + fresh
+        }
+    }
+
+    /** Movies and Series: the order of one page's lists; the other page's order is kept. */
+    suspend fun saveVodListOrder(prefix: String, uidsInOrder: List<String>) {
+        store.edit { p ->
+            val cur = decodeStringList(p[my(Keys.vodGroupOrder)])
+            p[my(Keys.vodGroupOrder)] = encodeStringList(cur.filterNot { it.startsWith(prefix) } + uidsInOrder)
+        }
+    }
+
+    /** Movies and Series: back to the provider's order for one page. */
+    suspend fun resetVodListOrder(prefix: String) {
+        store.edit { p ->
+            val cur = decodeStringList(p[my(Keys.vodGroupOrder)])
+            p[my(Keys.vodGroupOrder)] = encodeStringList(cur.filterNot { it.startsWith(prefix) })
+        }
+    }
+
+    /** Live TV: the guide's groups back in the provider's order. */
+    suspend fun resetLiveListOrder() {
+        store.edit { p ->
+            p[my(Keys.groupOrder)] = encodeStringList(emptyList())
+            p[Keys.groupSort] = "playlist"
+        }
+    }
+
+    /**
+     * One-time move to "Listen verwalten": lists are no longer renamed (names back to the
+     * provider's), and the group-tag filter becomes plain hidden groups ([tagHiddenGroupIds],
+     * worked out by the caller from the channels), after which the filter is cleared.
+     * Returns false while it still has to run (the caller tries again once channels are in).
+     */
+    suspend fun migrateListsOnce(tagHiddenGroupIds: Set<String>?): Boolean {
+        var done = false
+        store.edit { p ->
+            if (p[Keys.listsMigrated] == true) { done = true; return@edit }
+            val filters = p[my(Keys.groupTagFilters)] ?: emptySet()
+            if (filters.isNotEmpty() && tagHiddenGroupIds == null) return@edit
+            if (filters.isNotEmpty() && tagHiddenGroupIds != null) {
+                p[my(Keys.hiddenGroups)] = (p[my(Keys.hiddenGroups)] ?: emptySet()) + tagHiddenGroupIds
+                p[my(Keys.groupTagFilters)] = emptySet()
+            }
+            p[Keys.vodGroupNames] = encodeStringMap(emptyMap())
+            p[Keys.listsMigrated] = true
+            done = true
+        }
+        return done
     }
 
     /** Adds or removes one group-title tag from this profile's channel filter. */

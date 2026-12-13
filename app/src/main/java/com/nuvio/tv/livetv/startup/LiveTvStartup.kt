@@ -7,7 +7,10 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @EntryPoint
@@ -39,6 +42,8 @@ object LiveTvPreload {
         )
         // Matched profiles keep Nuvio's own settings the same (whether or not Live TV is used).
         runCatching { entry.profileMatchMirror().start() }
+        // Mosaic: "Listen verwalten" upkeep (one-time move, and new lists hidden when asked).
+        startListUpkeep(entry)
         // Reading the saved channel list and guide is quick and only uses storage, so it starts
         // almost straight away, as the app opens. Checking for updates (network, heavy) waits
         // until the app has settled.
@@ -48,6 +53,49 @@ object LiveTvPreload {
         val playlists = prefs.playlists.first()
         if (!settings.showInSidebar || playlists.none { it.liveEnabled }) return
         entry.liveTvRepository().ensureLoaded(updateCheckDelayMs = 20_000)
+    }
+}
+
+@OptIn(kotlinx.coroutines.FlowPreview::class)
+private fun startListUpkeep(entry: LiveTvStartupEntryPoint) {
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    scope.launch {
+        runCatching {
+            val prefs = entry.liveTvPreferences()
+            var migrated = prefs.migrateListsOnce(null)
+            entry.liveTvRepository().channels
+                .debounce(3_000L)
+                .collect { channels ->
+                    if (channels.isEmpty()) return@collect
+                    if (!migrated) {
+                        val tags = prefs.userState.first().groupTagFilters
+                        val matcher = com.nuvio.tv.livetv.model.LiveTvGroupTags.Matcher(tags)
+                        val ids = channels.filter { matcher.matches(it.group) }.mapTo(HashSet()) { it.groupId }
+                        migrated = prefs.migrateListsOnce(ids)
+                    }
+                    prefs.applyNewListPolicy(LiveTvPreferences.ListArea.LIVE, channels.mapTo(HashSet()) { it.groupId })
+                }
+        }
+    }
+    scope.launch {
+        runCatching {
+            val prefs = entry.liveTvPreferences()
+            val onDemand = entry.onDemandRepository()
+            onDemand.status
+                .map { it.loading }
+                .distinctUntilChanged()
+                .collect { loading ->
+                    if (loading) return@collect
+                    prefs.applyNewListPolicy(
+                        LiveTvPreferences.ListArea.MOVIES,
+                        onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.MOVIE).mapTo(HashSet()) { it.uid }
+                    )
+                    prefs.applyNewListPolicy(
+                        LiveTvPreferences.ListArea.SERIES,
+                        onDemand.categories(com.nuvio.tv.livetv.ondemand.VodKind.SERIES).mapTo(HashSet()) { it.uid }
+                    )
+                }
+        }
     }
 }
 

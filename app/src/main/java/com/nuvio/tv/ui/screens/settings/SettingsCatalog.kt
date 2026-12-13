@@ -26,6 +26,7 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     PLAYLISTS(SettingsRailGroup.WATCH), // Mosaic: playlists and TV guide sources
     CHANNELS(SettingsRailGroup.WATCH), // Mosaic: channel names, hidden channels, groups
     TMDB(SettingsRailGroup.WATCH), // Mosaic: a tab of Filme und Serien
+    LISTS(SettingsRailGroup.WATCH), // Mosaic: Listen verwalten (TV, Filme, Serien)
     SPORTS(SettingsRailGroup.WATCH), // Live TV fork
     YOUTUBE(SettingsRailGroup.WATCH), // YouTube fork
     CALENDAR(SettingsRailGroup.WATCH), // Live TV fork
@@ -42,7 +43,7 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
 private val MOSAIC_RAIL = listOf(
     SettingsCategory.APPEARANCE,
     SettingsCategory.PLAYLISTS,
-    SettingsCategory.CHANNELS,
+    SettingsCategory.LISTS,
     SettingsCategory.LIVE_TV,
     SettingsCategory.ON_DEMAND,
     SettingsCategory.SPORTS,
@@ -112,6 +113,8 @@ internal fun visibleSettingsCategories(
         }
         SettingsCategory.DEBUG -> isDebugBuild && !isEssentialMode
         SettingsCategory.EXPERIENCE -> false
+        // Mosaic: the former "Sender" page now sits in Live TV.
+        SettingsCategory.CHANNELS -> false
         else -> true
     }
 })

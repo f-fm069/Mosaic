@@ -321,6 +321,7 @@ private fun categoryKeywords(category: SettingsCategory): String = when (categor
     SettingsCategory.LIVE_TV -> "live tv playlists m3u xtream guide epg recordings"
     SettingsCategory.ON_DEMAND -> "on demand vod movies series filme serien"
     SettingsCategory.PLAYLISTS -> "playlist playlists m3u xtream stalker epg guide tv programm quellen"
+    SettingsCategory.LISTS -> "listen verwalten lists groups gruppen kategorien categories ausblenden hide filme serien tv"
     SettingsCategory.CHANNELS -> "sender channels groups gruppen names favoriten favorites"
     SettingsCategory.TMDB -> "tmdb key api posters poster infos metadata"
     SettingsCategory.SPORTS -> "sports teams leagues games"
