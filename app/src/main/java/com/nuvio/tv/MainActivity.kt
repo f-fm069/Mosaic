@@ -87,6 +87,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1218,9 +1219,14 @@ open class MainActivity : ComponentActivity() {
                     // series are imported.
                     val onDemandHasContent = remember { onDemandRepository.also { it.start() }.hasContent }
                         .collectAsState().value
-                    val onDemandHasMovies = remember { onDemandRepository.hasMovies }.collectAsState().value
-                    val onDemandHasSeries = remember { onDemandRepository.hasSeries }.collectAsState().value
-                    val onDemandInSidebar = onDemandHasContent && liveTvSettingsNow.onDemandEnabled && liveTvSettingsNow.onDemandInSidebar
+                    // Mosaic: Movies and Series stay in the menu as soon as a playlist brings them,
+                    // also while they're still loading (they used to vanish until then).
+                    val vodPlaylist = remember { liveTvPreferences.playlists }
+                        .collectAsState(initial = emptyList()).value
+                        .any { it.importVod && it.xtreamServer.isNotBlank() }
+                    val onDemandHasMovies = remember { onDemandRepository.hasMovies }.collectAsState().value || vodPlaylist
+                    val onDemandHasSeries = remember { onDemandRepository.hasSeries }.collectAsState().value || vodPlaylist
+                    val onDemandInSidebar = (onDemandHasContent || vodPlaylist) && liveTvSettingsNow.onDemandEnabled && liveTvSettingsNow.onDemandInSidebar
                     // Live TV fork: Recordings, in the menu once anything is recorded or set to record
                     // (switched off in Settings → Menu & Features it only leaves the menu: recording
                     // still works, and it's always in Live TV by the guide's ⚙).
@@ -1884,8 +1890,16 @@ private fun LegacySidebarScaffold(
         sidebarHasFocus = drawerHasFocus
     )
 
+    // Mosaic: a light shade over the page while the menu is open, fading in and out with it
+    // (instead of the drawer's own strong, sudden one).
+    val mosaicShade by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (drawerState.currentValue == DrawerValue.Open) 1f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "mosaicShade"
+    )
     ModalNavigationDrawer(
         drawerState = drawerState,
+        scrimBrush = androidx.compose.ui.graphics.SolidColor(Color.Transparent),
         drawerContent = { drawerValue ->
             if (showSidebar) {
                 // Mosaic: the menu slides open like a drawer. Its content is laid out once at the
@@ -1902,6 +1916,9 @@ private fun LegacySidebarScaffold(
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
+                        // Outside the layout below: clips to the width that's shown, so the
+                        // closed bar's background doesn't cover the page next to it.
+                        .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(
                                 constraints.copy(minWidth = openPx, maxWidth = openPx)
@@ -1910,7 +1927,6 @@ private fun LegacySidebarScaffold(
                                 .coerceIn(0, openPx)
                             layout(shown, placeable.height) { placeable.placeRelative(0, 0) }
                         }
-                        .clipToBounds()
                         .background(NuvioTheme.colors.Background)
                         .padding(NuvioTheme.spacing.card.outer)
                         .selectableGroup()
@@ -1962,7 +1978,7 @@ private fun LegacySidebarScaffold(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(top = 30.dp)
-                                .offset(x = 3.dp)
+                                .offset(x = 5.dp)
                                 .size(30.dp)
                         )
                         androidx.compose.foundation.Image(
@@ -1971,7 +1987,7 @@ private fun LegacySidebarScaffold(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(top = 36.dp)
-                                .offset(x = 42.dp)
+                                .offset(x = 43.dp)
                                 .height(19.dp)
                                 .graphicsLayer { alpha = revealState.value }
                         )
@@ -2070,11 +2086,14 @@ private fun LegacySidebarScaffold(
                                             val i = drawerItems.indexOfFirst { it.route == item.route }
                                             drawerItems.getOrNull(i + 1)?.let { n -> drawerItemFocusRequesters[n.route]?.let { down = it } }
                                             if (i > 0) drawerItems.getOrNull(i - 1)?.let { p -> drawerItemFocusRequesters[p.route]?.let { up = it } }
+                                            // Mosaic: Up on the first page stays put (it used to
+                                            // leave the menu and close it).
+                                            if (i == 0) up = FocusRequester.Cancel
                                         }
                                         // Mosaic: one width and place whether the menu is open or
                                         // not (the drawer clips it), so the icons never move.
                                         .width(openDrawerItemWidth)
-                                        .offset(x = (-6).dp)
+                                        .offset(x = (-4).dp)
                                 )
                             }
                         }
@@ -2206,7 +2225,14 @@ private fun LegacySidebarScaffold(
                     drawerState.setValue(DrawerValue.Open)
                 }
             ) {
-                Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .drawWithContent {
+                            drawContent()
+                            if (mosaicShade > 0f) drawRect(Color.Black.copy(alpha = 0.3f * mosaicShade))
+                        }
+                ) {
                     NuvioNavHost(
                         navController = navController,
                         startDestination = startDestination,

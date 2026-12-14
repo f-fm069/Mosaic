@@ -131,8 +131,8 @@ object NuvioComponents {
             titleBottomSpacing = 14.dp
         ),
         sidebar = NuvioSidebarComponentTokens(
-            legacyCollapsedWidth = 60.dp, // Mosaic: a slimmer icon bar (was 72)
-            legacyExpandedWidth = 196.dp,
+            legacyCollapsedWidth = 64.dp, // Mosaic: a slim icon bar (was 72)
+            legacyExpandedWidth = 164.dp, // Mosaic: just wide enough, same margin left and right (was 196)
             collapsedWidth = 184.dp,
             expandedWidth = 230.dp,
             itemHeight = 52.dp,
