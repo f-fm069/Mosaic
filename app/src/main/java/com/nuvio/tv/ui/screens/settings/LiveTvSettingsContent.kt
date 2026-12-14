@@ -560,7 +560,7 @@ internal fun LiveTvSettingsContent(
                         leadingIcon = Icons.Default.Add,
                         onClick = { dialog = LiveDialog.AddXtream }
                     )
-                    SubHeading("Add-on-Kanäle")
+                    SubHeading(com.nuvio.tv.core.ui.tr("Add-on channels", "Add-on-Kanäle"))
                     addonChannels.filter { it.enabled }.forEach { src ->
                         SettingsActionRow(
                             title = "${src.addonName} · ${src.catalogName}",
@@ -574,8 +574,8 @@ internal fun LiveTvSettingsContent(
                         )
                     }
                     SettingsActionRow(
-                        title = "Live TV aus Add-ons hinzufügen",
-                        subtitle = "Nutze die Live-TV-Kataloge deiner installierten Add-ons. Der Stream eines Kanals wird beim Öffnen gesucht.",
+                        title = com.nuvio.tv.core.ui.tr("Add live TV from add-ons", "Live TV aus Add-ons hinzufügen"),
+                        subtitle = com.nuvio.tv.core.ui.tr("Use the live TV catalogues of your installed add-ons. A channel's stream is looked up when you open it.", "Nutze die Live-TV-Kataloge deiner installierten Add-ons. Der Stream eines Kanals wird beim Öffnen gesucht."),
                         leadingIcon = Icons.Default.Add,
                         onClick = { dialog = LiveDialog.AddonChannels }
                     )
@@ -907,9 +907,9 @@ internal fun LiveTvSettingsContent(
                     SubHeading(context.getString(R.string.iptv_settings_browsing))
                     // Mosaic: how Movies and Series look.
                     SettingsActionRow(
-                        title = "Ansicht",
-                        subtitle = "Liste + Raster: Listen links, Poster rechts. Reihen: Listen untereinander.",
-                        value = if (s.vodListView) "Liste + Raster" else "Reihen",
+                        title = com.nuvio.tv.core.ui.tr("View", "Ansicht"),
+                        subtitle = com.nuvio.tv.core.ui.tr("List + grid: lists on the left, posters on the right. Rows: lists one below the other.", "Liste + Raster: Listen links, Poster rechts. Reihen: Listen untereinander."),
+                        value = if (s.vodListView) com.nuvio.tv.core.ui.tr("List + grid", "Liste + Raster") else com.nuvio.tv.core.ui.tr("Rows", "Reihen"),
                         onClick = { update { it.copy(vodListView = !it.vodListView) } }
                     )
                     var pickingSort by remember { mutableStateOf(false) }
@@ -2549,9 +2549,9 @@ private fun DriveSyncCard(
     }
     LiveSection(
         // Mosaic: without Google Drive in this build it's just "Sicherung" (to and from the phone).
-        title = if (state.available) context.getString(R.string.iptv_settings_backup_sync) else "Sicherung",
+        title = if (state.available) context.getString(R.string.iptv_settings_backup_sync) else com.nuvio.tv.core.ui.tr("Backup", "Sicherung"),
         summary = if (state.available) context.getString(R.string.iptv_settings_drive_status, status)
-        else "Einstellungen aufs Handy sichern und wiederherstellen",
+        else com.nuvio.tv.core.ui.tr("Save your setup to your phone and restore it", "Einstellungen aufs Handy sichern und wiederherstellen"),
         icon = Icons.Default.Backup,
         open = expanded,
         onToggle = onToggleExpanded,
@@ -2585,8 +2585,8 @@ private fun DriveSyncCard(
                 Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
             }
             SettingsActionRow(
-                "Sicherung erstellen",
-                "Speichert Playlists, Programmführer, Listen, Favoriten und den TMDB-Schlüssel als Datei auf deinem Handy.",
+                com.nuvio.tv.core.ui.tr("Create backup", "Sicherung erstellen"),
+                com.nuvio.tv.core.ui.tr("Saves playlists, TV guides, lists, favourites and the TMDB key as a file on your phone.", "Speichert Playlists, Programmführer, Listen, Favoriten und den TMDB-Schlüssel als Datei auf deinem Handy."),
                 onClick = { backupPhoneOpen = true }
             )
             SettingsActionRow(
@@ -3273,8 +3273,8 @@ private fun AddonChannelsDialog(
     }
     NuvioDialog(
         onDismiss = onDismiss,
-        title = "Add-on-Kanäle",
-        subtitle = "Wähle die Live-TV-Kataloge, die im Programmführer angezeigt werden. Der Stream eines Kanals wird beim Öffnen gesucht.",
+        title = com.nuvio.tv.core.ui.tr("Add-on channels", "Add-on-Kanäle"),
+        subtitle = com.nuvio.tv.core.ui.tr("Choose the live TV catalogues shown in the guide. A channel's stream is looked up when you open it.", "Wähle die Live-TV-Kataloge, die im Programmführer angezeigt werden. Der Stream eines Kanals wird beim Öffnen gesucht."),
         width = 620.dp
     ) {
         if (options.isEmpty()) {

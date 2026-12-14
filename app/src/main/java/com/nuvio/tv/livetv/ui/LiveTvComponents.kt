@@ -183,7 +183,7 @@ private class Blob(val x: Float, val y: Float, val r: Float, val color: Color, v
 internal object GuideBackdrops {
     val all: List<Pair<String, String>> = listOf(
         // Mosaic: the app's own background colour, plain (the same as the menu bar). The default.
-        "plain" to "Schlicht",
+        "plain" to com.nuvio.tv.core.ui.tr("Plain", "Schlicht"),
         "auto" to "Match Theme",
         "onyx" to "Onyx",
         "original" to "Original",

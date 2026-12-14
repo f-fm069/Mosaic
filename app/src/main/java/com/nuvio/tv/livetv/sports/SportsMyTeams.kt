@@ -75,9 +75,9 @@ internal fun dayWord(ms: Long, now: Long): String {
     }.timeInMillis
     val diff = Math.round((day(ms) - day(now)) / 86_400_000.0).toInt()
     return when (diff) {
-        0 -> "Today"
-        1 -> "Tomorrow"
-        -1 -> "Yesterday"
+        0 -> com.nuvio.tv.core.ui.tr("Today", "Heute")
+        1 -> com.nuvio.tv.core.ui.tr("Tomorrow", "Morgen")
+        -1 -> com.nuvio.tv.core.ui.tr("Yesterday", "Gestern")
         else -> SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(ms))
     }
 }
@@ -85,8 +85,8 @@ internal fun dayWord(ms: Long, now: Long): String {
 /** When a game is, for a card's footer: the clock when it's on, "Today 8:00 PM", "FT · Sat 17 Oct". */
 internal fun whenLabel(ev: SportsEvent, now: Long, use24h: Boolean, hideScores: Boolean): String = when (ev.state) {
     GameState.LIVE -> cornerStatus(ev, use24h, hideScores)
-    GameState.POST -> (ev.status?.takeIf { it.length <= 6 } ?: "Final") + " · " + dayWord(ev.startMs, now)
-    GameState.OFF -> (ev.status ?: "Postponed") + " · " + dayWord(ev.startMs, now)
+    GameState.POST -> (ev.status?.takeIf { it.length <= 6 } ?: com.nuvio.tv.core.ui.tr("Final", "Beendet")) + " · " + dayWord(ev.startMs, now)
+    GameState.OFF -> (ev.status ?: com.nuvio.tv.core.ui.tr("Postponed", "Verschoben")) + " · " + dayWord(ev.startMs, now)
     GameState.PRE -> dayWord(ev.startMs, now) + if (ev.hasTime) " " + formatClock(ev.startMs, use24h) else ""
 }
 
@@ -229,9 +229,9 @@ internal fun MyTeamsRows(
                 ) {
                     LiveText(
                         when {
-                            follows.isEmpty -> "Follow teams and leagues to see their games here."
+                            follows.isEmpty -> com.nuvio.tv.core.ui.tr("Follow teams and leagues to see their games here.", "Folge Teams und Ligen, um hier ihre Spiele zu sehen.")
                             sport != null -> "Nothing coming up in ${sport.label} yet."
-                            else -> "Nothing coming up yet."
+                            else -> com.nuvio.tv.core.ui.tr("Nothing coming up yet.", "Noch keine anstehenden Spiele.")
                         },
                         size = 18.sp, weight = FontWeight.Bold
                     )
@@ -329,7 +329,7 @@ private fun RowHeader(row: SportsRow, follows: SportsFollows, place: String? = n
         val ahead = row.events.count { it.state != GameState.POST }
         LiveText(
             when (row.kind) {
-                SportsRow.Kind.UPCOMING -> "Everything you follow, soonest first"
+                SportsRow.Kind.UPCOMING -> com.nuvio.tv.core.ui.tr("Everything you follow, soonest first", "Alles, dem du folgst, das Nächste zuerst")
                 SportsRow.Kind.LEAGUE -> if (ahead == 1) "1 game ahead" else "$ahead games ahead"
                 else -> if (ahead == 1) "1 game ahead" else "$ahead games ahead"
             },
@@ -439,8 +439,8 @@ private fun CornerBadge(ev: SportsEvent, now: Long, playing: Boolean) {
         rec -> RecBadge()
         ev.state == GameState.LIVE -> SportsBadge("● LIVE", SportsLook.Live, Color.White)
         ev.state == GameState.PRE -> when (dayWord(ev.startMs, now)) {
-            "Today" -> OutlineBadge("TODAY", colors.Secondary)
-            "Tomorrow" -> OutlineBadge("TOMORROW", colors.Secondary)
+            com.nuvio.tv.core.ui.tr("Today", "Heute") -> OutlineBadge(com.nuvio.tv.core.ui.tr("TODAY", "HEUTE"), colors.Secondary)
+            com.nuvio.tv.core.ui.tr("Tomorrow", "Morgen") -> OutlineBadge(com.nuvio.tv.core.ui.tr("TOMORROW", "MORGEN"), colors.Secondary)
             else -> Unit
         }
         else -> Unit

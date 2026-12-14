@@ -93,6 +93,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // Before super.onCreate(): Hilt creates injected services there, and the budget is read once.
         MemoryBudget.init(this)
         com.nuvio.tv.core.tmdb.TmdbKey.init(this)
+        com.nuvio.tv.core.ui.MosaicEffects.init(this)
         super.onCreate()
         SentryInitializer.start(this, sentrySettingsDataStore)
         PluginRuntimeHooks.onApplicationCreate(this)

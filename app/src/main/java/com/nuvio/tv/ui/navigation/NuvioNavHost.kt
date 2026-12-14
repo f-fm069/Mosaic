@@ -234,7 +234,7 @@ private fun PlaybackNavHost(
             if (isStreamToPlayer(from, to) && isAutoPlayNav) {
                 EnterTransition.None
             } else {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                mosaicPageEnter()
             }
         },
         exitTransition = {
@@ -246,7 +246,7 @@ private fun PlaybackNavHost(
             if (isStreamToPlayer(from, to) && isAutoPlayNav) {
                 ExitTransition.None
             } else {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                mosaicPageExit()
             }
         },
         popEnterTransition = {
@@ -258,7 +258,7 @@ private fun PlaybackNavHost(
             if (isPlayerToStream(from, to) && isAutoPlayNav) {
                 EnterTransition.None
             } else {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                mosaicPageEnter()
             }
         },
         popExitTransition = {
@@ -270,7 +270,7 @@ private fun PlaybackNavHost(
             if (isPlayerToStream(from, to) && isAutoPlayNav) {
                 ExitTransition.None
             } else {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                mosaicPageExit()
             }
         }
     ) {
@@ -2538,3 +2538,15 @@ private tailrec fun android.content.Context.findHostActivity(): android.app.Acti
     is android.content.ContextWrapper -> baseContext.findHostActivity()
     else -> null
 }
+
+// Mosaic: one soft page change everywhere (about 0.2 s), or none at all when
+// "Verbesserte Darstellung und Effekte" is off.
+private fun mosaicPageEnter(): EnterTransition =
+    if (com.nuvio.tv.core.ui.MosaicEffects.enabled) {
+        fadeIn(animationSpec = tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    } else EnterTransition.None
+
+private fun mosaicPageExit(): ExitTransition =
+    if (com.nuvio.tv.core.ui.MosaicEffects.enabled) {
+        fadeOut(animationSpec = tween(180, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+    } else ExitTransition.None

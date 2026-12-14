@@ -198,7 +198,7 @@ internal fun ListManagerContent(
     val autoNew by remember(area) { viewModel.autoNew(area) }.collectAsStateWithLifecycle(initialValue = true)
     var selected by remember(area) { mutableStateOf(KEY_ALL) }
     var query by remember(area) { mutableStateOf("") }
-    val unit = if (area == ListArea.LIVE) "Sender" else "Titel"
+    val unit = if (area == ListArea.LIVE) com.nuvio.tv.core.ui.tr("channels", "Sender") else com.nuvio.tv.core.ui.tr("titles", "Titel")
 
     // Groups by how the names start; a start with only one list goes to "Sonstige".
     val groupCounts = remember(all) { all.groupingBy { it.group }.eachCount() }
@@ -222,7 +222,7 @@ internal fun ListManagerContent(
     val selectedLabel = when {
         q.isNotEmpty() -> null
         selected == KEY_MINE || selected == KEY_ALL -> null
-        selected == KEY_OTHER -> "Sonstige"
+        selected == KEY_OTHER -> com.nuvio.tv.core.ui.tr("Other", "Sonstige")
         else -> selected
     }
 
@@ -231,11 +231,11 @@ internal fun ListManagerContent(
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
     ) {
         SettingsDetailHeader(
-            title = "Listen verwalten",
-            subtitle = "$shownCount von ${all.size} an · Namen genau wie vom Anbieter"
+            title = com.nuvio.tv.core.ui.tr("Manage lists", "Listen verwalten"),
+            subtitle = com.nuvio.tv.core.ui.tr("$shownCount of ${all.size} on · names exactly as your provider sends them", "$shownCount von ${all.size} an · Namen genau wie vom Anbieter")
         )
         SettingsTabRow(
-            labels = listOf("TV", "Filme", "Serien"),
+            labels = listOf("TV", com.nuvio.tv.core.ui.tr("Movies", "Filme"), com.nuvio.tv.core.ui.tr("Series", "Serien")),
             selected = tab,
             first = initialFocusRequester,
             onSelect = { tab = it }
@@ -244,11 +244,11 @@ internal fun ListManagerContent(
             value = query,
             onValueChange = { query = it; if (it.isNotBlank()) selected = KEY_ALL },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = "Suchen, z. B. netflix"
+            placeholder = com.nuvio.tv.core.ui.tr("Search, e.g. netflix", "Suchen, z. B. netflix")
         )
         if (all.isNotEmpty() && shownCount == all.size && q.isEmpty()) {
             Text(
-                text = "Tipp: Wähle links deine Sprache und drücke „Nur … anzeigen“.",
+                text = com.nuvio.tv.core.ui.tr("Tip: pick your language on the left and press “Only … on”.", "Tipp: Wähle links deine Sprache und drücke „Nur … anzeigen“."),
                 fontSize = 13.sp,
                 color = NuvioTheme.colors.TextSecondary
             )
@@ -264,7 +264,7 @@ internal fun ListManagerContent(
             ) {
                 item(key = KEY_MINE) {
                     SettingsActionRow(
-                        title = "Meine Listen",
+                        title = com.nuvio.tv.core.ui.tr("My lists", "Meine Listen"),
                         subtitle = null,
                         value = "$shownCount",
                         onClick = { selected = KEY_MINE; query = "" },
@@ -273,7 +273,7 @@ internal fun ListManagerContent(
                 }
                 item(key = KEY_ALL) {
                     SettingsActionRow(
-                        title = "Alle",
+                        title = com.nuvio.tv.core.ui.tr("All", "Alle"),
                         subtitle = null,
                         value = "${all.size}",
                         onClick = { selected = KEY_ALL; query = "" },
@@ -291,7 +291,7 @@ internal fun ListManagerContent(
                 }
                 if (single.isNotEmpty()) item(key = KEY_OTHER) {
                     SettingsActionRow(
-                        title = "Sonstige",
+                        title = com.nuvio.tv.core.ui.tr("Other", "Sonstige"),
                         subtitle = null,
                         value = "${all.count { it.group in single }}",
                         onClick = { selected = KEY_OTHER; query = "" },
@@ -309,24 +309,24 @@ internal fun ListManagerContent(
                     Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
                         if (selectedLabel != null) {
                             SettingsDialogActionButton(
-                                text = "Nur $selectedLabel anzeigen",
+                                text = com.nuvio.tv.core.ui.tr("Only $selectedLabel on", "Nur $selectedLabel anzeigen"),
                                 onClick = { viewModel.apply(area, show = visible, hide = all.filter { a -> visible.none { it.id == a.id } }) },
                                 primary = true
                             )
                         }
                         SettingsDialogActionButton(
-                            text = if (q.isNotEmpty()) "Alle Treffer an" else "Alle an",
+                            text = if (q.isNotEmpty()) com.nuvio.tv.core.ui.tr("All matches on", "Alle Treffer an") else com.nuvio.tv.core.ui.tr("All on", "Alle an"),
                             onClick = { viewModel.apply(area, show = visible.filter { !it.shown }, hide = emptyList()) }
                         )
                         SettingsDialogActionButton(
-                            text = if (q.isNotEmpty()) "Alle Treffer aus" else "Alle aus",
+                            text = if (q.isNotEmpty()) com.nuvio.tv.core.ui.tr("All matches off", "Alle Treffer aus") else com.nuvio.tv.core.ui.tr("All off", "Alle aus"),
                             onClick = { viewModel.apply(area, show = emptyList(), hide = visible.filter { it.shown }) }
                         )
                     }
                 }
                 if (visible.isEmpty()) item(key = "empty") {
                     Text(
-                        text = if (all.isEmpty()) "Noch keine Listen geladen." else "Keine passenden Listen.",
+                        text = if (all.isEmpty()) com.nuvio.tv.core.ui.tr("No lists loaded yet.", "Noch keine Listen geladen.") else com.nuvio.tv.core.ui.tr("No matching lists.", "Keine passenden Listen."),
                         fontSize = 14.sp,
                         color = NuvioTheme.colors.TextSecondary,
                         modifier = Modifier.padding(8.dp)
@@ -356,8 +356,8 @@ internal fun ListManagerContent(
                 }
                 item(key = "auto_new") {
                     SettingsToggleRow(
-                        title = "Neue Listen automatisch anzeigen",
-                        subtitle = "Aus: Listen, die dein Anbieter später anlegt, bleiben zuerst ausgeblendet.",
+                        title = com.nuvio.tv.core.ui.tr("Show new lists automatically", "Neue Listen automatisch anzeigen"),
+                        subtitle = com.nuvio.tv.core.ui.tr("Off: lists your provider adds later stay hidden at first.", "Aus: Listen, die dein Anbieter später anlegt, bleiben zuerst ausgeblendet."),
                         checked = autoNew,
                         compact = true,
                         onToggle = { viewModel.setAutoNew(area, !autoNew) }
@@ -365,8 +365,8 @@ internal fun ListManagerContent(
                 }
                 item(key = "reset_order") {
                     SettingsActionRow(
-                        title = "Standard-Reihenfolge",
-                        subtitle = "Stellt die Reihenfolge des Anbieters wieder her.",
+                        title = com.nuvio.tv.core.ui.tr("Default order", "Standard-Reihenfolge"),
+                        subtitle = com.nuvio.tv.core.ui.tr("Puts the lists back in your provider's order.", "Stellt die Reihenfolge des Anbieters wieder her."),
                         onClick = { viewModel.resetOrder(area) }
                     )
                 }

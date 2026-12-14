@@ -693,9 +693,9 @@ private fun SportsHub(
             ) {
                 items((-SportsRepository.DAYS_BACK..SportsRepository.DAYS_AHEAD).toList(), key = { it }) { offset ->
                     val label = when (offset) {
-                        -1 -> "Gestern"
-                        0 -> "Heute"
-                        1 -> "Morgen"
+                        -1 -> com.nuvio.tv.core.ui.tr("Yesterday", "Gestern")
+                        0 -> com.nuvio.tv.core.ui.tr("Today", "Heute")
+                        1 -> com.nuvio.tv.core.ui.tr("Tomorrow", "Morgen")
                         else -> dayFmt.format(Date(viewModel.repo.dayStart(offset) + 12 * 3_600_000L))
                     }
                     DisposableEffect(offset) { composedDays += offset; onDispose { composedDays -= offset } }
@@ -731,7 +731,7 @@ private fun SportsHub(
                 ) { pickChip(CHIP_ALL) }
             }
             // Your leagues' tables.
-            item(key = CHIP_TABLES) { FilterIcon("🏆", "Tables", effectiveChip == CHIP_TABLES, upTo, withLabel = true) { pickChip(CHIP_TABLES) } }
+            item(key = CHIP_TABLES) { FilterIcon("🏆", com.nuvio.tv.core.ui.tr("Tables", "Tabellen"), effectiveChip == CHIP_TABLES, upTo, withLabel = true) { pickChip(CHIP_TABLES) } }
             // Each league's own channel (NFL Network, NBA TV…).
             item(key = CHIP_NETWORKS) { FilterIcon("📡", stringResource(R.string.iptv_sports_league_networks), effectiveChip == CHIP_NETWORKS, upTo, withLabel = true) { pickChip(CHIP_NETWORKS) } }
             item(key = "multiview") { FilterIcon("▦", "Multiview", false, upTo, withLabel = true, onClick = onOpenMultiview) }
@@ -861,7 +861,7 @@ private fun SportsHub(
                 onPick = onPick
             )
             LiveText(
-                if (videoOn) "OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row" else "OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row",
+                if (videoOn) com.nuvio.tv.core.ui.tr("OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row", "OK: Spielinfo  ·  OK halten: im Fenster ansehen  ·  ◀ ▶ durch die Reihe") else com.nuvio.tv.core.ui.tr("OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row", "OK: Spielinfo  ·  OK halten: ansehen  ·  ◀ ▶ durch die Reihe"),
                 color = NuvioTheme.colors.TextTertiary, size = 10.sp,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
             )
@@ -908,7 +908,7 @@ private fun SportsHub(
         }
     }
     LiveText(
-        if (videoOn) "OK: game info  ·  Hold OK: watch it in the window" else "OK: game info  ·  Hold OK: watch it",
+        if (videoOn) com.nuvio.tv.core.ui.tr("OK: game info  ·  Hold OK: watch it in the window", "OK: Spielinfo  ·  OK halten: im Fenster ansehen") else com.nuvio.tv.core.ui.tr("OK: game info  ·  Hold OK: watch it", "OK: Spielinfo  ·  OK halten: ansehen"),
         color = NuvioTheme.colors.TextTertiary, size = 10.sp,
         modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
     )
@@ -1045,7 +1045,7 @@ private fun GameList(
             cardRows("week_", sections.weekLong)
         }
         if (sections.finished.isNotEmpty()) {
-            item(key = "done_label") { SectionHeader(if (day < 0 || byDate) "RESULTS" else "FINISHED", count = sections.finished.size) }
+            item(key = "done_label") { SectionHeader(if (day < 0 || byDate) com.nuvio.tv.core.ui.tr("RESULTS", "ERGEBNISSE") else com.nuvio.tv.core.ui.tr("FINISHED", "BEENDET"), count = sections.finished.size) }
             cardRows("done_", sections.finished)
         }
         val hasContent = sections.live.isNotEmpty() || sections.upcoming.isNotEmpty() || sections.finished.isNotEmpty() || sections.weekLong.isNotEmpty()
@@ -1242,7 +1242,7 @@ private fun ScoreboardStrip(
                             .then(if (downTo != null && s == sides.last()) Modifier.focusProperties { down = downTo } else Modifier)
                             .then(if (onTeam != null) Modifier.teamSelectable { onTeam(s) } else Modifier),
                         logo = if (big) 44.dp else 30.dp, name = if (big) 19.sp else 13.sp, score = if (big) 34.sp else 22.sp,
-                        extra = listOfNotNull(s.record, if (s.home) "Startseite" else "Unterwegs").joinToString(" · "),
+                        extra = listOfNotNull(s.record, if (s.home) com.nuvio.tv.core.ui.tr("Home", "Heim") else com.nuvio.tv.core.ui.tr("Away", "Auswärts")).joinToString(" · "),
                         trailing = preGame?.get(s.team.id)?.takeIf { pre }?.let { t -> @Composable { PreGameTeamStats(t, wide) } }
                     )
                 }
@@ -1262,7 +1262,7 @@ private fun EmptyDay(chip: String, loading: Boolean, anyToday: Boolean, followsE
         LiveText(
             when {
                 loading && !anyToday -> stringResource(R.string.iptv_sports_getting_games)
-                chip == CHIP_MINE && followsEmpty -> "You're not following any teams yet."
+                chip == CHIP_MINE && followsEmpty -> com.nuvio.tv.core.ui.tr("You're not following any teams yet.", "Du folgst noch keinen Teams.")
                 chip == CHIP_MINE -> stringResource(R.string.iptv_sports_nothing_teams)
                 chip == CHIP_LIVE -> stringResource(R.string.iptv_sports_nothing_live)
                 else -> stringResource(R.string.iptv_sports_nothing_day)

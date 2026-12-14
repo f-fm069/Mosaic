@@ -181,7 +181,7 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
     SettingsCategory.LIVE_TV -> SettingsSectionSpec(category, stringResource(R.string.iptv_settings_live_tv), Icons.Default.LiveTv, destination = SettingsSectionDestination.Inline)
     SettingsCategory.ON_DEMAND -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_movies_series), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
     SettingsCategory.PLAYLISTS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_playlists), Icons.AutoMirrored.Filled.PlaylistPlay, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.LISTS -> SettingsSectionSpec(category, "Listen verwalten", Icons.AutoMirrored.Filled.List, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.LISTS -> SettingsSectionSpec(category, com.nuvio.tv.core.ui.tr("Manage lists", "Listen verwalten"), Icons.AutoMirrored.Filled.List, destination = SettingsSectionDestination.Inline)
     SettingsCategory.CHANNELS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_channels), Icons.Default.LiveTv, destination = SettingsSectionDestination.Inline)
     SettingsCategory.TMDB -> SettingsSectionSpec(category, stringResource(R.string.mosaic_tab_tmdb), Icons.Default.Movie, destination = SettingsSectionDestination.Inline)
     SettingsCategory.SPORTS -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_sport), Icons.Default.EmojiEvents, destination = SettingsSectionDestination.Inline)

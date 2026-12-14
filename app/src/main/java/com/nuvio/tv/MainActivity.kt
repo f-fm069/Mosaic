@@ -97,6 +97,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -1885,11 +1888,29 @@ private fun LegacySidebarScaffold(
         drawerState = drawerState,
         drawerContent = { drawerValue ->
             if (showSidebar) {
-                val drawerWidth = if (drawerValue == DrawerValue.Open) openDrawerWidth else closedDrawerWidth
+                // Mosaic: the menu slides open like a drawer. Its content is laid out once at the
+                // full width and only the visible part grows (in the layout phase, no
+                // recomposition per frame), so icons and labels never move or reflow.
+                val reveal by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (drawerValue == DrawerValue.Open) 1f else 0f,
+                    animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    label = "mosaicDrawerReveal"
+                )
+                val revealState = rememberUpdatedState(reveal)
+                val closedPx = with(LocalDensity.current) { closedDrawerWidth.roundToPx() }
+                val openPx = with(LocalDensity.current) { openDrawerWidth.roundToPx() }
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(drawerWidth)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(
+                                constraints.copy(minWidth = openPx, maxWidth = openPx)
+                            )
+                            val shown = (closedPx + (openPx - closedPx) * revealState.value).toInt()
+                                .coerceIn(0, openPx)
+                            layout(shown, placeable.height) { placeable.placeRelative(0, 0) }
+                        }
+                        .clipToBounds()
                         .background(NuvioTheme.colors.Background)
                         .padding(NuvioTheme.spacing.card.outer)
                         .selectableGroup()
@@ -1932,8 +1953,9 @@ private fun LegacySidebarScaffold(
                         label = "legacySidebarItemWidth"
                     )
 
-                    if (!isExpanded) {
-                        // Mosaic: the logo at the top of the slim icon bar, as in TiviMate.
+                    if (!(isExpanded && showProfileSelector && activeProfileName.isNotEmpty())) {
+                        // Mosaic: the "M" stays where it is; opening the menu fades the word
+                        // "mosaic" in to its right.
                         androidx.compose.foundation.Image(
                             painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_mark),
                             contentDescription = stringResource(R.string.app_name),
@@ -1942,6 +1964,16 @@ private fun LegacySidebarScaffold(
                                 .padding(top = 30.dp)
                                 .offset(x = 3.dp)
                                 .size(30.dp)
+                        )
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_text),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 36.dp)
+                                .offset(x = 42.dp)
+                                .height(19.dp)
+                                .graphicsLayer { alpha = revealState.value }
                         )
                     }
                     if (isExpanded) {
@@ -1996,13 +2028,6 @@ private fun LegacySidebarScaffold(
                                         )
                                     }
                                 }
-                            } else {
-                                BrandWordmark(
-                                    contentDescription = stringResource(R.string.app_name),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(42.dp)
-                                )
                             }
                         }
                     }
@@ -2021,6 +2046,7 @@ private fun LegacySidebarScaffold(
                                     icon = item.icon,
                                     selected = selectedDrawerRoute == item.route,
                                     expanded = isExpanded,
+                                    reveal = { revealState.value },
                                     badge = item.badge,
                                     trailingIcon = null,
                                     onClick = {
@@ -2045,9 +2071,10 @@ private fun LegacySidebarScaffold(
                                             drawerItems.getOrNull(i + 1)?.let { n -> drawerItemFocusRequesters[n.route]?.let { down = it } }
                                             if (i > 0) drawerItems.getOrNull(i - 1)?.let { p -> drawerItemFocusRequesters[p.route]?.let { up = it } }
                                         }
-                                        .width(itemWidth)
-                                        // Mosaic: in the slimmer icon bar the icons sit in its middle.
-                                        .offset(x = if (isExpanded) NuvioTheme.spacing.md else (-6).dp)
+                                        // Mosaic: one width and place whether the menu is open or
+                                        // not (the drawer clips it), so the icons never move.
+                                        .width(openDrawerItemWidth)
+                                        .offset(x = (-6).dp)
                                 )
                             }
                         }
@@ -2201,6 +2228,7 @@ private fun LegacySidebarButton(
     selected: Boolean,
     expanded: Boolean,
     modifier: Modifier = Modifier,
+    reveal: () -> Float = { if (expanded) 1f else 0f },
     badge: Boolean = false,
     trailingIcon: ImageVector? = null,
     onClick: () -> Unit
@@ -2301,9 +2329,9 @@ private fun LegacySidebarButton(
                     .background(Color(0xFFE53935), CircleShape)
             )
         }
-        if (expanded) {
+        run {
             // Live TV fork: every label the same size, small enough for all of them to fit (see
-            // SidebarLabel).
+            // SidebarLabel). Mosaic: always there, fading in as the menu slides open.
             SidebarLabel(
                 text = label,
                 color = contentColor,
@@ -2312,6 +2340,7 @@ private fun LegacySidebarButton(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = 54.dp, end = if (trailingIcon != null) 44.dp else 14.dp)
+                    .graphicsLayer { alpha = reveal() }
             )
             // Live TV fork: the arrow on an entry that opens its own list.
             if (trailingIcon != null) {

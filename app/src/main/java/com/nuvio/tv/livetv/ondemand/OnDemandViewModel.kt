@@ -474,7 +474,7 @@ class OnDemandViewModel @Inject constructor(
             _home.value = VodHomeState(rows = buildHomeRows(), groups = entries, loading = false)
             homeVersion = versionAtStart
             // Mosaic: the fixed lists were cleared with the rest; fill them again.
-            specialLoaded.toList().forEach { loadSpecials(it) }
+            specialLoaded.toList().forEach { loadSpecials(it, withCatalog = true) }
             enrichHome()
         }
     }
@@ -659,11 +659,19 @@ class OnDemandViewModel @Inject constructor(
 
     private fun specialKey(kind: VodKind, what: String) = "mosaic.$what:${kind.key}"
     private fun isSpecial(uid: String) = uid.startsWith("mosaic.")
-    private fun specialTitle(kind: VodKind, what: String) = when (what) {
-        "mine" -> "Meine Liste"
-        "history" -> "Verlauf"
-        "all" -> if (kind == VodKind.SERIES) "Alle Serien" else "Alle Filme"
-        else -> "Zuletzt hinzugefügt"
+    private fun specialTitle(kind: VodKind, what: String): String {
+        val de = java.util.Locale.getDefault().language == "de"
+        return when (what) {
+            "mine" -> if (de) "Meine Liste" else "My List"
+            "history" -> if (de) "Verlauf" else "History"
+            "all" -> if (kind == VodKind.SERIES) (if (de) "Alle Serien" else "All Series") else (if (de) "Alle Filme" else "All Movies")
+            else -> if (de) "Zuletzt hinzugefügt" else "Recently Added"
+        }
+    }
+
+    /** The four fixed lists before anything is loaded, so they're there at once and nothing moves. */
+    fun placeholderSpecial(kind: VodKind): List<com.nuvio.tv.domain.model.CatalogRow> = specialOrder.map { what ->
+        VodHomeIds.row(uid = specialKey(kind, what), name = specialTitle(kind, what), kind = kind, items = emptyList(), hasMore = true, page = 0)
     }
     private val specialOrder = listOf("mine", "history", "all", "recent")
 
@@ -682,29 +690,41 @@ class OnDemandViewModel @Inject constructor(
         )
     }
 
-    /** Fills the fixed lists for [kind] (again): what you keep, what you're watching, everything, what's new. */
-    fun loadSpecials(kind: VodKind) {
+    /**
+     * Fills the fixed lists for [kind] (again). "Meine Liste" and "Verlauf" are quick and show at
+     * once; with [withCatalog] (once your lists are known) "Alle" and "Zuletzt hinzugefügt" load
+     * side by side and each shows as soon as it's ready.
+     */
+    fun loadSpecials(kind: VodKind, withCatalog: Boolean = true) {
         viewModelScope.launch {
-            val merge = settings.value.vodMergeDuplicates
-            val (sort, seed) = VodSort.parse(settings.value.vodDefaultSort) ?: (VodSort.DEFAULT to 1L)
+            specialLoaded += kind
             homeItems[specialKey(kind, "mine")] = myListItems(kind)
             homeEnded += specialKey(kind, "mine")
             homeItems[specialKey(kind, "history")] = historyItems(kind)
             homeEnded += specialKey(kind, "history")
-            for (what in listOf("all", "recent")) {
-                val key = specialKey(kind, what)
-                val raw = runCatching {
-                    repository.items(kind, null, homeExcluded, what == "recent", HOME_PAGE, 0, if (what == "recent") VodSort.DEFAULT else sort, merge = merge, seed = seed)
-                }.rethrowCancel().getOrDefault(emptyList())
-                val page = dedupe(emptyList(), raw)
-                primePosters(page)
-                homeItems[key] = page
-                homeRead[key] = raw.size
-                if (raw.size < HOME_PAGE) homeEnded += key else homeEnded -= key
-            }
-            specialLoaded += kind
-            _special.value = _special.value + (kind to buildSpecialRowsNow(kind))
+            publishSpecial(kind)
+            if (!withCatalog) return@launch
+            val merge = settings.value.vodMergeDuplicates
+            val (sort, seed) = VodSort.parse(settings.value.vodDefaultSort) ?: (VodSort.DEFAULT to 1L)
+            listOf("all", "recent").map { what ->
+                async {
+                    val key = specialKey(kind, what)
+                    val raw = runCatching {
+                        repository.items(kind, null, homeExcluded, what == "recent", HOME_PAGE, 0, if (what == "recent") VodSort.DEFAULT else sort, merge = merge, seed = seed)
+                    }.rethrowCancel().getOrDefault(emptyList())
+                    val page = dedupe(emptyList(), raw)
+                    primePosters(page)
+                    homeItems[key] = page
+                    homeRead[key] = raw.size
+                    if (raw.size < HOME_PAGE) homeEnded += key else homeEnded -= key
+                    publishSpecial(kind)
+                }
+            }.forEach { it.await() }
         }
+    }
+
+    private fun publishSpecial(kind: VodKind) {
+        _special.value = _special.value + (kind to buildSpecialRowsNow(kind))
     }
 
     private suspend fun myListItems(kind: VodKind): List<VodItem> =
@@ -838,6 +858,25 @@ class OnDemandViewModel @Inject constructor(
             imdbRating = meta.imdbRating ?: base.imdbRating,
             genres = meta.genres.takeIf { it.isNotEmpty() } ?: base.genres
         )
+        localiseDescription(uid, meta.id)
+    }
+
+    /**
+     * Mosaic: addons mostly describe titles in English. With a TMDB key and a TV in another
+     * language, the description is taken from TMDB in that language (English stays if TMDB has none).
+     */
+    private suspend fun localiseDescription(uid: String, metaId: String) {
+        val lang = java.util.Locale.getDefault().language
+        if (lang.isBlank() || lang == "en" || com.nuvio.tv.core.tmdb.TmdbKey.get().isBlank()) return
+        val item = runCatching { repository.itemByUid(uid) }.getOrNull() ?: return
+        val type = if (item.kind == VodKind.SERIES) com.nuvio.tv.domain.model.ContentType.SERIES else com.nuvio.tv.domain.model.ContentType.MOVIE
+        val tmdbId = item.tmdbId?.takeIf { it.isNotBlank() }
+            ?: runCatching { tmdb.ensureTmdbId(metaId, if (item.kind == VodKind.SERIES) "tv" else "movie") }.getOrNull()
+            ?: return
+        val local = runCatching {
+            kotlinx.coroutines.withTimeoutOrNull(5_000) { tmdbMetadata.fetchEnrichment(tmdbId = tmdbId, contentType = type, language = lang) }
+        }.rethrowCancel().getOrNull()?.description?.takeIf { it.isNotBlank() } ?: return
+        homeMatched[uid]?.let { homeMatched[uid] = it.copy(description = local) }
     }
 
     private suspend fun enrichOne(item: VodItem, urgent: Boolean = false) {

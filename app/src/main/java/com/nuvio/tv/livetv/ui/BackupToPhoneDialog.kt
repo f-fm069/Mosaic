@@ -56,10 +56,14 @@ fun BackupToPhoneDialog(onDismiss: () -> Unit) {
     DisposableEffect(ready != null) {
         if (ready == null) return@DisposableEffect onDispose { }
         val h = com.nuvio.tv.livetv.crash.ReportServer.startFile(
-            title = "Mosaic-Sicherung",
-            hint = "Tippe auf den Knopf und speichere die Datei auf deinem Handy. Sie enthält deine " +
-                "Zugangsdaten: Gib sie niemandem weiter. Wiederherstellen: Optionen → Playlists und " +
-                "TV-Programm → Sicherung → Vom Telefon wiederherstellen.",
+            title = com.nuvio.tv.core.ui.tr("Mosaic backup", "Mosaic-Sicherung"),
+            hint = com.nuvio.tv.core.ui.tr(
+                "Tap the button and save the file on your phone. It contains your logins: don't share it. " +
+                    "To restore: Settings → Playlists and TV guide → Backup → Restore from phone.",
+                "Tippe auf den Knopf und speichere die Datei auf deinem Handy. Sie enthält deine " +
+                    "Zugangsdaten: Gib sie niemandem weiter. Wiederherstellen: Optionen → Playlists und " +
+                    "TV-Programm → Sicherung → Vom Telefon wiederherstellen."
+            ),
             fileName = fileName
         ) { backup.orEmpty() }
         handle = h
@@ -71,10 +75,12 @@ fun BackupToPhoneDialog(onDismiss: () -> Unit) {
     }
 
     LiveDialog(onDismiss = onDismiss, width = 760.dp) {
-        LiveText("Sicherung erstellen", size = 20.sp, weight = FontWeight.Bold)
+        LiveText(com.nuvio.tv.core.ui.tr("Create backup", "Sicherung erstellen"), size = 20.sp, weight = FontWeight.Bold)
         LiveText(
-            "Scanne den Code mit deinem Handy (gleiches WLAN) und speichere die Datei. " +
-                "Sie enthält deine Playlists mit Zugangsdaten: Gib sie niemandem weiter.",
+            com.nuvio.tv.core.ui.tr(
+                "Scan the code with your phone (same Wi-Fi) and save the file. It contains your playlists with their logins: don't share it.",
+                "Scanne den Code mit deinem Handy (gleiches WLAN) und speichere die Datei. Sie enthält deine Playlists mit Zugangsdaten: Gib sie niemandem weiter."
+            ),
             color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 4
         )
         Spacer(Modifier.height(12.dp))
@@ -88,18 +94,20 @@ fun BackupToPhoneDialog(onDismiss: () -> Unit) {
             }
             Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    failed -> LiveText("Die Sicherung konnte nicht erstellt werden.", size = 14.sp, maxLines = 2)
-                    ready == null -> LiveText("Sicherung wird vorbereitet …", size = 14.sp)
+                    failed -> LiveText(com.nuvio.tv.core.ui.tr("The backup couldn't be created.", "Die Sicherung konnte nicht erstellt werden."), size = 14.sp, maxLines = 2)
+                    ready == null -> LiveText(com.nuvio.tv.core.ui.tr("Preparing the backup …", "Sicherung wird vorbereitet …"), size = 14.sp)
                     noNetwork -> LiveText(
                         stringResource(R.string.iptv_settings_support_report_no_network),
                         size = 14.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 3
                     )
                     else -> {
-                        LiveText("Oder öffne diese Adresse im Browser deines Handys:", size = 14.sp, maxLines = 2)
+                        LiveText(com.nuvio.tv.core.ui.tr("Or open this address in your phone's browser:", "Oder öffne diese Adresse im Browser deines Handys:"), size = 14.sp, maxLines = 2)
                         handle?.url?.let { LiveText(it, size = 18.sp, weight = FontWeight.Bold) }
                         LiveText(
-                            "Enthalten: Playlists, Programmführer, Listen, Favoriten, Live-TV- und Film-Einstellungen, TMDB-Schlüssel. " +
-                                "Nicht enthalten: Anmeldungen (z. B. OneTube) und die Darstellung.",
+                            com.nuvio.tv.core.ui.tr(
+                                "Included: playlists, TV guides, lists, favourites, Live TV and movie settings, TMDB key. Not included: sign-ins (e.g. OneTube) and appearance.",
+                                "Enthalten: Playlists, Programmführer, Listen, Favoriten, Live-TV- und Film-Einstellungen, TMDB-Schlüssel. Nicht enthalten: Anmeldungen (z. B. OneTube) und die Darstellung."
+                            ),
                             size = 13.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 4
                         )
                     }

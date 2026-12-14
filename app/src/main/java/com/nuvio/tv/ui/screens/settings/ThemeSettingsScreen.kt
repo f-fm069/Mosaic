@@ -248,6 +248,30 @@ fun ThemeSettingsContent(
                         viewModel.onEvent(ThemeSettingsEvent.ToggleAmoledMode(!uiState.amoledMode))
                     }
                 )
+                // Mosaic: "Verbesserte Darstellung und Effekte": Automatisch → Ja → Nein.
+                run {
+                    val effectsContext = androidx.compose.ui.platform.LocalContext.current
+                    val effectsMode = com.nuvio.tv.core.ui.MosaicEffects.mode
+                    SettingsActionRow(
+                        title = stringResource(R.string.mosaic_effects_title),
+                        subtitle = stringResource(R.string.mosaic_effects_subtitle),
+                        value = stringResource(
+                            when (effectsMode) {
+                                com.nuvio.tv.core.ui.MosaicEffects.Mode.AUTO -> R.string.mosaic_effects_auto
+                                com.nuvio.tv.core.ui.MosaicEffects.Mode.ON -> R.string.mosaic_effects_on
+                                com.nuvio.tv.core.ui.MosaicEffects.Mode.OFF -> R.string.mosaic_effects_off
+                            }
+                        ),
+                        onClick = {
+                            val next = when (effectsMode) {
+                                com.nuvio.tv.core.ui.MosaicEffects.Mode.AUTO -> com.nuvio.tv.core.ui.MosaicEffects.Mode.ON
+                                com.nuvio.tv.core.ui.MosaicEffects.Mode.ON -> com.nuvio.tv.core.ui.MosaicEffects.Mode.OFF
+                                com.nuvio.tv.core.ui.MosaicEffects.Mode.OFF -> com.nuvio.tv.core.ui.MosaicEffects.Mode.AUTO
+                            }
+                            com.nuvio.tv.core.ui.MosaicEffects.set(effectsContext, next)
+                        }
+                    )
+                }
                 if (uiState.amoledMode) {
                     SettingsToggleRow(
                         title = stringResource(R.string.appearance_amoled_surfaces_mode),

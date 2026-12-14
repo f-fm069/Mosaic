@@ -203,8 +203,12 @@ fun OnDemandHomeScreen(
     }
     // Mosaic: Meine Liste, Verlauf, Alle and Zuletzt hinzugefügt for the list view, filled once the
     // page is built (and Verlauf again after watching something).
+    // Meine Liste and Verlauf straight away; Alle and Zuletzt hinzugefügt once your lists are known.
+    LaunchedEffect(shownKind, vodSettings.vodListView, resumes) {
+        if (vodSettings.vodListView) viewModel.loadSpecials(shownKind, withCatalog = false)
+    }
     LaunchedEffect(shownKind, vodSettings.vodListView, state.rows.isNotEmpty(), resumes) {
-        if (vodSettings.vodListView && state.rows.isNotEmpty()) viewModel.loadSpecials(shownKind)
+        if (vodSettings.vodListView && state.rows.isNotEmpty()) viewModel.loadSpecials(shownKind, withCatalog = true)
     }
     val homeRows = remember(rows) { rows.map { HomeRow.Catalog(it) } }
     val gridItems = remember(rows) {
@@ -402,7 +406,7 @@ fun OnDemandHomeScreen(
                 )
             }
             vodSettings.vodListView -> OnDemandListGrid(
-                rows = special[shownKind].orEmpty() + rows,
+                rows = (special[shownKind] ?: remember(shownKind) { viewModel.placeholderSpecial(shownKind) }) + rows,
                 posterCardStyle = posterCardStyle,
                 showLabels = ui.posterLabelsEnabled,
                 onOpen = { open(it) },
@@ -556,10 +560,10 @@ fun OnDemandHomeScreen(
             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                 val kept = item.uid in myList
                 com.nuvio.tv.livetv.ui.MenuItem(
-                    if (kept) "Von Meine Liste entfernen" else "Zu Meine Liste hinzufügen",
+                    if (kept) com.nuvio.tv.core.ui.tr("Remove from My List", "Von Meine Liste entfernen") else com.nuvio.tv.core.ui.tr("Add to My List", "Zu Meine Liste hinzufügen"),
                     Modifier.focusRequester(first)
                 ) { cardMenu = null; viewModel.toggleMyList(item) }
-                com.nuvio.tv.livetv.ui.MenuItem("Weitere Optionen") { cardMenu = null; moreOptions(VodHomeIds.metaId(item.uid)) }
+                com.nuvio.tv.livetv.ui.MenuItem(com.nuvio.tv.core.ui.tr("More options", "Weitere Optionen")) { cardMenu = null; moreOptions(VodHomeIds.metaId(item.uid)) }
                 com.nuvio.tv.livetv.ui.MenuItem(stringResource(R.string.iptv_od_fix_poster)) { cardMenu = null; fixFor = item }
             }
         }

@@ -48,4 +48,14 @@
     <string name="mosaic_export_lists_dialog_hint">"Öffne die Adresse an einem Computer oder Handy im selben WLAN. Die Seite zeigt nur Listennamen und Anzahl: keine Server-Adresse, keine Zugangsdaten, keine Sender-Links."</string>
     <string name="mosaic_export_lists_loading">"Listennamen werden gesammelt …"</string>
     <string name="mosaic_export_lists_open_address">"Öffne diese Adresse im Browser:"</string>
+    <!-- Mosaic 0.25 -->
+    <string name="mosaic_effects_title">Verbesserte Darstellung und Effekte</string>
+    <string name="mosaic_effects_subtitle">Weiche Seitenwechsel und Überblendungen. Automatisch entscheidet nach der Leistung des Geräts.</string>
+    <string name="mosaic_effects_auto">Automatisch</string>
+    <string name="mosaic_effects_on">Ja</string>
+    <string name="mosaic_effects_off">Nein</string>
+    <string name="mosaic_hint_hold_ok">OK halten: Zu Meine Liste</string>
+    <string name="mosaic_od_mine_empty">Noch leer. Halte OK auf einem Titel gedrückt und wähle „Zu Meine Liste hinzufügen“.</string>
+    <string name="mosaic_od_history_empty">Hier erscheint, was du angefangen und noch nicht zu Ende geschaut hast.</string>
+    <string name="mosaic_od_list_empty">Diese Liste ist leer.</string>
 </resources>

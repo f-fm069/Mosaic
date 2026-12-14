@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.togetherWith
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.livetv.ui.LiveText
@@ -144,8 +145,29 @@ internal fun OnDemandListGrid(
     }
 
     val colors = NuvioTheme.colors
-    // Above the posters: the highlighted title; on the list, the list's first title.
-    val shown = focused ?: items.firstOrNull()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val effects = com.nuvio.tv.core.ui.MosaicEffects.enabled
+    // Above the posters: the highlighted title; on the list, the list's first title. With the
+    // effects on it waits a moment while you scroll quickly, so in-between titles are skipped.
+    val wanted = focused ?: items.firstOrNull()
+    var settled by remember { mutableStateOf(wanted) }
+    LaunchedEffect(wanted, effects) {
+        if (effects && settled != null && wanted?.id != settled?.id) kotlinx.coroutines.delay(150)
+        settled = wanted
+    }
+    val shown = settled
+    // The neighbours' pictures are fetched ahead (effects on), so the next one is just there.
+    LaunchedEffect(shown?.id, effects) {
+        if (!effects || shown == null) return@LaunchedEffect
+        val i = items.indexOfFirst { it.id == shown.id }
+        if (i < 0) return@LaunchedEffect
+        val loader = coil3.SingletonImageLoader.get(context)
+        items.subList(i + 1, (i + 5).coerceAtMost(items.size)).forEach { next ->
+            (next.background ?: next.landscapePoster)?.takeIf { it.isNotBlank() }?.let { url ->
+                loader.enqueue(coil3.request.ImageRequest.Builder(context).data(url).size(1280, 720).build())
+            }
+        }
+    }
     Row(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -190,20 +212,37 @@ internal fun OnDemandListGrid(
 
         Box(Modifier.weight(1f).fillMaxHeight()) {
             // ------------------------------------------------------------ the title's picture, fading out
-            val picture = shown?.let { it.background ?: it.landscapePoster }
-            if (!picture.isNullOrBlank()) {
+            val picture = shown?.let { it.background ?: it.landscapePoster }?.takeIf { it.isNotBlank() }
+            // Loaded at screen size (not the original, often 4K), which saves memory and time.
+            val pictureRequest = remember(picture) {
+                picture?.let { coil3.request.ImageRequest.Builder(context).data(it).size(1280, 720).build() }
+            }
+            val backdrop: @Composable (coil3.request.ImageRequest) -> Unit = { request ->
+                Box(Modifier.fillMaxSize()) {
+                    coil3.compose.AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            if (pictureRequest != null || effects) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
                         .fillMaxWidth(0.78f)
                         .height(300.dp)
                 ) {
-                    coil3.compose.AsyncImage(
-                        model = picture,
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    if (effects) {
+                        androidx.compose.animation.Crossfade(
+                            targetState = pictureRequest,
+                            animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                            label = "mosaicBackdrop"
+                        ) { request -> if (request != null) backdrop(request) }
+                    } else if (pictureRequest != null) {
+                        backdrop(pictureRequest)
+                    }
                     Box(
                         Modifier.fillMaxSize().background(
                             androidx.compose.ui.graphics.Brush.horizontalGradient(
@@ -228,30 +267,59 @@ internal fun OnDemandListGrid(
                         .fillMaxWidth()
                         .height(196.dp)
                         .padding(top = 24.dp, end = 110.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (shown != null) {
-                        LiveText(shown.name, size = 26.sp, weight = FontWeight.Bold, maxLines = 1, shadow = true)
-                        val meta = listOfNotNull(
-                            shown.releaseInfo?.takeIf { it.isNotBlank() },
-                            shown.runtime?.takeIf { it.isNotBlank() },
-                            shown.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
-                            shown.imdbRating?.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.GERMANY, "%.1f", it) }
-                        ).joinToString("  ·  ")
-                        if (meta.isNotBlank()) LiveText(meta, size = 15.sp, color = colors.TextPrimary, shadow = true)
-                        shown.description?.takeIf { it.isNotBlank() }?.let {
-                            LiveText(it, size = 14.sp, color = colors.TextSecondary, maxLines = 4, shadow = true)
+                    val info: @Composable (com.nuvio.tv.domain.model.MetaPreview?) -> Unit = { title ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (title != null) {
+                                LiveText(title.name, size = 26.sp, weight = FontWeight.Bold, maxLines = 1, shadow = true)
+                                val meta = listOfNotNull(
+                                    title.releaseInfo?.takeIf { it.isNotBlank() },
+                                    title.runtime?.takeIf { it.isNotBlank() },
+                                    title.genres.take(3).joinToString(", ").takeIf { it.isNotBlank() },
+                                    title.imdbRating?.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it) }
+                                ).joinToString("  ·  ")
+                                if (meta.isNotBlank()) LiveText(meta, size = 15.sp, color = colors.TextPrimary, shadow = true)
+                                title.description?.takeIf { it.isNotBlank() }?.let {
+                                    LiveText(it, size = 14.sp, color = colors.TextSecondary, maxLines = 4, shadow = true)
+                                }
+                            }
                         }
+                    }
+                    if (effects) {
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = shown,
+                            contentKey = { it?.id },
+                            transitionSpec = {
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) togetherWith
+                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))
+                            },
+                            label = "mosaicTitleInfo"
+                        ) { title -> info(title) }
+                    } else {
+                        info(shown)
                     }
                 }
 
                 // ------------------------------------------------------------ the list's name, small
                 if (row != null) {
-                    LiveText(
-                        row.catalogName,
-                        size = 15.sp, weight = FontWeight.SemiBold, color = colors.TextSecondary,
-                        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LiveText(
+                            row.catalogName,
+                            size = 15.sp, weight = FontWeight.SemiBold, color = colors.TextSecondary,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        // How to keep a title: a quiet hint, as few people find a long press.
+                        if (items.isNotEmpty()) {
+                            LiveText(
+                                androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_hint_hold_ok),
+                                size = 13.sp, color = colors.TextTertiary, maxLines = 1
+                            )
+                        }
+                    }
                 }
 
                 // ------------------------------------------------------------ its posters
@@ -314,11 +382,14 @@ internal fun OnDemandListGrid(
 /** Mosaic's fixed lists (Meine Liste, Verlauf, Alle, Zuletzt hinzugefügt) have ids starting "mosaic.". */
 private fun isFixedList(id: String) = id.startsWith("mosaic.")
 
-private fun emptyText(id: String): String = when {
-    id.startsWith("mosaic.mine") -> "Noch leer. Halte OK auf einem Titel gedrückt und wähle „Zu Meine Liste hinzufügen“."
-    id.startsWith("mosaic.history") -> "Hier erscheint, was du angefangen und noch nicht zu Ende geschaut hast."
-    else -> "Diese Liste ist leer."
-}
+@Composable
+private fun emptyText(id: String): String = androidx.compose.ui.res.stringResource(
+    when {
+        id.startsWith("mosaic.mine") -> com.nuvio.tv.R.string.mosaic_od_mine_empty
+        id.startsWith("mosaic.history") -> com.nuvio.tv.R.string.mosaic_od_history_empty
+        else -> com.nuvio.tv.R.string.mosaic_od_list_empty
+    }
+)
 
 /** One list on the left: highlighted when focused, marked when it's the one shown. */
 @Composable

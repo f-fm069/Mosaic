@@ -100,7 +100,7 @@ a.b{display:inline-block;font-size:17px;padding:14px 20px;border-radius:10px;bac
 </style></head><body>
 <h1>${esc(title)}</h1>
 <p>${esc(hint)}</p>
-<a class="b" href="/$token/file" download="${esc(fileName)}">${esc(fileName)} herunterladen</a>
+<a class="b" href="/$token/file" download="${esc(fileName)}">${esc(com.nuvio.tv.core.ui.tr("Download ", "Herunterladen: ") + fileName)}</a>
 </body></html>"""
 
     private fun bind(): ServerSocket? {
