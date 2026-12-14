@@ -1908,6 +1908,10 @@ private fun PlaybackNavHost(
                     navController.navigate(Screen.LiveTvPlayer.route) { launchSingleTop = true }
                 },
                 onOpenSettings = { navController.navigate(Screen.LiveTvSettings.route) },
+                onOpenLists = {
+                    com.nuvio.tv.ui.screens.settings.ListManagerLaunch.open(0)
+                    navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                },
                 // Recordings opens from the guide now (Back comes back to the guide).
                 onOpenRecordings = { navController.navigate(Screen.Recordings.route) { launchSingleTop = true } },
                 onOpenMultiview = { navController.navigate(Screen.LiveTvMultiview.route) { launchSingleTop = true } },
@@ -2130,6 +2134,12 @@ private fun PlaybackNavHost(
                     // What this search shows is set for On Demand in Live TV settings.
                     com.nuvio.tv.livetv.ui.LiveTvSearchBridge.origin.value = com.nuvio.tv.livetv.ui.LiveTvSearchBridge.ON_DEMAND
                     navController.navigate(Screen.Search.route) { launchSingleTop = true }
+                },
+                onManageLists = { kind ->
+                    com.nuvio.tv.ui.screens.settings.ListManagerLaunch.open(
+                        if (kind == com.nuvio.tv.livetv.ondemand.VodKind.SERIES) 2 else 1
+                    )
+                    navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 }
             )
         }
@@ -2185,6 +2195,12 @@ private fun PlaybackNavHost(
                     // What this search shows is set for On Demand in Live TV settings.
                     com.nuvio.tv.livetv.ui.LiveTvSearchBridge.origin.value = com.nuvio.tv.livetv.ui.LiveTvSearchBridge.ON_DEMAND
                     navController.navigate(Screen.Search.route) { launchSingleTop = true }
+                },
+                onManageLists = { kind ->
+                    com.nuvio.tv.ui.screens.settings.ListManagerLaunch.open(
+                        if (kind == com.nuvio.tv.livetv.ondemand.VodKind.SERIES) 2 else 1
+                    )
+                    navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 }
             )
         }

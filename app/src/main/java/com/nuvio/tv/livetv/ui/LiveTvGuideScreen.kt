@@ -190,7 +190,9 @@ fun LiveTvGuideScreen(
     onReturnTo: (String) -> Unit = {},
     viewModel: LiveTvViewModel = hiltViewModel(),
     onOpenMultiview: () -> Unit = {},
-    onOpenSportsMultiview: (Int, String?) -> Unit = { _, _ -> onOpenMultiview() }
+    onOpenSportsMultiview: (Int, String?) -> Unit = { _, _ -> onOpenMultiview() },
+    /** Mosaic: Settings → Listen verwalten (shown while no list is on). */
+    onOpenLists: () -> Unit = onOpenSettings
 ) {
     // Hold the first draw until the saved settings and menu look are read. Before that the guide
     // only has the built-in defaults, and it drew one frame of the old look, then redrew.
@@ -210,6 +212,7 @@ fun LiveTvGuideScreen(
         onOpenNuvioSearch = onOpenNuvioSearch,
         onReturnToSports = onReturnToSports,
         onReturnTo = onReturnTo,
+        onOpenLists = onOpenLists,
         viewModel = viewModel
     )
 }
@@ -227,6 +230,7 @@ private fun LiveTvGuideScreenBody(
     /** Full screen was opened from the Sports page: Back goes back there. */
     onReturnToSports: () -> Unit = {},
     onReturnTo: (String) -> Unit = {},
+    onOpenLists: () -> Unit = onOpenSettings,
     viewModel: LiveTvViewModel = hiltViewModel()
 ) {
     // Full screen happens right here, TiviMate style: the same video view grows from the
@@ -1738,6 +1742,13 @@ private fun LiveTvGuideScreenBody(
                                 else stringResource(R.string.iptv_guide_no_channels_match, ui.searchQuery),
                                 body = stringResource(R.string.iptv_guide_search_help),
                                 action = null
+                            )
+                            // Mosaic: every list is switched off (new playlists start that way).
+                            channels.isEmpty() && ui.allVisibleChannels.isEmpty() && !status.loading -> EmptyGuideMessage(
+                                title = stringResource(R.string.mosaic_lists_none_title),
+                                body = stringResource(R.string.mosaic_lists_none_body),
+                                action = stringResource(R.string.mosaic_lists_choose),
+                                onAction = onOpenLists
                             )
                             channels.isEmpty() -> EmptyGuideMessage(
                                 title = stringResource(R.string.iptv_guide_no_channels_group),

@@ -255,6 +255,9 @@ fun SettingsScreen(
                 ?: SettingsCategory.APPEARANCE
         )
     }
+    // Mosaic: opened straight into "Listen verwalten" (e.g. from the hint while no list is on):
+    // its page takes focus at once, full screen.
+    val launchedIntoLists = remember { SettingsLaunch.pendingCategory == SettingsCategory.LISTS }
     // A shortcut only chooses the first screen; the next visit starts normally.
     LaunchedEffect(Unit) { SettingsLaunch.pendingCategory = null }
     val railFocusRequesters = remember(visibleSections) {
@@ -304,7 +307,7 @@ fun SettingsScreen(
     // Saveable so it survives a trip out to one of the screens a category opens. The pane bounces
     // focus back to the rail whenever it gains focus while this is false, so a plain remember made
     // every return from those screens land on the rail rather than where the user had been.
-    var allowDetailAutofocus by rememberSaveable { mutableStateOf(false) }
+    var allowDetailAutofocus by rememberSaveable { mutableStateOf(launchedIntoLists) }
     var detailHasFocus by remember { mutableStateOf(false) }
     // The rail item that last had focus. Not the same as the selected category: an external
     // category such as tracking never becomes the selected one, and moving along the rail without
@@ -771,11 +774,14 @@ fun SettingsScreen(
                     }
                 }
             } else {
+            // Mosaic: "Listen verwalten" uses the whole width while you work in it; the
+            // categories come back with Back.
+            val listsFullScreen = selectedCategory == SettingsCategory.LISTS && detailHasFocus
             Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
             ) {
-                Box(
+                if (!listsFullScreen) Box(
                     modifier = Modifier
                         .width(250.dp)
                         .fillMaxHeight()

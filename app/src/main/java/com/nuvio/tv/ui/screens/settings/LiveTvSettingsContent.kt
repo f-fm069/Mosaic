@@ -172,10 +172,16 @@ internal fun LiveTabRow(selected: LiveTvPage, first: FocusRequester?, onSelect: 
 /** Mosaic: the same row of tabs for the pages that hold several pages (Darstellung, Filme und Serien, Erweitert). */
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-internal fun SettingsTabRow(labels: List<String>, selected: Int, first: FocusRequester?, onSelect: (Int) -> Unit) {
+internal fun SettingsTabRow(
+    labels: List<String>,
+    selected: Int,
+    first: FocusRequester?,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    onSelect: (Int) -> Unit
+) {
     var rowHasFocus by remember { mutableStateOf(false) }
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth()
+        modifier
             .horizontalScroll(androidx.compose.foundation.rememberScrollState())
             .onFocusChanged { rowHasFocus = it.hasFocus }
             .focusGroup(),

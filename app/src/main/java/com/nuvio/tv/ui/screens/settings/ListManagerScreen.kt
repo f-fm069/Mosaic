@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -182,6 +183,22 @@ class ListManagerViewModel @Inject constructor(
     }
 }
 
+/**
+ * Mosaic: opens "Listen verwalten" on a tab (0 TV, 1 Filme, 2 Serien) from elsewhere, e.g. the
+ * hint shown while no list is on. Set right before navigating to Settings; used once.
+ */
+object ListManagerLaunch {
+    @Volatile var pendingTab: Int? = null
+        private set
+
+    fun open(tab: Int) {
+        pendingTab = tab
+        SettingsLaunch.pendingCategory = SettingsCategory.LISTS
+    }
+
+    internal fun take(): Int? = pendingTab.also { pendingTab = null }
+}
+
 private const val KEY_MINE = "\u0000mine"
 private const val KEY_ALL = "\u0000all"
 private const val KEY_OTHER = "\u0000other"
@@ -192,10 +209,10 @@ internal fun ListManagerContent(
     initialFocusRequester: FocusRequester? = null,
     viewModel: ListManagerViewModel = hiltViewModel()
 ) {
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(ListManagerLaunch.take() ?: 0) }
     val area = ListArea.entries[tab.coerceIn(0, ListArea.entries.lastIndex)]
     val all by viewModel.listsOf(area).collectAsStateWithLifecycle()
-    val autoNew by remember(area) { viewModel.autoNew(area) }.collectAsStateWithLifecycle(initialValue = true)
+    val autoNew by remember(area) { viewModel.autoNew(area) }.collectAsStateWithLifecycle(initialValue = false)
     var selected by remember(area) { mutableStateOf(KEY_ALL) }
     var query by remember(area) { mutableStateOf("") }
     val unit = if (area == ListArea.LIVE) com.nuvio.tv.core.ui.tr("channels", "Sender") else com.nuvio.tv.core.ui.tr("titles", "Titel")
@@ -234,21 +251,33 @@ internal fun ListManagerContent(
             title = com.nuvio.tv.core.ui.tr("Manage lists", "Listen verwalten"),
             subtitle = com.nuvio.tv.core.ui.tr("$shownCount of ${all.size} on · names exactly as your provider sends them", "$shownCount von ${all.size} an · Namen genau wie vom Anbieter")
         )
-        SettingsTabRow(
-            labels = listOf("TV", com.nuvio.tv.core.ui.tr("Movies", "Filme"), com.nuvio.tv.core.ui.tr("Series", "Serien")),
-            selected = tab,
-            first = initialFocusRequester,
-            onSelect = { tab = it }
-        )
-        NuvioTextField(
-            value = query,
-            onValueChange = { query = it; if (it.isNotBlank()) selected = KEY_ALL },
+        // The tabs and the search in one row, so more lists fit below.
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            placeholder = com.nuvio.tv.core.ui.tr("Search, e.g. netflix", "Suchen, z. B. netflix")
-        )
-        if (all.isNotEmpty() && shownCount == all.size && q.isEmpty()) {
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+        ) {
+            SettingsTabRow(
+                labels = listOf("TV", com.nuvio.tv.core.ui.tr("Movies", "Filme"), com.nuvio.tv.core.ui.tr("Series", "Serien")),
+                selected = tab,
+                first = initialFocusRequester,
+                modifier = Modifier,
+                onSelect = { tab = it }
+            )
+            NuvioTextField(
+                value = query,
+                onValueChange = { query = it; if (it.isNotBlank()) selected = KEY_ALL },
+                modifier = Modifier.weight(1f),
+                placeholder = com.nuvio.tv.core.ui.tr("Search, e.g. netflix", "Suchen, z. B. netflix")
+            )
+        }
+        if (all.isNotEmpty() && q.isEmpty() && (shownCount == all.size || shownCount == 0)) {
             Text(
-                text = com.nuvio.tv.core.ui.tr("Tip: pick your language on the left and press “Only … on”.", "Tipp: Wähle links deine Sprache und drücke „Nur … anzeigen“."),
+                text = if (shownCount == 0) {
+                    com.nuvio.tv.core.ui.tr("All lists are off. Switch on the ones you want to see.", "Alle Listen sind aus. Schalte die ein, die du sehen möchtest.")
+                } else {
+                    com.nuvio.tv.core.ui.tr("Tip: pick your language on the left and press “Only … on”.", "Tipp: Wähle links deine Sprache und drücke „Nur … anzeigen“.")
+                },
                 fontSize = 13.sp,
                 color = NuvioTheme.colors.TextSecondary
             )
@@ -259,7 +288,7 @@ internal fun ListManagerContent(
         ) {
             // ---------------------------------------------------------------- left: how names start
             LazyColumn(
-                modifier = Modifier.width(240.dp).fillMaxHeight(),
+                modifier = Modifier.width(210.dp).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 item(key = KEY_MINE) {
@@ -350,8 +379,8 @@ internal fun ListManagerContent(
                                 }
                             )
                         }
-                        SettingsDialogActionButton(text = "▲", onClick = { viewModel.move(area, all, visible, list.id, -1) })
-                        SettingsDialogActionButton(text = "▼", onClick = { viewModel.move(area, all, visible, list.id, 1) })
+                        MoveButton(text = "▲", onClick = { viewModel.move(area, all, visible, list.id, -1) })
+                        MoveButton(text = "▼", onClick = { viewModel.move(area, all, visible, list.id, 1) })
                     }
                 }
                 item(key = "auto_new") {
@@ -371,6 +400,24 @@ internal fun ListManagerContent(
                     )
                 }
             }
+        }
+    }
+}
+
+/** A small ▲ / ▼ button, so the list names get the room. */
+@Composable
+private fun MoveButton(text: String, onClick: () -> Unit) {
+    androidx.tv.material3.Button(
+        onClick = onClick,
+        modifier = Modifier.width(44.dp).height(36.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        colors = androidx.tv.material3.ButtonDefaults.colors(
+            containerColor = NuvioTheme.colors.BackgroundCard,
+            contentColor = NuvioTheme.colors.TextPrimary
+        )
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(text = text, fontSize = 13.sp)
         }
     }
 }

@@ -58,4 +58,8 @@
     <string name="mosaic_od_mine_empty">Nothing here yet. Hold OK on a title and choose “Add to My List”.</string>
     <string name="mosaic_od_history_empty">What you started and haven\'t finished shows up here.</string>
     <string name="mosaic_od_list_empty">This list is empty.</string>
+    <string name="mosaic_lists_choose">Choose lists</string>
+    <string name="mosaic_lists_none_on">No list is switched on yet.</string>
+    <string name="mosaic_lists_none_title">No lists switched on yet</string>
+    <string name="mosaic_lists_none_body">Choose in Manage lists which lists you want to see.</string>
 </resources>

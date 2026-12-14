@@ -88,6 +88,8 @@ fun OnDemandHomeScreen(
     onOpenSearch: () -> Unit,
     /** Home's own trailer lookup and results (trailers follow Nuvio's trailer settings). */
     trailers: OnDemandTrailers? = null,
+    /** Mosaic: opens Settings → Listen verwalten on this page's tab. */
+    onManageLists: (VodKind) -> Unit = {},
     viewModel: OnDemandViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -405,7 +407,7 @@ fun OnDemandHomeScreen(
                     }
                 )
             }
-            vodSettings.vodListView -> OnDemandListGrid(
+            vodSettings.vodListView -> androidx.compose.runtime.key(shownKind) { OnDemandListGrid(
                 rows = (special[shownKind] ?: remember(shownKind) { viewModel.placeholderSpecial(shownKind) }) + rows,
                 posterCardStyle = posterCardStyle,
                 showLabels = ui.posterLabelsEnabled,
@@ -415,8 +417,9 @@ fun OnDemandHomeScreen(
                 onEnrich = { uid -> viewModel.enrichSeeAll(uid) },
                 onStopEnrich = { viewModel.stopSeeAll() },
                 isWatched = isWatched,
-                onLongPress = longPress
-            )
+                onLongPress = longPress,
+                onManageLists = { onManageLists(shownKind) }
+            ) }
             else -> when (ui.homeLayout) {
                 HomeLayout.CLASSIC -> ClassicHomeContent(
                     uiState = ui,

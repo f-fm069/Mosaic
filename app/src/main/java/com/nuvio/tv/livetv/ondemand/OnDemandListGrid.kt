@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,8 @@ internal object OnDemandListReturn {
     @Volatile var selectedUid: String? = null
     @Volatile var focusedId: String? = null
     @Volatile var inGrid: Boolean = false
+    /** Set when a title is opened; the next list view picks up where it was, then clears it. */
+    @Volatile var backFromTitle: Boolean = false
 }
 
 /**
@@ -79,14 +83,34 @@ internal fun OnDemandListGrid(
     onEnrich: (uid: String) -> Unit,
     onStopEnrich: () -> Unit,
     isWatched: (MetaPreview) -> Boolean,
-    onLongPress: (MetaPreview) -> Unit
+    onLongPress: (MetaPreview) -> Unit,
+    /** Opens "Listen verwalten" (shown as an entry while none of the provider's lists is on). */
+    onManageLists: () -> Unit = {}
 ) {
-    var selectedUid by remember {
-        mutableStateOf(OnDemandListReturn.selectedUid?.takeIf { uid -> rows.any { it.catalogId == uid } } ?: rows.firstOrNull()?.catalogId)
+    // Back from a title: the same list and title again. Otherwise (opened from the menu, or
+    // switched between Movies and Series) the first of your own lists, with its first poster.
+    val restoring = remember {
+        OnDemandListReturn.backFromTitle.also { OnDemandListReturn.backFromTitle = false }
     }
+    fun firstOwn(rs: List<CatalogRow>) = rs.firstOrNull { !isFixedList(it.catalogId) }?.catalogId
+    var selectedUid by remember {
+        mutableStateOf(
+            (if (restoring) OnDemandListReturn.selectedUid?.takeIf { uid -> rows.any { it.catalogId == uid } } else null)
+                ?: firstOwn(rows)
+                ?: rows.firstOrNull()?.catalogId
+        )
+    }
+    // Until the user presses a key, the start may still move to the first own list and its
+    // first poster as they come in (the provider's lists load after the fixed ones).
+    var autoStart by remember { mutableStateOf(!restoring) }
+    val startedAt = remember { System.currentTimeMillis() }
     // The list may change (a different tab, lists switched off): stay on one that exists.
     LaunchedEffect(rows.map { it.catalogId }) {
-        if (rows.none { it.catalogId == selectedUid }) selectedUid = rows.firstOrNull()?.catalogId
+        if (rows.none { it.catalogId == selectedUid }) {
+            selectedUid = firstOwn(rows) ?: rows.firstOrNull()?.catalogId
+        } else if (autoStart && selectedUid?.let(::isFixedList) != false) {
+            firstOwn(rows)?.let { selectedUid = it }
+        }
     }
     val row = rows.firstOrNull { it.catalogId == selectedUid }
     val items = row?.items.orEmpty()
@@ -131,6 +155,7 @@ internal fun OnDemandListGrid(
 
     // Coming back from a title: onto that title again; otherwise onto the highlighted list.
     LaunchedEffect(Unit) {
+        if (!restoring) return@LaunchedEffect
         val backToCard = OnDemandListReturn.inGrid && !OnDemandListReturn.focusedId.isNullOrBlank()
         if (backToCard) {
             val index = items.indexOfFirst { it.id == OnDemandListReturn.focusedId }
@@ -140,6 +165,25 @@ internal fun OnDemandListGrid(
             withFrameNanos { }
             if (backToCard && runCatching { restoredCard.requestFocus() }.isSuccess) return@LaunchedEffect
             val uid = selectedUid ?: return@LaunchedEffect
+            if (runCatching { listRequester(uid).requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
+
+    // A fresh start: onto the first poster of the highlighted list as soon as it has one
+    // (meanwhile onto the list itself), unless the user has already moved.
+    LaunchedEffect(autoStart, selectedUid, items.isNotEmpty()) {
+        if (!autoStart) return@LaunchedEffect
+        if (System.currentTimeMillis() - startedAt > 15_000L) { autoStart = false; return@LaunchedEffect }
+        val uid = selectedUid ?: return@LaunchedEffect
+        if (items.isNotEmpty()) {
+            runCatching { gridState.scrollToItem(0) }
+            repeat(10) {
+                withFrameNanos { }
+                if (runCatching { firstCard.requestFocus() }.isSuccess) { autoStart = false; return@LaunchedEffect }
+            }
+        }
+        repeat(8) {
+            withFrameNanos { }
             if (runCatching { listRequester(uid).requestFocus() }.isSuccess) return@LaunchedEffect
         }
     }
@@ -169,7 +213,12 @@ internal fun OnDemandListGrid(
         }
     }
     Row(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) autoStart = false
+                false
+            },
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // ------------------------------------------------------------ left: your lists, from the top
@@ -207,6 +256,32 @@ internal fun OnDemandListGrid(
                     }
                 )
               }
+            }
+            // None of the provider's lists is on yet: a way straight to choosing them.
+            if (rows.none { !isFixedList(it.catalogId) }) {
+                item(key = "mosaic.manage_lists") {
+                    Column {
+                        Box(
+                            Modifier
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color.White.copy(alpha = 0.15f))
+                        )
+                        ListEntry(
+                            name = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_lists_choose),
+                            selected = false,
+                            requester = remember { FocusRequester() },
+                            onClick = onManageLists,
+                            onFocused = {}
+                        )
+                        LiveText(
+                            androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_lists_none_on),
+                            size = 13.sp, color = colors.TextTertiary, maxLines = 3,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -357,13 +432,13 @@ internal fun OnDemandListGrid(
                                         else -> null
                                     },
                                     isWatched = isWatched(item),
-                                    onLongPress = { onLongPress(item) },
+                                    onLongPress = { OnDemandListReturn.backFromTitle = true; onLongPress(item) },
                                     onFocused = {
                                         focusedId = item.id
                                         OnDemandListReturn.focusedId = item.id
                                         onFocus(item)
                                     },
-                                    onClick = { onOpen(item.id) }
+                                    onClick = { OnDemandListReturn.backFromTitle = true; onOpen(item.id) }
                                 )
                             }
                             if (row?.hasMore == true) {

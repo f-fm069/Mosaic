@@ -1627,7 +1627,6 @@ class LiveTvPreferences @Inject constructor(
         ListArea.SERIES -> Keys.knownSeries
     }
 
-    /** Whether lists the provider adds later show up by themselves (default yes). */
     /** Mosaic: "Meine Liste" for Movies and Series: the titles' uids, the latest added first. */
     val vodMyList: Flow<List<String>> = kotlinx.coroutines.flow.combine(store.data, profileManager.activeProfileId) { p, id ->
         p[own(Keys.vodMyList, id)].orEmpty().split('\n').filter { it.isNotBlank() }
@@ -1643,28 +1642,27 @@ class LiveTvPreferences @Inject constructor(
         }
     }
 
-    fun autoShowNew(area: ListArea): Flow<Boolean> = store.data.map { it[autoNewKey(area)] ?: true }
+    /** Whether lists the provider adds later show up by themselves (Mosaic 0.26: default no). */
+    fun autoShowNew(area: ListArea): Flow<Boolean> = store.data.map { it[autoNewKey(area)] ?: false }
 
     suspend fun setAutoShowNew(area: ListArea, on: Boolean) {
         store.edit { it[autoNewKey(area)] = on }
     }
 
     /**
-     * With "show new lists" off, a list that has appeared since the last check starts hidden.
-     * The first check only notes what is there. Only this switch's own list is written to:
-     * the same hidden list the guide and "Listen verwalten" use.
+     * With "show new lists" off (the default), a list that has appeared since the last check
+     * starts hidden. Mosaic 0.26: the very first check (a new install with its first playlist)
+     * hides everything too, so you switch on only the lists you want. Setups that already had
+     * lists keep theirs (they were noted before). Only this switch's own list is written to: the
+     * same hidden list the guide and "Listen verwalten" use.
      */
     suspend fun applyNewListPolicy(area: ListArea, currentIds: Set<String>) {
         if (currentIds.isEmpty()) return
         store.edit { p ->
-            val known = p[knownKey(area)]
-            if (known == null) {
-                p[knownKey(area)] = currentIds
-                return@edit
-            }
+            val known = p[knownKey(area)] ?: emptySet()
             val fresh = currentIds - known
             if (fresh.isEmpty()) return@edit
-            if (!(p[autoNewKey(area)] ?: true)) {
+            if (!(p[autoNewKey(area)] ?: false)) {
                 if (area == ListArea.LIVE) {
                     p[my(Keys.hiddenGroups)] = (p[my(Keys.hiddenGroups)] ?: emptySet()) + fresh
                 } else {
