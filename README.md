@@ -76,17 +76,19 @@ These come from Nuvio One and are still in the app, just not in the menu. Turn t
 
 ## Installation
 
+**Mosaic is made for TVs and is used with the remote control. Smartphones and tablets are not supported** (touch input does not work).
+
 The easiest way on a TV is the **[Downloader](https://www.aftvnews.com/downloader/)** app: enter the code and it downloads the latest version.
 
 | Device | Downloader code | Direct link |
 |---|---|---|
-| Nvidia Shield, smartphones, most newer Android TV boxes (64-bit) | **`9201599`** | [app-full-arm64-v8a-release.apk](https://github.com/f-fm069/Mosaic/releases/latest/download/app-full-arm64-v8a-release.apk) |
+| Nvidia Shield, most newer Android TV / Google TV boxes (64-bit) | **`9201599`** | [app-full-arm64-v8a-release.apk](https://github.com/f-fm069/Mosaic/releases/latest/download/app-full-arm64-v8a-release.apk) |
 | Fire TV Sticks, Chromecast with Google TV, older or budget boxes (32-bit) | **`1363892`** | [app-full-armeabi-v7a-release.apk](https://github.com/f-fm069/Mosaic/releases/latest/download/app-full-armeabi-v7a-release.apk) |
 | Not sure (works everywhere, larger download) | | [app-full-universal-release.apk](https://github.com/f-fm069/Mosaic/releases/latest/download/app-full-universal-release.apk) |
 
 The codes always point to the latest release. Allow installs from unknown sources when asked. Mosaic needs **Android 7.0 or newer** (Fire OS 6 or later).
 
-**Which one?** Try the 64-bit version first. If the device says *App not installed*, use the 32-bit one. Many streaming sticks have a 64-bit chip but run a 32-bit system, so they need the 32-bit version. Some newer phones (e.g. Google Pixel 7 and later) only run 64-bit apps. Apps like *CPU-Z* show what a device supports under "Supported ABIs". Fire TV devices with Vega OS can't install Android apps, so Mosaic doesn't run on them.
+**Which one?** Try the 64-bit version first. If the device says *App not installed*, use the 32-bit one. Many streaming sticks have a 64-bit chip but run a 32-bit system, so they need the 32-bit version. Apps like *CPU-Z* show what a device supports under "Supported ABIs". Fire TV devices with Vega OS can't install Android apps, so Mosaic doesn't run on them.
 
 **Updating:** install the new version **over** the old one. Don't uninstall first, or your settings are gone. Releases are always signed with the same key, so your data stays.
 
