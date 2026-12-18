@@ -16,6 +16,15 @@ on:
         required: false
         type: boolean
         default: false
+      test_abi:
+        description: "Test build for one processor type only (much smaller). Nvidia Shield: arm64-v8a"
+        required: false
+        type: choice
+        options:
+          - arm64-v8a
+          - armeabi-v7a
+          - all
+        default: arm64-v8a
 
 permissions:
   contents: write
@@ -158,6 +167,11 @@ jobs:
               exit 1
             fi
             extra="-PlivetvVersionName=$version -PlivetvBuildNumber=$GITHUB_RUN_NUMBER"
+          fi
+          # Mosaic: a test build holds one processor type by default (the all-in-one test APK is
+          # too big to install on many boxes).
+          if [[ "${{ inputs.test_build }}" == "true" && -n "${{ inputs.test_abi }}" && "${{ inputs.test_abi }}" != "all" ]]; then
+            extra="$extra -PlivetvTestAbiSplits=true -PlivetvTestAbi=${{ inputs.test_abi }}"
           fi
           ./gradlew :app:assembleFullRelease --stacktrace -PlivetvTestBuild=${{ inputs.test_build == true }} $extra
 
