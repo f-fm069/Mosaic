@@ -144,7 +144,7 @@ private fun SubtitleAppearanceControls(
                     valueText = "${style.size}%",
                     minValue = 50,
                     maxValue = 200,
-                    step = 10,
+                    step = 5,
                     onValueChange = { size -> onUpdate { setSubtitleSize(size) } }
                 )
             }
@@ -242,6 +242,14 @@ private fun SubtitleAppearanceControls(
                         onValueChange = { width -> onUpdate { setSubtitleOutlineWidth(width) } }
                     )
                 }
+            }
+            item(key = "override_file_colors") {
+                SettingsToggleRow(
+                    title = "Use my text colour for all subtitles",
+                    subtitle = "Ignore colours that subtitle files set themselves",
+                    checked = style.overrideFileColors,
+                    onToggle = { onUpdate { setSubtitleOverrideFileColors(!style.overrideFileColors) } }
+                )
             }
             item(key = "shadow") {
                 SettingsToggleRow(

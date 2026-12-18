@@ -8,12 +8,14 @@ import com.nuvio.tv.domain.model.Addon
 import com.nuvio.tv.domain.model.CatalogDescriptor
 import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.repository.AddonRepository
+import com.nuvio.tv.livetv.data.addonListId
 import com.nuvio.tv.livetv.model.LiveChannel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import java.net.URLEncoder
 import java.util.Calendar
@@ -35,7 +37,8 @@ import javax.inject.Singleton
 class SportsAddonSource @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: AddonApi,
-    private val addons: AddonRepository
+    private val addons: AddonRepository,
+    private val prefs: com.nuvio.tv.livetv.data.LiveTvPreferences
 ) {
     /** What one game has: streams to watch it now, and (finished games) replays and highlights. */
     data class Found(
@@ -65,13 +68,22 @@ class SportsAddonSource @Inject constructor(
 
     private val cache = ConcurrentHashMap<String, Cached>()
 
+    /** True once the installed add-on list has been read with some add-ons in it (see [installedAddons]). */
+    @Volatile private var addonListSettled = false
+
     /**
      * Every add-on is asked at the same time. [onPart] gets what's found so far each time one of
      * them answers with something, so a slow add-on doesn't hold the others back.
      */
-    suspend fun find(ev: SportsEvent, onPart: ((Found) -> Unit)? = null): Found = coroutineScope {
+    suspend fun find(ev: SportsEvent, onPart: ((Found) -> Unit)? = null): Found =
+        find(ev, replays = ev.state == GameState.POST, onPart = onPart)
+
+    /** Query live catalogs even when this game's scheduled window has ended. */
+    internal suspend fun findLive(ev: SportsEvent): List<ChannelMatch> = find(ev, replays = false, onPart = null).live
+
+    private suspend fun find(ev: SportsEvent, replays: Boolean, onPart: ((Found) -> Unit)?): Found = coroutineScope {
         // null: couldn't read your add-ons (then nothing is recommended).
-        val all = runCatching { addons.getInstalledAddons().first() }.getOrNull()
+        val all = installedAddons()
         val installed = all.orEmpty().enabledAddons()
         val vodAddons = installed.filter { a -> a.catalogs.any { isVodCatalog(it) && usableForVod(it) } }
             .map { it.displayName }.distinct()
@@ -85,7 +97,7 @@ class SportsAddonSource @Inject constructor(
         installed.mapIndexed { i, a ->
             async {
                 val f = try {
-                    forAddon(a, ev)
+                    forAddon(a, ev, replays)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Throwable) {
@@ -100,24 +112,156 @@ class SportsAddonSource @Inject constructor(
         synchronized(lock) { soFar() }
     }
 
-    private suspend fun forAddon(a: Addon, ev: SportsEvent): Found {
+    /**
+     * Your switched-on add-ons that can give live game streams (the ones [find] gets streams from),
+     * by name: Settings' playlist / add-on order for the Backups list.
+     */
+    suspend fun liveStreamAddonNames(): List<String> {
+        val installed = installedAddons().orEmpty().enabledAddons()
+        return installed.filter { a ->
+            a.catalogs.any { isLiveCatalog(it) } ||
+                a.catalogs.any { it.apiType.equals("sport", true) && !isVodCatalog(it) && !needsGenre(it) } ||
+                a.catalogs.any { isChannelCatalog(it) }
+        }.map { it.displayName }.distinct()
+    }
+
+    /**
+     * The add-ons installed right now, or null when they can't be read. The list is a StateFlow that
+     * starts empty, and its first value can hold only the add-ons whose manifests are cached; the rest
+     * arrive a moment later. Reading it once at that point hid the sports add-ons (the page then said
+     * none of your add-ons offer them). Until a list has settled, its emissions are read for a few
+     * seconds and the latest one wins; after that the current value is used as it is.
+     */
+    private suspend fun installedAddons(): List<Addon>? {
+        val now = try {
+            addons.getInstalledAddons().first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+        if (addonListSettled && now?.isNotEmpty() == true) return now
+        var latest = now
+        try {
+            withTimeoutOrNull(ADDON_SETTLE_MS) { addons.getInstalledAddons().collect { latest = it } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Keep what was read first.
+        }
+        if (latest?.isNotEmpty() == true) addonListSettled = true
+        return latest
+    }
+
+    private suspend fun forAddon(a: Addon, ev: SportsEvent, replays: Boolean): Found {
         val live = a.catalogs.filter { isLiveCatalog(it) }.let { strong ->
             if (strong.isNotEmpty()) strong
             else a.catalogs.filter { it.apiType.equals("sport", true) && !isVodCatalog(it) && !needsGenre(it) }
         }.let { forGame(it, ev, replay = false) }
         val vod = forGame(a.catalogs.filter { isVodCatalog(it) && usableForVod(it) }, ev, replay = true)
-        if (live.isEmpty() && vod.isEmpty()) return NO_RESULT
-        return if (ev.state == GameState.POST) {
+        // Add-on channel lists that aren't pulled into Live TV still count for Sports: their
+        // channels are matched here by broadcast/team names and resolved through the add-on
+        // when watched (see channelMatches).
+        val chans = if (replays) emptyList() else channelMatches(a, ev)
+        if (live.isEmpty() && vod.isEmpty() && chans.isEmpty()) return NO_RESULT
+        return if (replays) {
             Found(emptyList(), vodFor(a, vod, ev))
         } else {
-            Found(liveFor(a, live, ev), emptyList())
+            val merged = (liveFor(a, live, ev) + chans).distinctBy { it.channel.key }
+            Found(merged, emptyList())
         }
+    }
+
+    /** Add-on lists already pulled into Live TV and switched on: the guide matcher covers those. */
+    private suspend fun pulledAddonListIds(): Set<String> =
+        runCatching {
+            prefs.currentPlaylists().filter { it.isAddon && it.liveEnabled }.mapTo(HashSet()) { it.id }
+        }.getOrDefault(emptySet())
+
+    /** A catalog of channels (not games): skipped as a games list, but its channels can show a game. */
+    private fun isChannelCatalog(c: CatalogDescriptor): Boolean {
+        if (c.apiType.lowercase(Locale.ROOT) in NOT_SPORTS_TYPES) return false
+        if (isVodCatalog(c)) return false
+        if (isLiveCatalog(c)) return false
+        val t = (c.id + " " + c.name).lowercase(Locale.ROOT)
+        return SKIP_WORDS.any { t.contains(it) } ||
+            c.apiType.equals("tv", true) || c.apiType.equals("channel", true)
+    }
+
+    /**
+     * Channels in this add-on's channel lists that show [ev]: matched by the broadcast network
+     * Esports lists for it, or by both team names in the channel's name. Only lists that aren't
+     * already pulled into Live TV are read — pulled-in ones are matched from the guide instead.
+     */
+    private suspend fun channelMatches(a: Addon, ev: SportsEvent): List<ChannelMatch> {
+        val pulled = pulledAddonListIds()
+        val cats = a.catalogs.filter {
+            isChannelCatalog(it) &&
+                com.nuvio.tv.livetv.data.addonListId(a.baseUrl, it.id, it.apiType) !in pulled
+        }
+        if (cats.isEmpty()) return emptyList()
+        val out = ArrayList<ChannelMatch>()
+        for (c in cats.take(catalogLimit())) {
+            val channels = gamesOf(a, c, emptyMap(), CHANNEL_TTL)
+            for (g in channels) {
+                val score = channelScore(ev, g) ?: continue
+                out += ChannelMatch(
+                    channel = LiveChannel(
+                        key = "addonchan:" + Integer.toHexString(a.baseUrl.hashCode()) + ":" + g.id,
+                        sourceId = SOURCE_ID,
+                        sourceName = a.displayName,
+                        name = g.name,
+                        tvgId = null,
+                        tvgName = null,
+                        logo = null,
+                        groupId = SOURCE_ID,
+                        group = a.displayName,
+                        number = 0,
+                        url = com.nuvio.tv.livetv.data.AddonChannels.ref(a.baseUrl, g.type, g.id),
+                        headers = emptyMap()
+                    ),
+                    score = score,
+                    how = "From ${a.displayName}",
+                    program = null,
+                    quality = SportsMatcher.nameQuality(g.name),
+                    catchup = false
+                )
+                if (out.size >= 4) break
+            }
+            if (out.size >= 4) break
+        }
+        if (out.isNotEmpty()) {
+            android.util.Log.i(
+                "SportsAddonSource",
+                "Addon channels for ${ev.title}: ${out.size} matched in ${a.displayName} " +
+                    out.joinToString { it.channel.name }
+            )
+        }
+        return out
+    }
+
+    /** How fitting a channel name is for [ev], or null: by broadcast network, or by both teams. */
+    private fun channelScore(ev: SportsEvent, g: AddonGame): Int? {
+        val away = ev.away?.team
+        val home = ev.home?.team
+        if (away != null && home != null &&
+            teamNames(away).any { g.nameNorm.contains(it) } &&
+            teamNames(home).any { g.nameNorm.contains(it) }
+        ) return 78
+        // The broadcast the listing names ("Sky Sports Main Event", "ESPN"): every distinctive
+        // word of it must be in the channel's name ("sports"/"network" alone match everything).
+        val generic = setOf("sports", "sport", "network", "channel", "the", "tv", "plus", "live")
+        for (b in ev.broadcasts) {
+            val words = SportsCatalog.norm(b).split(' ').filter { it.length >= 3 && it !in generic }
+            if (words.isNotEmpty() && words.all { SportsCatalog.hasWord(g.nameNorm, it) }) return 70
+        }
+        return null
     }
 
     // ------------------------------------------------------------------ live
 
     private suspend fun liveFor(a: Addon, cats: List<CatalogDescriptor>, ev: SportsEvent): List<ChannelMatch> = coroutineScope {
-        val use = cats.take(MAX_CATALOGS)
+        val use = cats.take(catalogLimit())
         // All of the add-on's lists at once; a search only when none of them has the game.
         var found = use.map { c -> async { gamesOf(a, c, emptyMap(), LIVE_TTL).filter { gameScore(ev, it, false) > 0 } } }
             .awaitAll().flatten()
@@ -169,7 +313,7 @@ class SportsAddonSource @Inject constructor(
         }
         // Replay lists and highlight lists are looked through side by side.
         val (highlightLists, replayLists) = lists.partition { it.kind == VodKind.HIGHLIGHTS }
-        val replays = async { lookIn(a, replayLists.take(MAX_CATALOGS), ev, ttl) }
+        val replays = async { lookIn(a, replayLists.take(catalogLimit()), ev, ttl) }
         val highlights = async { lookIn(a, highlightLists.take(2), ev, ttl) }
         val hits = (replays.await() + highlights.await()).distinctBy { it.first.id }.take(6)
         class Vod(val g: AddonGame, val s: AddonStream, val i: Int, val kind: VodKind, val res: Int?, val single: Boolean)
@@ -346,7 +490,9 @@ class SportsAddonSource @Inject constructor(
     private fun base(a: Addon): Pair<String, String> {
         val clean = a.baseUrl.trimEnd('/')
         val q = clean.indexOf('?')
-        val path = if (q >= 0) clean.substring(0, q).trimEnd('/') else clean
+        var path = if (q >= 0) clean.substring(0, q).trimEnd('/') else clean
+        // A base saved with its manifest address would put "/manifest.json" in front of every catalog path (404).
+        if (path.endsWith("/manifest.json", true)) path = path.dropLast("/manifest.json".length)
         return path to (if (q >= 0) clean.substring(q) else "")
     }
 
@@ -433,11 +579,19 @@ class SportsAddonSource @Inject constructor(
         const val ADDON_SCORE = 100
 
         private const val LIVE_TTL = 90_000L
+        /** Channel-list catalogs change rarely; ten minutes is plenty between game lookups. */
+        private const val CHANNEL_TTL = 10 * 60_000L
+        /** How long the add-on list is read for, to let its later emissions (uncached add-ons) arrive. */
+        private const val ADDON_SETTLE_MS = 4_000L
         private const val VOD_TTL = 10 * 60_000L
         private const val VOD_TTL_OLD = 60 * 60_000L
         /** Replay lists read before any others (see [lookIn]). */
         private const val FIRST_LISTS = 2
         private const val MAX_CATALOGS = 6
+
+    /** Low-RAM TVs ask fewer add-on lists at once; the full list is still available later. */
+    private fun catalogLimit(): Int =
+        if (com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier) 3 else MAX_CATALOGS
         /** Extra pages read back through a recaps list that can't be searched. */
         private const val MAX_VOD_PAGES = 10
         private const val MAX_STREAMS = 12
@@ -451,8 +605,10 @@ class SportsAddonSource @Inject constructor(
 
         private val NOT_SPORTS_TYPES = setOf("movie", "series", "anime")
         private val VOD_WORDS = listOf("replay", "recap", "highlight", "catchup", "catch up", "catch-up")
-        private val SKIP_WORDS = listOf("iptv", "channel", "24/7", "news", "vod", "music", "radio")
-        private val LIVE_WORDS = listOf("live", "today", "event", "match", "game", "fixture", "upcoming", "tonight")
+        // "Live TV" lists are channel lists (CNCVerse Bridge's EasyPlay Live TV), not games; they
+        // can be added to Live TV as playlists instead.
+        private val SKIP_WORDS = listOf("iptv", "channel", "24/7", "news", "vod", "music", "radio", "live tv", "livetv")
+        private val LIVE_WORDS = listOf("live", "today", "event", "match", "game", "fixture", "upcoming", "tonight", "ppv", "pay per view")
 
         /** How fitting one list is (higher first); -1 = it can't have this game. */
         internal fun catalogRank(id: String, name: String, sport: Sport, leagueWords: List<String>, days: Int?): Int {
@@ -498,6 +654,9 @@ class SportsAddonSource @Inject constructor(
 
         /** Words that tie a list to one sport. Longest first: "american football" before "football". */
         private val SPORT_NAMES: List<Pair<String, Sport>> = listOf(
+            // Handball first: its competitions share football's names ("Champions League", "Bundesliga").
+            "handball champions league" to Sport.HANDBALL, "handball bundesliga" to Sport.HANDBALL, "handball" to Sport.HANDBALL,
+            "ehf" to Sport.HANDBALL, "starligue" to Sport.HANDBALL,
             "american football" to Sport.AMERICAN_FOOTBALL, "college football" to Sport.AMERICAN_FOOTBALL,
             "nfl" to Sport.AMERICAN_FOOTBALL, "ncaaf" to Sport.AMERICAN_FOOTBALL, "cfl" to Sport.AMERICAN_FOOTBALL,
             "aussie rules" to Sport.AUSSIE_RULES, "afl" to Sport.AUSSIE_RULES,
@@ -538,7 +697,8 @@ class SportsAddonSource @Inject constructor(
             Sport.RACING to listOf("motorsport", "racing", "f1", "formula 1"),
             Sport.GOLF to listOf("golf"),
             Sport.TENNIS to listOf("tennis"),
-            Sport.CRICKET to listOf("cricket")
+            Sport.CRICKET to listOf("cricket"),
+            Sport.HANDBALL to listOf("handball")
         )
 
         private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")

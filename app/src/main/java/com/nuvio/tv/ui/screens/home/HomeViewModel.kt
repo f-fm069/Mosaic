@@ -70,6 +70,10 @@ class HomeViewModel @Inject constructor(
     internal val watchProgressRepository: WatchProgressRepository,
     internal val libraryRepository: LibraryRepository,
     internal val metaRepository: MetaRepository,
+    /** Sources for a poster's Download, listed in its own dialog rather than another screen. */
+    internal val streamRepository: com.nuvio.tv.domain.repository.StreamRepository,
+    /** Resolves a picked source into a downloadable URL, for the save dialog on Home. */
+    internal val directDebridResolver: com.nuvio.tv.core.debrid.DirectDebridResolver,
     internal val episodeShuffleStore: com.nuvio.tv.data.local.EpisodeShuffleStore,
     internal val episodeShuffle: com.nuvio.tv.domain.model.EpisodeShuffle,
     internal val collectionsDataStore: CollectionsDataStore,
@@ -92,8 +96,13 @@ class HomeViewModel @Inject constructor(
     // Live TV fork: On Demand's own Continue Watching row on Home.
     internal val onDemandRepository: com.nuvio.tv.livetv.ondemand.OnDemandRepository,
     internal val liveTvPreferences: com.nuvio.tv.livetv.data.LiveTvPreferences,
+    internal val homeLiveRows: com.nuvio.tv.livetv.home.HomeLiveRows,
     internal val trailerPlayerPool: com.nuvio.tv.core.player.TrailerPlayerPool,
     internal val backgroundTrailerController: com.nuvio.tv.core.player.BackgroundTrailerController,
+    // Curio ranks the catalogs Home has already loaded; Home publishes them here.
+    internal val curioCatalogFeed: com.nuvio.tv.core.curio.CurioCatalogFeed = com.nuvio.tv.core.curio.CurioCatalogFeed(),
+    // Curio's mood rows for Home, one per mood switched on in Curio settings.
+    internal val curioHomePicks: com.nuvio.tv.core.curio.CurioHomePicks? = null,
     internal val metaPreviewEnricher: MetaPreviewEnricher = MetaPreviewEnricher(
         tmdbService,
         tmdbMetadataService,
@@ -108,7 +117,9 @@ class HomeViewModel @Inject constructor(
         private const val MAX_RECENT_PROGRESS_ITEMS = 300
         private const val MAX_NEXT_UP_LOOKUPS = 24
         private const val MAX_NEXT_UP_CONCURRENCY = 4
-        private const val MAX_CATALOG_LOAD_CONCURRENCY = 3
+        private const val MAX_CATALOG_LOAD_CONCURRENCY = 5
+        /** A catalog fetched within this window is not re-fetched by a background refresh. */
+        internal const val CATALOG_REFRESH_MIN_INTERVAL_MS = 120_000L
 
         /** How long a home catalog is left alone before a return to Home re-requests it. */
         private const val HOME_CATALOG_REFRESH_TTL_MS = 15L * 60L * 1000L
@@ -128,6 +139,8 @@ class HomeViewModel @Inject constructor(
     }
 
     internal val _uiState = MutableStateFlow(HomeUiState())
+    /** Whether Home draws the Upcoming row. Off, unaired next-up episodes stay in Continue Watching (issue 65). */
+    @Volatile internal var upcomingRowShown: Boolean = true
     internal val shuffleHomeRefresh = MutableStateFlow(HomeShuffleRefresh())
     val uiState: StateFlow<HomeUiState> by lazy { createShuffleHomeState() }
 
@@ -236,14 +249,28 @@ class HomeViewModel @Inject constructor(
     internal val catalogOrder = mutableListOf<String>()
     internal var addonsCache: List<Addon> = emptyList()
     internal var collectionsCache: List<Collection> = emptyList()
+    /** Live TV, Sports, and On Demand Home rows, keyed for insertion into catalog order. */
+    internal var liveRowsCache: List<Pair<String, String>> = emptyList()
+    internal var vodRowsCache: Map<String, CatalogRow> = emptyMap()
+    internal var vodRowKeys: Set<String> = emptySet()
+    internal var emptyLiveRowKeys: Set<String> = emptySet()
     internal var homeCatalogOrderKeys: List<String> = emptyList()
+    internal var curioHomeRowsCache: List<CatalogRow> = emptyList()
     internal var disabledHomeCatalogKeys: Set<String> = emptySet()
     internal var followAddonsOrderEnabled: Boolean = false
     internal var customCatalogTitles: Map<String, String> = emptyMap()
     internal var currentHeroCatalogKeys: List<String> = emptyList()
     internal var catalogUpdateJob: Job? = null
+    internal var catalogSweepJob: Job? = null
+    internal var failedCatalogRetryJob: Job? = null
+    /** Catalogs whose last load failed; retried once after a delay (see pipeline). */
+    internal val failedCatalogKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
     internal var hasRenderedFirstCatalog = false
     internal val catalogLoadSemaphore = Semaphore(MAX_CATALOG_LOAD_CONCURRENCY)
+    /** Catalog keys with a load currently running (duplicate-fetch guard). */
+    internal val catalogLoadInFlightKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** When each catalog was last fetched successfully (background-refresh guard). */
+    internal val catalogLastFetchedAtMs = ConcurrentHashMap<String, Long>()
     internal var pendingCatalogLoads = 0
     internal val activeCatalogLoadJobs = mutableSetOf<Job>()
     internal var activeCatalogLoadSignature: String? = null
@@ -281,6 +308,7 @@ class HomeViewModel @Inject constructor(
     internal val enrichmentMergedIds: MutableSet<String> = Collections.newSetFromMap(createLruMap(MAX_PREFETCH_CACHE_SIZE))
 
     internal val mdbBatchNegativeIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    internal val mdbBatchInFlightIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
     internal var mdbBatchRowFocusJob: Job? = null
     @Volatile internal var mdbBatchHasFired: Boolean = false
     internal val cwMetaCache: MutableMap<String, CwMetaSummary?> = createLruMap(MAX_CW_CACHE_SIZE)
@@ -332,6 +360,12 @@ class HomeViewModel @Inject constructor(
     internal var seriesWatchedObserverJob: Job? = null
     internal var libraryTabsObserverJob: Job? = null
     internal var activePosterListPickerInput: LibraryEntryInput? = null
+    /** The episode picker a series poster's Download opens; null when it is closed. */
+    internal val episodePickerState = kotlinx.coroutines.flow.MutableStateFlow<EpisodePickerState?>(null)
+    /** The source picker a poster's Download opens last; null when it is closed. */
+    internal val sourcePickerState = kotlinx.coroutines.flow.MutableStateFlow<SourcePickerState?>(null)
+    /** A source resolved and waiting for a destination, from the same poster. */
+    internal val pendingDownloadFlow = kotlinx.coroutines.flow.MutableStateFlow<PendingDownload?>(null)
     internal var pendingPosterListPickerChanges: ListMembershipChanges? = null
     @Volatile
     internal var externalMetaPrefetchEnabled: Boolean = false
@@ -408,6 +442,9 @@ class HomeViewModel @Inject constructor(
             observeContinueWatchingReleases()
             observeOnDemandContinueWatching()
             observeYouTubeContinueWatching()
+            // Catalogs start here, not after loadFromDisk(): that read used to delay the
+            // whole chain by however long its DataStore file took, on every cold start.
+            observeInstalledAddons()
             watchedSeriesStateHolder.loadFromDisk()
             observeExternalMetaPrefetchPreference()
             observeContinueWatchingSortMode()
@@ -421,7 +458,7 @@ class HomeViewModel @Inject constructor(
             observeBlurUnwatchedEpisodes()
             observeProgressSourceChanges()
             observeCollections()
-            observeInstalledAddons()
+            observeCurioHomePipeline()
             observeManualAddonRefresh()
 
             // Clear CW state when profile changes so items don't leak between profiles.
@@ -492,6 +529,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun clearAllCwInMemoryCaches() {
+        runCatching { CwMetaStore.clear(appContext, viewModelScope) }
         cwMetaCache.clear()
         cwMetaNegativeCacheTimestamps.clear()
         cwBadgeEpisodeCache.clear()
@@ -867,7 +905,7 @@ class HomeViewModel @Inject constructor(
                 mode = sortMode
             )
             if (items.isNotEmpty()) {
-                val (mainItems, upcomingOnly) = splitUpcomingItems(items, sortMode)
+                val (mainItems, upcomingOnly) = splitUpcomingItems(items, sortMode, upcomingRowShown)
                 _uiState.update { it.copy(continueWatchingItems = mainItems, upcomingItems = upcomingOnly) }
                 _initialCwResolved.value = true
             }
@@ -895,7 +933,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun observeCollections() = observeCollectionsPipeline()
+    private fun observeCollections() {
+        observeCollectionsPipeline()
+        observeLiveRowsPipeline()
+    }
 
     private fun observeInstalledAddons() = observeInstalledAddonsPipeline()
 
@@ -972,10 +1013,12 @@ class HomeViewModel @Inject constructor(
                     150L
                 }
                 // During bulk loading, batch aggressively — placeholders are
-                // already visible so the user won't notice the delay.
-                pendingCatalogLoads > 8 -> 300L
-                pendingCatalogLoads > 3 -> 250L
-                pendingCatalogLoads > 0 -> 200L
+                // already visible so the user won't notice the delay. The longer
+                // windows keep a burst of arrivals (scroll-triggered lazy loads)
+                // from rebuilding every row a few times a second.
+                pendingCatalogLoads > 8 -> 800L
+                pendingCatalogLoads > 3 -> 600L
+                pendingCatalogLoads > 0 -> 400L
                 else -> 80L
             }
             delay(debounceMs)
@@ -988,6 +1031,13 @@ class HomeViewModel @Inject constructor(
      */
     fun requestLazyCatalogLoad(catalogKey: String) {
         if (catalogKey in lazyLoadRequestedKeys) {
+            return
+        }
+        // Already loaded or loading: a placeholder composed before its eager load landed
+        // used to fall through to the re-find below and fetch the same catalog twice.
+        if (catalogKey in catalogLoadInFlightKeys || readCatalogRow(catalogKey) != null) {
+            synchronized(catalogStateLock) { pendingLazyCatalogs.remove(catalogKey) }
+            lazyLoadRequestedKeys += catalogKey
             return
         }
         // A lazy catalog is waiting in pendingLazyCatalogs. A row whose eager load was

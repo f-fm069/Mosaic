@@ -106,6 +106,10 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 } else setHidden(id, !off)
             }
         }
+        SideMenuPages.CURIO -> PageRow(
+            "Curio", "Picks and moods ranked by what you watch and rate. Off: the Curio page leaves the menu",
+            id !in hidden
+        ) { setHidden(id, id !in hidden) }
         SideMenuPages.SEARCH -> PageRow("Search", "Search movies, shows, channels and On Demand", id !in hidden) { setHidden(id, id !in hidden) }
         SideMenuPages.LIBRARY -> PageRow("Library", "Your saved movies and shows", id !in hidden) { setHidden(id, id !in hidden) }
         SideMenuPages.DISCOVER -> PageRow(
@@ -397,6 +401,12 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                         s.calendarUpcomingRow,
                         { update { it.copy(calendarUpcomingRow = !it.calendarUpcomingRow) } }
                     )
+                    SettingsToggleRow(
+                        "New Upcoming Row",
+                        "Wide schedule cards and every show with an episode in the next 7 days. Off: the previous cards and filtering.",
+                        s.calendarUpcomingNewRow,
+                        { update { it.copy(calendarUpcomingNewRow = !it.calendarUpcomingNewRow) } }
+                    )
                 }
             }
             item(key = "detail_pages") {
@@ -461,6 +471,13 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                         "Auch Sport- und Panel-Sendungen",
                         s.calendarSkipNewsTalk,
                         { update { it.copy(calendarSkipNewsTalk = !it.calendarSkipNewsTalk) } }
+                    )
+                    SettingsToggleRow(
+                        "Airing Today: Include Japanese Anime",
+                        "Anime that airs first in Japan is in neither the country list nor the " +
+                            "streaming list, so it never appears without this",
+                        s.calendarJapanAnime,
+                        { update { it.copy(calendarJapanAnime = !it.calendarJapanAnime) } }
                     )
                 }
             }

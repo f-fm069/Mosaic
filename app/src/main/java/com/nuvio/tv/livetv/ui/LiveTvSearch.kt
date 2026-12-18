@@ -204,12 +204,12 @@ private fun rememberLiveTvSearchResultsEnabled(
                 seen += c.key
             }
             if (out.size < MAX_HITS) {
+                val matches = viewModel.searchUpcomingGuide(q,
+                    ui.allVisibleChannels.asSequence().filter { it.key !in seen }.map { it.key }.toList(), now, UPCOMING_WINDOW_MS)
                 for (c in ui.allVisibleChannels) {
                     if (out.size >= MAX_HITS) break
                     if (c.key in seen) continue
-                    val match = programs[c.key]?.firstOrNull {
-                        it.stopMs > now && it.startMs < now + UPCOMING_WINDOW_MS && it.title.contains(q, ignoreCase = true)
-                    } ?: continue
+                    val match = matches[c.key] ?: continue
                     out += LiveSearchHit(c, match, matchedProgram = true)
                 }
             }
@@ -305,6 +305,7 @@ fun LiveTvSearchPreview(results: LiveTvSearchResults, modifier: Modifier = Modif
         onDispose { vm.playback.detach() }
     }
     val playback by vm.playback.state.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     // Back on search after a details page (the player was let go meanwhile): start it again.
     LaunchedEffect(results.previewKey) {
         val key = results.previewKey ?: return@LaunchedEffect
@@ -315,6 +316,7 @@ fun LiveTvSearchPreview(results: LiveTvSearchResults, modifier: Modifier = Modif
     Box(modifier = modifier) {
         LivePlayerSurface(
             player = vm.playback.player,
+            subtitleAppearance = settings.subtitleAppearance,
             modifier = Modifier.fillMaxSize(),
             useSurfaceView = false,
             onAttached = { vm.playback.onSurfaceAttached() }
@@ -356,7 +358,7 @@ private fun LiveSearchCard(
         kotlinx.coroutines.delay(2_500)
         posterFor(hit)?.let { value = it }
     }
-    val title = p?.title?.takeIf { !LiveTvRepository.isPlaceholderTitle(it) } ?: hit.channel.name
+    val title = p?.title?.takeIf { !LiveTvRepository.isPlaceholderTitle(it) }?.let { titleMarks(it).title } ?: hit.channel.name
     SearchResultCard(
         title = title,
         lines = listOfNotNull(stringResource(R.string.iptv_ge_channel_prefix, hit.channel.name), playlistName),
@@ -418,11 +420,16 @@ object LiveTvSearchBridge {
     const val HOME = "home"
     const val GUIDE = "guide"
     const val ON_DEMAND = "ondemand"
+    /** "Find & stream" from the guide/player: Nuvio catalogs (and On Demand), not Live TV. */
+    const val FIND_STREAM = "findstream"
 
     /** The title waiting to be searched, or null. The search screen collects this. */
     val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     fun request(programTitle: String) {
+        // Find & stream wants the movie/series in Nuvio's catalogs, so it gets its own scope:
+        // catalogs and On Demand, but no Live TV channels (the guide's own search scope).
+        origin.value = FIND_STREAM
         pending.value = cleanTitle(programTitle).ifBlank { programTitle.trim() }
     }
 
@@ -586,7 +593,10 @@ fun rememberSearchScope(): SearchScope {
     val origin by LiveTvSearchBridge.origin.collectAsStateWithLifecycle()
     val s = settings ?: com.nuvio.tv.livetv.model.LiveTvSettings()
     return when (origin) {
-        LiveTvSearchBridge.GUIDE -> SearchScope(s.guideSearchLive, s.guideSearchCatalog, s.guideSearchOnDemand)
+        // Search from the Live TV guide searches Live TV only, as in 4.7.
+        LiveTvSearchBridge.GUIDE -> SearchScope(live = true, catalog = false, onDemand = false)
+        // "Find & stream" from the guide/player: the show's movie/series in Nuvio's catalogs.
+        LiveTvSearchBridge.FIND_STREAM -> SearchScope(live = false, catalog = true, onDemand = true)
         LiveTvSearchBridge.ON_DEMAND -> SearchScope(s.onDemandSearchLive, s.onDemandSearchCatalog, s.onDemandSearchOnDemand)
         else -> SearchScope(live = true, catalog = true, onDemand = true)
     }.let { if (!it.live && !it.catalog && !it.onDemand) SearchScope(true, true, true) else it }

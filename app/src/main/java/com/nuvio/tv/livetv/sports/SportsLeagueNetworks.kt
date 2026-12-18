@@ -66,7 +66,9 @@ internal class LeagueNetwork(
     val mark: String,
     val color: Long,
     val words: List<String>,
-    val not: List<String> = emptyList()
+    val not: List<String> = emptyList(),
+    /** The leagues whose own page lists this channel too (NFL RedZone on the NFL page). */
+    val leagueIds: List<String> = emptyList()
 )
 
 /** A network on the page: the channel it plays on now, and the other copies of it you have. */
@@ -80,13 +82,13 @@ internal class NetworkTile(
 internal object LeagueNetworks {
     /** In page order: sports in this order, a sport's networks in this order. */
     val all: List<LeagueNetwork> = listOf(
-        LeagueNetwork("nfl", "FOOTBALL", "NFL Network", "NFL", 0xFF1C4F9C, listOf("nfl network"), listOf("redzone", "red zone")),
-        LeagueNetwork("redzone", "FOOTBALL", "NFL RedZone", "RZ", 0xFFA8322D, listOf("redzone", "red zone")),
-        LeagueNetwork("nbatv", "BASKETBALL", "NBA TV", "NBA", 0xFF8A3B1F, listOf("nba tv"), listOf("canada")),
+        LeagueNetwork("nfl", "FOOTBALL", "NFL Network", "NFL", 0xFF1C4F9C, listOf("nfl network"), listOf("redzone", "red zone"), listOf("football/nfl")),
+        LeagueNetwork("redzone", "FOOTBALL", "NFL RedZone", "RZ", 0xFFA8322D, listOf("redzone", "red zone"), emptyList(), listOf("football/nfl")),
+        LeagueNetwork("nbatv", "BASKETBALL", "NBA TV", "NBA", 0xFF8A3B1F, listOf("nba tv"), listOf("canada"), listOf("basketball/nba")),
         LeagueNetwork("nbatvca", "BASKETBALL", "NBA TV Canada", "NBA", 0xFF5A3A8F, listOf("nba tv canada")),
-        LeagueNetwork("mlb", "BASEBALL", "MLB Network", "MLB", 0xFF1D6B5A, listOf("mlb network"), listOf("strike zone")),
-        LeagueNetwork("strikezone", "BASEBALL", "MLB Strike Zone", "SZ", 0xFF4B5870, listOf("strike zone")),
-        LeagueNetwork("nhl", "HOCKEY", "NHL Network", "NHL", 0xFF2F5D8A, listOf("nhl network")),
+        LeagueNetwork("mlb", "BASEBALL", "MLB Network", "MLB", 0xFF1D6B5A, listOf("mlb network"), listOf("strike zone"), listOf("baseball/mlb")),
+        LeagueNetwork("strikezone", "BASEBALL", "MLB Strike Zone", "SZ", 0xFF4B5870, listOf("strike zone"), emptyList(), listOf("baseball/mlb")),
+        LeagueNetwork("nhl", "HOCKEY", "NHL Network", "NHL", 0xFF2F5D8A, listOf("nhl network"), emptyList(), listOf("hockey/nhl")),
         LeagueNetwork("golf", "GOLF", "Golf Channel", "GC", 0xFF2E7D4F, listOf("golf channel")),
         LeagueNetwork("tennis", "TENNIS", "Tennis Channel", "TC", 0xFF7A8A22, listOf("tennis channel")),
         LeagueNetwork("laliga", "SOCCER", "LaLiga TV", "LL", 0xFFB5372E, listOf("laliga tv", "la liga tv")),
@@ -174,10 +176,11 @@ internal fun LeagueNetworksPage(
     now: Long,
     use24h: Boolean,
     videoOn: Boolean,
+    filters: @Composable (Modifier) -> Unit = {},
     videoSlot: @Composable (Modifier) -> Unit,
     playingKey: String?,
     /** The Sports top bar's buttons (the same row every Sports page has). */
-    filters: @Composable (Modifier) -> Unit,
+    header: @Composable () -> Unit,
     onWatchFull: (LiveChannel) -> Unit
 ) {
     val found by viewModel.repo.leagueNetworks.collectAsStateWithLifecycle()
@@ -297,7 +300,7 @@ internal fun LeagueNetworksPage(
     Box(Modifier.fillMaxSize()) {
         if (videoOn) {
             Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
-                topBar()
+                header()
                 Spacer(Modifier.height(SportsSpace.RowGap))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.width(470.dp).fillMaxHeight()) {
@@ -322,7 +325,7 @@ internal fun LeagueNetworksPage(
             }
         } else {
             Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
-                topBar()
+                header()
                 Spacer(Modifier.height(SportsSpace.RowGap))
                 LiveText(
                     "Each league's own channel, found in your playlists by name.",
@@ -342,7 +345,7 @@ internal fun LeagueNetworksPage(
 /** One network: its channel's logo (or its mark when not found), name, and what's on. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NetworkCard(
+internal fun NetworkCard(
     name: String,
     mark: String,
     color: Long,
@@ -358,6 +361,7 @@ private fun NetworkCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val accent = NuvioTheme.colors.Secondary
+    val crest = 40.dp
     Box(
         modifier
             .height(78.dp)
@@ -372,9 +376,9 @@ private fun NetworkCard(
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp).alpha(if (found) 1f else 0.6f), verticalAlignment = Alignment.CenterVertically) {
             if (found) {
-                ChannelLogo(logo, 40.dp)
+                ChannelLogo(logo, crest)
             } else {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(9.dp)).background(Color(color)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(crest).clip(RoundedCornerShape(9.dp)).background(Color(color)), contentAlignment = Alignment.Center) {
                     LiveText(mark, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold)
                 }
             }
@@ -400,9 +404,90 @@ private fun NetworkCard(
     }
 }
 
+/**
+ * One network as a full-width row, the shape of a Coming Up game: logo (or its mark when not
+ * found), name, what's on, then the extra copies and the way in. A whole row is the target, and
+ * the name is the size of a list row rather than a small tile's, so it reads from the sofa.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NetworkRow(
+    name: String,
+    mark: String,
+    color: Long,
+    logo: String?,
+    others: Int,
+    line: String,
+    live: Boolean,
+    found: Boolean,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val accent = NuvioTheme.colors.Secondary
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .sportsFrame(focused, playing, accent, radius = 12.dp, clipContent = false)
+            .onFocusChanged { focused = it.isFocused }
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(start = 12.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // The crest keeps one slot whatever is found, so a missing channel reads as a gap, not a shift.
+        Box(Modifier.size(width = 46.dp, height = 28.dp), contentAlignment = Alignment.CenterStart) {
+            if (found) {
+                ChannelLogo(logo, 28.dp)
+            } else {
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(color)), contentAlignment = Alignment.Center) {
+                    LiveText(mark, color = Color.White, size = 11.sp, weight = FontWeight.ExtraBold)
+                }
+            }
+        }
+        Box(Modifier.padding(horizontal = 10.dp).width(1.dp).height(26.dp).background(SportsLook.Divider))
+        Column(Modifier.weight(1f).alpha(if (found) 1f else 0.6f)) {
+            LiveText(
+                name, color = Color.White, size = 12.sp, weight = FontWeight.ExtraBold,
+                maxLines = 1, marquee = focused, modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (live) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(SportsLook.Live))
+                    Spacer(Modifier.width(6.dp))
+                }
+                LiveText(
+                    line,
+                    color = if (live) Color.White.copy(alpha = 0.85f) else SportsLook.Dim,
+                    size = 9.sp, maxLines = 1, modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        if (others > 0) {
+            LiveText(
+                stringResource(R.string.iptv_sports_more_count, others),
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                color = Color.White, size = 9.sp, weight = FontWeight.Black, maxLines = 1
+            )
+        }
+        LiveText("›", color = SportsLook.Dim, size = 16.sp, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
 /** Hold OK on a network: watch it, its other copies, a channel of your own, or back to automatic. */
 @Composable
-private fun NetworkMenu(
+internal fun NetworkMenu(
     tile: NetworkTile,
     viewModel: SportsViewModel,
     onWatchFull: (LiveChannel) -> Unit,

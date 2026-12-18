@@ -14,6 +14,7 @@ internal fun PlayerRuntimeController.releasePlayer(
     flushPlaybackState: Boolean,
     keepTorrentStream: Boolean = false
 ) {
+    if (flushPlaybackState) cancelStreamFallback()
     logScrobbleDiagnostic("release_player", "flushPlaybackState=$flushPlaybackState")
 
     // Preserve current subtitle selection across any rebuild. When the user explicitly
@@ -80,6 +81,7 @@ internal fun PlayerRuntimeController.releasePlayer(
     cancelAutomaticSubtitleSync() // AutoSync hook
     com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.release(this)
     stopSidecarAddonSubtitle(clearView = true)
+    stopSecondAddonSubtitle()
     subtitleTimingRefreshJob?.cancel()
     subtitleTimingRefreshJob = null
     playbackPreparationJob?.cancel()
@@ -115,6 +117,8 @@ internal fun PlayerRuntimeController.releasePlayer(
     _exoPlayer = null
     activeAssVideoEffect = null
     _loadControl = null
+    playbackBufferMemoryGuard?.detach()
+    playbackBufferMemoryGuard = null
     currentBitrateAwareLoadControl = null
     currentParallelChunkOverheadMb = 0
     ffmpegAudioRenderer = null

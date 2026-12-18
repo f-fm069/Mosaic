@@ -1,6 +1,27 @@
 package com.nuvio.tv.youtube
 
 import android.content.Context
+import java.util.Locale
+
+/** Country codes are identifiers; don't let the device's language rules rewrite them. */
+internal fun normalizeYouTubeContentRegion(region: String): String = region.trim().uppercase(Locale.ROOT)
+
+/** The buttons on the OneTube player's control bar. Each one can be switched off in OneTube settings. */
+enum class OneTubeControl(val label: String) {
+    RECOMMENDATIONS("Chapters and recommendations"),
+    PREVIOUS("Previous video"),
+    NEXT("Next video"),
+    SUBSCRIBE("Subscribe"),
+    LIKE("Like"),
+    DISLIKE("Dislike"),
+    COMMENTS("Comments"),
+    LOOP("Loop this video"),
+    CHAT("Live chat"),
+    CHANNEL("Channel"),
+    HIDE_CHANNEL("Hide this channel"),
+    SAVE_PLAYLIST("Save to playlist"),
+    CHAPTERS("Chapters"),
+}
 
 /** Your YouTube choices, kept on this device. */
 object YouTubeSettings {
@@ -28,6 +49,9 @@ object YouTubeSettings {
     private const val KEY_COMPATIBILITY = "compatibility_mode"
     private const val KEY_AUTO_SUBTITLES = "auto_subtitles"
     private const val KEY_VIDEO_PREVIEWS = "video_previews"
+    /** OneTube's own seek-bar thumbnail switch, separate from the global player's. */
+    private const val KEY_SEEK_PREVIEW = "onetube_seek_preview"
+    private const val KEY_AUTO_REFRESH = "auto_refresh_tabs"
     private const val KEY_CONTENT_REGION = "content_region"
     private const val KEY_POSTER_COLUMNS = "poster_columns"
     private const val KEY_SHOW_CLOCK = "show_clock"
@@ -38,6 +62,7 @@ object YouTubeSettings {
     private const val KEY_CHAT_BACKGROUND = "chat_background_opacity"
     private const val KEY_PINNED_PLAYLISTS = "pinned_playlists"
     private const val KEY_CONTINUE_WATCHING_HOME = "continue_watching_home"
+    private const val KEY_HIDDEN_CONTROLS = "hidden_player_controls"
 
     // Changes that Home listens to, so its YouTube row follows this page without a restart.
     private val _homeRowChanges = kotlinx.coroutines.flow.MutableStateFlow(0)
@@ -52,8 +77,28 @@ object YouTubeSettings {
         _homeRowChanges.value = _homeRowChanges.value + 1
     }
 
+    /** The player buttons the viewer has switched off. Nothing here means every button shows. */
+    fun hiddenControls(context: Context): Set<OneTubeControl> {
+        val names = prefs(context).getStringSet(KEY_HIDDEN_CONTROLS, emptySet()).orEmpty()
+        return OneTubeControl.values().filter { it.name in names }.toSet()
+    }
+
+    fun setControlShown(context: Context, control: OneTubeControl, shown: Boolean) {
+        val names = hiddenControls(context).map { it.name }.toMutableSet()
+        if (shown) names.remove(control.name) else names.add(control.name)
+        prefs(context).edit().putStringSet(KEY_HIDDEN_CONTROLS, names).apply()
+    }
+
     fun videoPreviews(context: Context) = prefs(context).getBoolean(KEY_VIDEO_PREVIEWS, true)
     fun setVideoPreviews(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_VIDEO_PREVIEWS, on).apply()
+
+    /** Show a storyboard thumbnail above the seek bar while scrubbing a OneTube video. */
+    fun seekPreviewEnabled(context: Context) = prefs(context).getBoolean(KEY_SEEK_PREVIEW, true)
+    fun setSeekPreviewEnabled(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_SEEK_PREVIEW, on).apply()
+
+    /** Reload a tab's feed after an hour away; off keeps the loaded rows until a manual refresh. */
+    fun autoRefreshTabs(context: Context) = prefs(context).getBoolean(KEY_AUTO_REFRESH, true)
+    fun setAutoRefreshTabs(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_AUTO_REFRESH, on).apply()
 
     fun autoSubtitles(context: Context) = prefs(context).getBoolean(KEY_AUTO_SUBTITLES, true)
     fun setAutoSubtitles(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_AUTO_SUBTITLES, on).apply()
@@ -61,7 +106,7 @@ object YouTubeSettings {
     /** The country whose videos show in News and Live; blank follows the device region. */
     fun contentRegion(context: Context): String = prefs(context).getString(KEY_CONTENT_REGION, "") ?: ""
     fun setContentRegion(context: Context, region: String) =
-        prefs(context).edit().putString(KEY_CONTENT_REGION, region.trim().uppercase()).apply()
+        prefs(context).edit().putString(KEY_CONTENT_REGION, normalizeYouTubeContentRegion(region)).apply()
 
     /** How many posters fit across a row in the YouTube grids (3 to 5). */
     fun posterColumns(context: Context): Int =

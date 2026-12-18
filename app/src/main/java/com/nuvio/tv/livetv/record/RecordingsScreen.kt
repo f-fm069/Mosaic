@@ -91,6 +91,13 @@ class RecordingsViewModel @Inject constructor(
     val recordings = recorder.recordings
     /** How far a move between drives has got (null when nothing is moving). */
     val move = recorder.move
+    /** How far a combine-to-one-file job has got (null when nothing is combining). */
+    val combineProgress = recorder.combineProgress
+
+    /** Re-read local folders and the SMB share (recordings from other devices). */
+    fun refresh() = recorder.refresh()
+
+    fun combine(rec: LiveTvRecording, toShare: Boolean) = recorder.combine(rec.id, toShare)
 
     /** New Recording's channel list: favorites, then channels watched recently. */
     val pickerChannels: kotlinx.coroutines.flow.StateFlow<List<com.nuvio.tv.livetv.model.LiveChannel>> =
@@ -210,6 +217,12 @@ class RecordingsViewModel @Inject constructor(
         recorder.delete(rec.id)
         runCatching { artPrefs.edit().remove(rec.id).apply() }
     }
+    /** Saves a new label (off the main thread). Returns why it couldn't be saved, or null when it was. */
+    suspend fun rename(rec: LiveTvRecording, title: String): String? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { recorder.rename(rec, title) }.exceptionOrNull()?.let { it.message ?: "The name could not be saved" }
+        }
+
     fun freeBytes(): Long = recorder.freeBytes()
     fun isWatched(rec: LiveTvRecording): Boolean = RecordingResume.isWatched(recorder.appContext, rec.id)
     fun markWatched(recs: List<LiveTvRecording>) = recs.forEach { RecordingResume.markWatched(recorder.appContext, it.id) }
@@ -247,10 +260,21 @@ fun RecordingsScreen(
     // The clock, for "recording until" bars (moves on every few seconds).
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
+        viewModel.refresh()
         while (true) { kotlinx.coroutines.delay(5_000); nowMs = System.currentTimeMillis() }
     }
     var seriesMenu by remember { mutableStateOf<SeriesRule?>(null) }
     var seriesKeepMenu by remember { mutableStateOf<SeriesRule?>(null) }
+    // A series' Backup Channels (by id, so ticking a copy shows at once).
+    var seriesBackupMenu by remember { mutableStateOf<String?>(null) }
+    // A series' own extra time: which one is being picked ("pre" / "post").
+    var seriesPadMenu by remember { mutableStateOf<Pair<SeriesRule, String>?>(null) }
+    val liveSettings by viewModel.look.collectAsStateWithLifecycle()
+    fun minLabel(m: Int): String = if (m <= 0) "Off" else "$m min"
+    fun padLine(r: SeriesRule): String? = if (!r.hasOwnTimes) null else listOfNotNull(
+        r.preMin.takeIf { it >= 0 }?.let { if (it == 0) "No early start" else "+$it min before" },
+        r.postMin.takeIf { it >= 0 }?.let { if (it == 0) "No extra after" else "+$it min after" }
+    ).joinToString(" · ")
     var repeatMenu by remember { mutableStateOf<RepeatRule?>(null) }
     // Which playlist each recording uses: shown on the cards when there's more than one (handy
     // with a one-connection login: don't watch that playlist while it records).
@@ -263,6 +287,7 @@ fun RecordingsScreen(
     var menuFor by remember { mutableStateOf<LiveTvRecording?>(null) }
     var confirmDelete by remember { mutableStateOf<LiveTvRecording?>(null) }
     var infoFor by remember { mutableStateOf<LiveTvRecording?>(null) }
+    var renameFor by remember { mutableStateOf<LiveTvRecording?>(null) }
     // New Recording: picking the channel, then the time.
     var pickingChannel by remember { mutableStateOf(false) }
     var manualFor by remember { mutableStateOf<com.nuvio.tv.livetv.model.LiveChannel?>(null) }
@@ -290,14 +315,14 @@ fun RecordingsScreen(
         }
     }
     var movePick by remember { mutableStateOf<List<LiveTvRecording>?>(null) }
+    var combineFor by remember { mutableStateOf<LiveTvRecording?>(null) }
     var confirmDeleteShow by remember { mutableStateOf<RecordedShow?>(null) }
     val moving by viewModel.move.collectAsStateWithLifecycle()
+    val combining by viewModel.combineProgress.collectAsStateWithLifecycle()
     val playNow: (LiveTvRecording) -> Unit = { rec ->
-        // Nothing saved yet (it's still connecting): say so instead of an error.
-        if (rec.durationSec <= 0) LiveTvNotice.show(
-            "\"${rec.title}\" hasn't recorded anything yet" + (rec.problem?.let { ": $it" } ?: ". Give it a few seconds.")
-        )
-        else onPlay(viewModel.playUrl(rec), rec.title, posters[rec.id], rec.id, false)
+        // Nothing playable yet: the player's own answer explains why (and what to do), rather
+        // than a second message that contradicts it.
+        onPlay(viewModel.playUrl(rec), rec.title, posters[rec.id], rec.id, false)
     }
     // Which item gets the highlight first: the top of the first section that has anything.
     val firstNowId = now.firstOrNull()?.id
@@ -316,7 +341,7 @@ fun RecordingsScreen(
             .guideBackdrop(look.guideBackdrop)
     ) {
         // The guide's background: the theme's glow behind the top of the screen.
-        com.nuvio.tv.livetv.ui.ThemeGlow(Modifier.fillMaxWidth().height(260.dp))
+        com.nuvio.tv.livetv.ui.ThemeGlow(look.guideBackdrop, Modifier.fillMaxWidth().height(260.dp))
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -521,6 +546,24 @@ fun RecordingsScreen(
                 LiveText(stringResource(R.string.iptv_rec_progress, sizeLabel(m.doneBytes), sizeLabel(m.totalBytes)), size = 12.sp, color = colors.TextTertiary)
             }
         }
+        combining?.let { c ->
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 48.dp, bottom = 28.dp)
+                    .width(340.dp)
+                    .clip(RoundedCornerShape(liveCorner()))
+                    .background(com.nuvio.tv.livetv.ui.guideSurface())
+                    .border(1.dp, com.nuvio.tv.livetv.ui.GuideGlassEdge, RoundedCornerShape(liveCorner()))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                LiveText(stringResource(R.string.iptv_rec_combine_progress), size = 14.sp, weight = FontWeight.Bold)
+                LiveText(c.title, size = 13.sp, color = colors.TextSecondary)
+                ProgressLine(if (c.totalBytes > 0) c.doneBytes.toFloat() / c.totalBytes else 0f, colors.Secondary, Modifier.fillMaxWidth())
+                LiveText(stringResource(R.string.iptv_rec_progress, sizeLabel(c.doneBytes), sizeLabel(c.totalBytes)), size = 12.sp, color = colors.TextTertiary)
+            }
+        }
     }
     }
     val anything = recordings.isNotEmpty() || schedules.isNotEmpty() || seriesRules.isNotEmpty() || repeatRules.isNotEmpty()
@@ -544,25 +587,48 @@ fun RecordingsScreen(
     // A series: stop it, or choose how many episodes to keep (its own list, so Stop is never
     // pushed off the bottom by the keep choices).
     seriesMenu?.let { r ->
+        val ruleDetail = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_rule_detail, r.channel.name)
+            else (if (r.newOnly) "Only airings the guide marks as NEW on " else "Every episode on ") + r.channel.name +
+                " (repeats of episodes already recorded are skipped). Stopping it also cancels the airings it set that haven't started; what's recorded is kept."
+        val stopLabel = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_stop) else "Stop Recording Series"
+        val keepLabel = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_keep) else "Episodes to Keep"
+        // Backup channels: the same channel in other playlists, for when catch-up fails here.
+        var backupCopies by remember(r.id) { mutableStateOf<List<SeriesBackupCopy>?>(null) }
+        LaunchedEffect(r) { if (!r.matchKeyword) backupCopies = runCatching { viewModel.scheduler.backupCopies(r) }.getOrNull() }
+        val usableBackups = backupCopies.orEmpty().filter { it.usable && !it.skipped }
+        val backupState = when {
+            r.backupsOff -> recContext.getString(R.string.iptv_series_backup_off)
+            backupCopies == null -> recContext.getString(R.string.iptv_series_backup_automatic)
+            usableBackups.isEmpty() -> recContext.getString(R.string.iptv_series_backup_none)
+            else -> recContext.getString(R.string.iptv_series_backup_automatic_count, usableBackups.size)
+        }
+        val backupLine = when {
+            r.matchKeyword -> null
+            r.backupsOff -> recContext.getString(R.string.iptv_series_backup_detail_off)
+            usableBackups.isNotEmpty() -> recContext.getString(R.string.iptv_series_backup_detail, usableBackups.first().playlistName)
+            else -> null
+        }
         RecordingActionDialog(
             title = r.title,
-            detail = (playlistOf(r.channel.sourceId)?.let { stringResource(R.string.iptv_rec_recording_from_playlist, it) + "\n" } ?: "") +
-                stringResource(
-                    if (r.newOnly) R.string.iptv_rec_series_detail_new_only else R.string.iptv_rec_series_detail_all,
-                    r.channel.name
-                ),
-            actions = listOf(
-                stringResource(R.string.iptv_rec_stop_series) to { seriesMenu = null; viewModel.scheduler.removeSeries(r.id) },
-                stringResource(if (r.newOnly) R.string.iptv_rec_record_all else R.string.iptv_rec_record_new_only) to {
+            detail = (playlistOf(r.channel.sourceId)?.let { "Recording from playlist: $it\n" } ?: "") + ruleDetail +
+                (backupLine?.let { "\n$it" } ?: ""),
+            actions = buildList {
+                add(stopLabel to { seriesMenu = null; viewModel.scheduler.removeSeries(r.id) })
+                if (!r.matchKeyword) add(("Record: " + (if (r.newOnly) "New Episodes Only" else "All Episodes")) to {
                     seriesMenu = null; viewModel.scheduler.setNewOnly(r.id, !r.newOnly)
-                },
-                stringResource(
-                    R.string.iptv_rec_episodes_to_keep_value,
-                    if (r.keepLast == 0) stringResource(R.string.iptv_rec_keep_all)
-                    else stringResource(R.string.iptv_rec_keep_last, r.keepLast)
-                ) to { seriesMenu = null; seriesKeepMenu = r },
-                stringResource(R.string.action_close) to { seriesMenu = null }
-            ),
+                })
+                add(("$keepLabel: " + (if (r.keepLast == 0) "All" else "Last ${r.keepLast}")) to { seriesMenu = null; seriesKeepMenu = r })
+                add(("Start Recording Early: " + (if (r.preMin < 0) "Default (${minLabel(liveSettings.recordPreMinutes)})" else minLabel(r.preMin))) to {
+                    seriesMenu = null; seriesPadMenu = r to "pre"
+                })
+                add(("Keep Recording After: " + (if (r.postMin < 0) "Default (${minLabel(liveSettings.recordPostMinutes)})" else minLabel(r.postMin))) to {
+                    seriesMenu = null; seriesPadMenu = r to "post"
+                })
+                if (!r.matchKeyword) add(recContext.getString(R.string.iptv_series_backup_row, backupState) to {
+                    seriesMenu = null; seriesBackupMenu = r.id
+                })
+                add("Close" to { seriesMenu = null })
+            },
             onDismiss = { seriesMenu = null }
         )
     }
@@ -576,6 +642,68 @@ fun RecordingsScreen(
                 stringResource(R.string.action_close) to { repeatMenu = null }
             ),
             onDismiss = { repeatMenu = null }
+        )
+    }
+    val backupRule = seriesBackupMenu?.let { id -> seriesRules.firstOrNull { it.id == id } }
+    if (seriesBackupMenu != null && backupRule == null) LaunchedEffect(seriesBackupMenu) { seriesBackupMenu = null }
+    backupRule?.let { r ->
+        val id = r.id
+        var copies by remember(id) { mutableStateOf<List<SeriesBackupCopy>?>(null) }
+        // Again after each tick, so the list shows what's used now.
+        LaunchedEffect(r) { copies = runCatching { viewModel.scheduler.backupCopies(r) }.getOrDefault(emptyList()) }
+        val check = "  ✓"
+        RecordingActionDialog(
+            title = recContext.getString(R.string.iptv_series_backup_title),
+            detail = recContext.getString(R.string.iptv_series_backup_help, r.title, playlistOf(r.channel.sourceId) ?: r.channel.name),
+            actions = buildList {
+                add((recContext.getString(R.string.iptv_series_backup_automatic) + if (!r.backupsOff) check else "") to {
+                    viewModel.scheduler.setBackupsOff(r.id, false)
+                })
+                add((recContext.getString(R.string.iptv_series_backup_off) + if (r.backupsOff) check else "") to {
+                    viewModel.scheduler.setBackupsOff(r.id, true)
+                })
+                val list = copies
+                if (list != null && list.isEmpty()) {
+                    add(recContext.getString(R.string.iptv_series_backup_none_found) to {})
+                }
+                var n = 0
+                list.orEmpty().forEach { c ->
+                    val name = c.channel.name + " · " + c.playlistName
+                    if (c.usable) {
+                        n++
+                        val used = !r.backupsOff && !c.skipped
+                        add(("$n. $name" + if (used) check else "") to {
+                            viewModel.scheduler.setBackupUsed(r.id, com.nuvio.tv.livetv.model.ChannelPlacement.baseKeyOf(c.channel.key), !used)
+                        })
+                    } else {
+                        add(recContext.getString(R.string.iptv_series_backup_no_catchup, name) to {
+                            LiveTvNotice.show(recContext.getString(R.string.iptv_series_backup_no_catchup_notice))
+                        })
+                    }
+                }
+                add(recContext.getString(R.string.iptv_series_backup_close) to { seriesBackupMenu = null })
+            },
+            onDismiss = { seriesBackupMenu = null }
+        )
+    }
+    seriesPadMenu?.let { (r, which) ->
+        val pre = which == "pre"
+        val current = if (pre) r.preMin else r.postMin
+        val default = if (pre) liveSettings.recordPreMinutes else liveSettings.recordPostMinutes
+        val choices = if (pre) listOf(0, 1, 2, 5, 10, 15, 30) else listOf(0, 2, 5, 10, 15, 20, 30, 45, 60)
+        RecordingActionDialog(
+            title = if (pre) "Start Recording Early" else "Keep Recording After",
+            detail = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_padding_help)
+                else r.title + ": " + (if (pre) "starts this long before each episode." else "keeps going this long after each episode, for shows that often run over.") +
+                    " Episodes already set change too. Default follows Settings › Live TV › Recordings.",
+            actions = (listOf(-1) + choices).map { m ->
+                val label = (if (m < 0) "Default (${minLabel(default)})" else minLabel(m)) + if (current == m) "  ✓" else ""
+                label to {
+                    seriesPadMenu = null
+                    if (pre) viewModel.scheduler.setPadding(r.id, m, r.postMin) else viewModel.scheduler.setPadding(r.id, r.preMin, m)
+                }
+            },
+            onDismiss = { seriesPadMenu = null }
         )
     }
     seriesKeepMenu?.let { r ->
@@ -602,8 +730,11 @@ fun RecordingsScreen(
             if (!rec.isRecording && rec.status != RecordingStatus.FAILED) {
                 if (viewModel.isWatched(rec)) add(stringResource(R.string.iptv_rec_mark_unwatched) to { menuFor = null; viewModel.markUnwatched(listOf(rec)); resumeTick++ })
                 else add(stringResource(R.string.iptv_rec_mark_watched) to { menuFor = null; viewModel.markWatched(listOf(rec)); resumeTick++ })
+                // A recording that finished is already joined into its one file.
+                if (rec.joinedFile == null) add(stringResource(R.string.iptv_rec_combine) to { menuFor = null; combineFor = rec })
                 if (RecordingStorage.choices(recContext).size > 1) add(stringResource(R.string.iptv_rec_move_to) to { menuFor = null; movePick = listOf(rec) })
             }
+            if (!rec.isRecording) add(stringResource(R.string.iptv_rec_rename) to { menuFor = null; renameFor = rec })
             add(stringResource(R.string.iptv_rec_information) to { menuFor = null; infoFor = rec })
             add(stringResource(R.string.action_delete) to { menuFor = null; confirmDelete = rec })
         }
@@ -621,6 +752,26 @@ fun RecordingsScreen(
                 label to { movePick = null; viewModel.moveTo(recs, c) }
             } + listOf(stringResource(R.string.action_cancel) to { movePick = null }),
             onDismiss = { movePick = null }
+        )
+    }
+    combineFor?.let { rec ->
+        val smb = RecordingStorage.isSmbConfigured(recContext)
+        val actions = buildList {
+            if (smb) add(stringResource(R.string.iptv_rec_combine_share) to {
+                combineFor = null
+                viewModel.combine(rec, true)
+            })
+            if (!rec.smb) add(stringResource(R.string.iptv_rec_combine_device) to {
+                combineFor = null
+                viewModel.combine(rec, false)
+            })
+            add(stringResource(R.string.action_cancel) to { combineFor = null })
+        }
+        RecordingActionDialog(
+            title = stringResource(R.string.iptv_rec_combine_title),
+            detail = rec.title,
+            actions = actions,
+            onDismiss = { combineFor = null }
         )
     }
     confirmDeleteShow?.let { show ->
@@ -644,6 +795,7 @@ fun RecordingsScreen(
             channel = ch,
             use24h = use24h,
             onSchedule = { title, start, stop, days -> manualFor = null; viewModel.scheduleManual(ch, title, start, stop, days) },
+            onKeyword = { keyword -> viewModel.scheduler.addKeyword(ch, keyword) },
             onDismiss = { manualFor = null }
         )
     }
@@ -652,6 +804,14 @@ fun RecordingsScreen(
         val rec = recordings.firstOrNull { it.id == picked.id } ?: picked
         val context = androidx.compose.ui.platform.LocalContext.current
         RecordingInfoDialog(rec, savedOnLabel(context, rec.dir), playlistOf(rec.channelKey.substringBefore('|')), onDismiss = { infoFor = null })
+    }
+    renameFor?.let { picked ->
+        val rec = recordings.firstOrNull { it.id == picked.id } ?: picked
+        RecordingRenameDialog(
+            recording = rec,
+            onDismiss = { renameFor = null },
+            onSave = { title -> viewModel.rename(rec, title) }
+        )
     }
     confirmDelete?.let { rec ->
         RecordingActionDialog(
@@ -1003,7 +1163,15 @@ internal fun RecordedCard(
             if (failed) rec.problem ?: stringResource(R.string.iptv_rec_couldnt_record)
             else listOfNotNull(
                 shortDayLabel(context, rec.programStartMs.takeIf { it > 0 } ?: rec.startedAtMs),
-                durationLabel(rec.durationSec).takeIf { rec.durationSec > 0 },
+                // Started but not finished: how much is left, instead of the full length.
+                resumeFraction?.takeIf { it > 0f && rec.durationSec > 0 && !watched }
+                    ?.let { f ->
+                        stringResource(
+                            R.string.iptv_player_min_left,
+                            (((1f - f) * rec.durationSec) / 60f).toInt().coerceAtLeast(1)
+                        )
+                    }
+                    ?: durationLabel(rec.durationSec).takeIf { rec.durationSec > 0 },
                 sizeLabel(rec.sizeBytes).takeIf { rec.sizeBytes > 0 }
             ).joinToString(" · ") + (rec.problem?.let { " · $it" } ?: ""),
             size = 13.sp,
@@ -1132,4 +1300,119 @@ private fun repeatTime(minuteOfDay: Int, use24h: Boolean): String {
         set(java.util.Calendar.HOUR_OF_DAY, minuteOfDay / 60); set(java.util.Calendar.MINUTE, minuteOfDay % 60)
     }
     return java.text.SimpleDateFormat(if (use24h) "HH:mm" else "HH:mm", java.util.Locale.getDefault()).format(c.time)
+}
+
+/**
+ * A show's portrait poster, like the guide's. With no poster found, the channel's logo on the
+ * tile color with the title under it.
+ */
+@Composable
+internal fun PosterThumb(
+    poster: String?,
+    channelLogo: String?,
+    title: String,
+    modifier: Modifier,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(liveCorner()))
+            .background(com.nuvio.tv.livetv.ui.guideSurfaceVariant())
+    ) {
+        if (poster != null) {
+            AsyncImage(
+                model = poster,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            // A little darker at the bottom, so the progress bar and labels stand out.
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.7f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.6f)
+                    )
+                )
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (channelLogo != null) {
+                    AsyncImage(
+                        model = channelLogo,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth(0.7f).height(48.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+                LiveText(
+                    title,
+                    size = 14.sp,
+                    weight = FontWeight.SemiBold,
+                    color = NuvioTheme.colors.TextSecondary,
+                    maxLines = 3,
+                    align = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+        }
+        content()
+    }
+}
+
+/** Recorded, Scheduled or Series: the one you're on filled in, the highlight its own ring. Highlighting it opens it. */
+@Composable
+internal fun RecordingsTab(label: String, count: Int, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val colors = NuvioTheme.colors
+    val accent = colors.Secondary
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = modifier
+            .height(42.dp)
+            .clip(shape)
+            .background(
+                when {
+                    focused -> colors.FocusBackground
+                    selected -> accent.copy(alpha = 0.16f)
+                    else -> Color.Transparent
+                }
+            )
+            .border(
+                2.dp,
+                when {
+                    focused -> colors.FocusRing
+                    selected -> accent.copy(alpha = 0.6f)
+                    else -> Color.Transparent
+                },
+                shape
+            )
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused && !selected) onSelect()
+            }
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onSelect
+            )
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LiveText(
+            label,
+            size = 17.sp,
+            weight = FontWeight.SemiBold,
+            color = if (selected || focused) colors.TextPrimary else colors.TextSecondary
+        )
+        if (count > 0) {
+            Spacer(Modifier.width(8.dp))
+            LiveText("$count", size = 14.sp, color = colors.TextTertiary)
+        }
+    }
 }

@@ -869,14 +869,10 @@
     <string name="iptv_mv_current">"TRENUTNO"</string>
     <string name="iptv_od_nothing">"Još nema ničega za prikaz"</string>
     <string name="iptv_od_nothing_help">"Uključi On Demand za playlistu u Podešavanja → Live TV ili prikaži neke grupe dugmetom podešavanja."</string>
-    <string name="iptv_od_see_all">"Prikaži sve"</string>
     <string name="iptv_od_sort_group">"Sortiraj %1$s"</string>
     <string name="iptv_od_this_group">"ova grupa"</string>
     <string name="iptv_od_fix_poster">"Ispravi poster"</string>
     <string name="iptv_od_fix_poster_hint">"Naziv filma ili serije, i godina ako je znaš, poput Dune (2021). Ostavi prazno da se vratiš na automatsko."</string>
-    <string name="iptv_od_loading_details">"Učitavanje detalja."</string>
-    <string name="iptv_od_choose_version">"Izaberi verziju"</string>
-    <string name="iptv_od_no_episodes">"Provajder nije naveo nijednu epizodu."</string>
     <string name="iptv_od_multiple_versions">"Tvoj provajder ima ovaj naslov više puta."</string>
     <string name="iptv_od_default_sort">"Zadano (%1$s)"</string>
     <string name="iptv_phone_title">Dodaj u Mosaic + IPTV</string>

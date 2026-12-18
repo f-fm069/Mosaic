@@ -129,7 +129,9 @@ internal fun ModernHeroMediaLayer(
     onFirstFrameRendered: () -> Unit,
     modifier: Modifier,
     requestWidthPx: Int,
-    requestHeightPx: Int
+    requestHeightPx: Int,
+    /** How far the trailer is zoomed to fill the hero. Home crops in; a page with a smaller box can show more of the frame. */
+    trailerOverscanZoom: Float = MODERN_TRAILER_OVERSCAN_ZOOM,
 ) {
     val shouldPlay by remember { derivedStateOf { shouldPlayHeroTrailer() } }
     val trailerRendered by remember { derivedStateOf { heroTrailerFirstFrameRendered() } }
@@ -184,7 +186,9 @@ internal fun ModernHeroMediaLayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
+                        // Single image fading between 1 and 0: alpha can be applied without an
+                        // offscreen buffer, unlike the masked edges the page draws separately.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         alpha = 1f - transitionProgressState.value
                     },
                 contentScale = ContentScale.Crop,
@@ -234,10 +238,11 @@ internal fun ModernHeroMediaLayer(
                     onFirstFrameRendered = onFirstFrameRendered,
                     muted = mutedVal,
                     cropToFill = true,
-                    overscanZoom = MODERN_TRAILER_OVERSCAN_ZOOM,
+                    overscanZoom = trailerOverscanZoom,
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
                             alpha = transitionProgressState.value
                         }
                 )
@@ -255,9 +260,6 @@ internal fun ModernHeroGradientLayer(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         modifier = modifier
-            .graphicsLayer {
-                compositingStrategy = CompositingStrategy.Offscreen
-            }
             .drawWithCache {
                 val fullScreen = isFullScreen()
                 val horizontalFadeEndX = size.width * if (fullScreen) 0.65f else 0.45f

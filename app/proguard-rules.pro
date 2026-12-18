@@ -139,6 +139,7 @@
 -dontwarn org.videolan.libvlc.**
 
 # ── Missing class stubs (referenced by cloudstream3 / jsoup / newpipe) ────────
+-dontwarn kotlin.hvm.functions.Function0
 -dontwarn org.mozilla.javascript.**
 -dontwarn com.google.re2j.**
 -dontwarn javax.script.**
@@ -196,3 +197,26 @@
 # still optimised), so a crash or freeze report names the real screen and function instead
 # of scrambled letters like "za.q2.f".
 -keep,allowshrinking,allowoptimization class com.nuvio.tv.** { *; }
+# The catalog disk cache is read back by Gson reflection, and its schema-version field
+# was optimized away entirely under the broad rule above (reads folded to the written
+# constant). Keep this one class unoptimized so the version check stays real.
+-keep class com.nuvio.tv.data.repository.CatalogRepositoryImpl$CatalogCacheEntry { *; }
+
+# ── Live TV fork: recording to a network folder (smbj) ────────────────────────
+# smbj's event bus (mbassador) finds its listeners by their @Handler annotation, so keep both
+# whole. Kerberos logins (org.ietf.jgss) aren't on Android and aren't used (password logins only).
+-keep class com.hierynomus.** { *; }
+-keep class net.engio.mbassy.** { *; }
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.naming.**
+-dontwarn org.slf4j.**
+-dontwarn javax.el.**
+
+# Audio Sync speech recognition uses JNI to read configuration fields by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-keep interface com.k2fsa.sherpa.onnx.** { *; }
+
+# Read by reflection to build the sync manifest (SyncManifest.knownSyncBaseKeys): allowing the
+# optimizer to remove or fold these fields would shrink the manifest in release builds.
+-keep class com.nuvio.tv.livetv.data.LiveTvPreferences$Keys { *; }
+

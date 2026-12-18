@@ -16,6 +16,10 @@ internal fun PlayerRuntimeController.startInitialPlaybackIfNeeded() {
     if (initialPlaybackStarted) return
 
     initialPlaybackStarted = true
+    streamCacheKey?.let { key ->
+        streamFallbackSession = com.nuvio.tv.core.player.StreamFallbackHandoff.take(key, profileId, initialStreamUrl)
+            ?: com.nuvio.tv.core.player.StreamFallbackHandoff.take(key, profileId, currentStreamUrl)
+    }
 
     val bg = navigationArgs.bingeGroup
     val cid = contentId
@@ -56,6 +60,9 @@ internal fun PlayerRuntimeController.startInitialPlaybackIfNeeded() {
                 Log.d("PlayerStartup", "Torrent stream ready: $localUrl")
                 currentStreamUrl = localUrl
                 currentHeaders = emptyMap()
+                // A local torrent URL is never DRM-protected, even if the route carried keys.
+                currentClearKeys = null
+                currentDeclaredType = null
                 recordDistinctPluginPlay(
                     bingeGroup = navigationArgs.bingeGroup,
                     playbackIdentity = infoHash

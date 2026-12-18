@@ -1733,14 +1733,10 @@
     <string name="iptv_mv_current">"TRENUTNO"</string>
     <string name="iptv_od_nothing">"Še ni ničesar za prikaz"</string>
     <string name="iptv_od_nothing_help">"Vklopite Na zahtevo za seznam v Nastavitve → Live TV ali pokažite nekaj skupin z gumbom za nastavitve."</string>
-    <string name="iptv_od_see_all">"Poglej vse"</string>
     <string name="iptv_od_sort_group">"Razvrsti %1$s"</string>
     <string name="iptv_od_this_group">"ta skupina"</string>
     <string name="iptv_od_fix_poster">"Popravi plakat"</string>
     <string name="iptv_od_fix_poster_hint">"Ime filma ali serije in leto, če ga veste, npr. Dune (2021). Pustite prazno za vrnitev na samodejno."</string>
-    <string name="iptv_od_loading_details">"Nalaganje podrobnosti."</string>
-    <string name="iptv_od_choose_version">"Izberite različico"</string>
-    <string name="iptv_od_no_episodes">"Ponudnik ni navedel nobenih epizod."</string>
     <string name="iptv_od_multiple_versions">"Vaš ponudnik ima ta naslov večkrat."</string>
     <string name="iptv_od_default_sort">"Privzeto (%1$s)"</string>
     <string name="iptv_phone_title">Dodaj v Mosaic + IPTV</string>

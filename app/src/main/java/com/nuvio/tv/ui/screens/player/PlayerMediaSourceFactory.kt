@@ -178,7 +178,8 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
         mimeTypeOverride: String? = null,
         audioDelayUsProvider: (() -> Long)? = null,
         mediaMetadata: androidx.media3.common.MediaMetadata? = null,
-        cacheKey: String? = null
+        cacheKey: String? = null,
+        clearKeys: String? = null
     ): MediaSource {
         val sanitizedHeaders = sanitizeHeaders(headers)
         val resolvedMimeType = mimeTypeOverride ?: inferMimeType(
@@ -218,7 +219,15 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
         }
 
         val mediaItem = mediaItemBuilder.build()
+        val drmSessionManager = clearKeys?.let { keys ->
+            Log.i(LOG_TAG, "DRM: ClearKey with ${keys.count { it == ',' } + 1} key(s)")
+            ClearKeyDrmSessionManager(keys)
+        }
 
+        // The native engine owns Usenet concurrency/read-ahead. A second Java
+        // prefetch layer would duplicate memory and keep obsolete ranges alive.
+        val nativeUsenet = com.nuvio.tv.core.usenet.UsenetSidecar.isSessionUrl(url)
+        val directLoopback = isLoopbackUrl(url)
         Log.i(
             "PlayerMediaSource",
             "PLAYBACK_CONFIG: native=$nativeEngineEnabled " +
@@ -230,7 +239,7 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
                 "safeNativeMb=${NuvioExoPlayerPerformanceHelper.getSafeNativeMemoryLimitMb(context)} " +
                 "parallel=${if (useParallelConnections) parallelConnectionCount else 0} chunkKb=$parallelChunkSizeKb"
         )
-        val useChunkSessionSource = stalkerMediaPolicy == null && useParallelConnections && !isHls && !isDash
+        val useChunkSessionSource = !nativeUsenet && stalkerMediaPolicy == null && useParallelConnections && !isHls && !isDash
         parallelStartupPrefetchUnlocked.set(!useChunkSessionSource)
         val networkProgressiveFactory: DataSource.Factory = if (useChunkSessionSource) {
             val sessionConnections = parallelConnectionCount
@@ -257,7 +266,7 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
                 shouldAllowBackgroundPrefetch = { parallelStartupPrefetchUnlocked.get() },
                 onResolvedUri = { resolved -> currentVodCacheResolvedUrl = resolved?.toString() }
             )
-        } else if (stalkerMediaPolicy == null && isLoopbackUrl(url)) {
+        } else if (directLoopback && stalkerMediaPolicy == null) {
             PlayerPlaybackNetworking.createHttpDataSourceFactory(sanitizedHeaders, useLongReadTimeout = true)
         } else {
             httpDataSourceFactory
@@ -300,6 +309,21 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
         } else {
             cachedProgressiveFactory
         }
+        // A downloaded file is read from disk, not fetched: sending a file:// URI through the
+        // network chain above fails with "Malformed URL" because an HttpDataSource has no file
+        // handler. Streaming keeps the exact chain it had; only a local file is redirected.
+        // A download kept on a share is the same case: an smb:// URI needs the share's own data
+        // source, and sending it to the network chain fails the same way.
+        val playableFactory: DataSource.Factory = when {
+            isLocalFileUrl(url) -> DefaultDataSource.Factory(context, progressiveFactory)
+            url.startsWith("smb://", ignoreCase = true) ->
+                com.nuvio.tv.core.downloads.DownloadAwareDataSourceFactory(
+                    httpFactory = { progressiveFactory },
+                    context = context,
+                    configProvider = { com.nuvio.tv.livetv.record.SmbSettings.load(context) }
+                )
+            else -> progressiveFactory
+        }
         // BUFFER_NETWORK reports the setting before this runs, so report what the stream actually got.
         Log.i(
             LOG_TAG,
@@ -311,15 +335,16 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
         // MediaItem subtitle tracks load through this factory too; route addon subtitles through the
         // subtitle download path so they don't inherit the stream's headers and client.
         val defaultSourceFactory = if (subtitleConfigurations.isNotEmpty()) {
-            SubtitleRoutingDataSourceFactory(progressiveFactory, url, headers, subtitleRoutes)
+            SubtitleRoutingDataSourceFactory(playableFactory, url, headers, subtitleRoutes)
         } else {
-            progressiveFactory
+            playableFactory
         }
         val defaultFactory = DefaultMediaSourceFactory(defaultSourceFactory, extractorsFactory).apply {
             setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
             customSubtitleParserFactory?.let { parserFactory ->
                 setSubtitleParserFactory(parserFactory)
             }
+            drmSessionManager?.let { manager -> setDrmSessionManagerProvider { manager } }
         }
         val forceDefaultFactory = customExtractorsFactory != null || customSubtitleParserFactory != null
 
@@ -335,9 +360,11 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
             isHls && !forceDefaultFactory -> HlsMediaSource.Factory(httpDataSourceFactory)
                 .setAllowChunklessPreparation(true)
                 .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+                .apply { drmSessionManager?.let { manager -> setDrmSessionManagerProvider { manager } } }
                 .createMediaSource(mediaItem)
             isDash && !forceDefaultFactory -> DashMediaSource.Factory(httpDataSourceFactory)
                 .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+                .apply { drmSessionManager?.let { manager -> setDrmSessionManagerProvider { manager } } }
                 .createMediaSource(mediaItem)
             else -> defaultFactory.createMediaSource(mediaItem)
         }
@@ -398,6 +425,7 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
     }
 
     private fun shouldUseVodCache(url: String): Boolean {
+        if (com.nuvio.tv.core.usenet.UsenetSidecar.isSessionUrl(url)) return false
         val scheme = Uri.parse(url).scheme?.lowercase()
         return scheme == "https" || scheme == "http"
     }
@@ -570,9 +598,38 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
                 val value = (rawValue as? String)?.trim().orEmpty()
                 if (key.isEmpty() || value.isEmpty()) return@forEach
                 if (key.equals("Range", ignoreCase = true)) return@forEach
-                sanitized[key] = value
+                // OkHttp rejects non-ASCII header names/values outright (a stream's
+                // Referer/Origin with stray characters crashes request building).
+                // Drop invalid entries; normalize Referer/Origin through URL parsing first.
+                if (!isValidHttpHeaderName(key)) return@forEach
+                val normalizedValue = if (!isValidHttpHeaderValue(value) &&
+                    (key.equals("Referer", ignoreCase = true) || key.equals("Origin", ignoreCase = true))
+                ) {
+                    value.toHttpUrlOrNull()?.toString() ?: return@forEach
+                } else {
+                    value
+                }
+                if (!isValidHttpHeaderValue(normalizedValue)) return@forEach
+                sanitized[key] = normalizedValue
             }
             return sanitized
+        }
+
+        private fun isValidHttpHeaderName(name: String): Boolean {
+            if (name.isEmpty()) return false
+            for (i in name.indices) {
+                val c = name[i]
+                if (c !in '\u0021'..'\u007e') return false
+            }
+            return true
+        }
+
+        private fun isValidHttpHeaderValue(value: String): Boolean {
+            for (i in value.indices) {
+                val c = value[i]
+                if (c != '\t' && c !in '\u0020'..'\u007e') return false
+            }
+            return true
         }
 
         fun normalizePlaybackRequest(
@@ -591,6 +648,18 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
             val host = url.toHttpUrlOrNull()?.host ?: return false
             return host == "127.0.0.1" || host == "::1" || host.equals("localhost", ignoreCase = true)
         }
+
+        /**
+         * A file already on this device — a saved download — rather than something to fetch.
+         *
+         * Reading one through the network chain is what made a downloaded episode fail with
+         * "Malformed URL": an HttpDataSource only speaks http(s). Content and asset URIs are
+         * included because ExoPlayer's DefaultDataSource handles those the same way.
+         */
+        internal fun isLocalFileUrl(url: String): Boolean =
+            url.startsWith("file://", ignoreCase = true) ||
+                url.startsWith("content://", ignoreCase = true) ||
+                url.startsWith("asset://", ignoreCase = true)
 
         fun parseHeaders(headers: String?): Map<String, String> {
             if (headers.isNullOrEmpty()) return emptyMap()
@@ -847,10 +916,18 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
             }
         }
 
+        internal fun mimeTypeFromDeclaredType(type: String?): String? =
+            when (type?.trim()?.lowercase(Locale.US)) {
+                "hls", "m3u8" -> MimeTypes.APPLICATION_M3U8
+                "dash", "mpd" -> MimeTypes.APPLICATION_MPD
+                else -> null
+            }
+
         internal fun inferMimeType(
             url: String,
             filename: String?,
-            responseHeaders: Map<String, String>? = null
+            responseHeaders: Map<String, String>? = null,
+            declaredType: String? = null
         ): String? {
             val adaptiveMime = inferAdaptiveMimeTypeFromPath(filename)
                 ?: inferAdaptiveMimeTypeFromPath(url)
@@ -858,7 +935,8 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
                 return adaptiveMime
             }
 
-            return inferMimeTypeFromResponseHeaders(responseHeaders)
+            return mimeTypeFromDeclaredType(declaredType)
+                ?: inferMimeTypeFromResponseHeaders(responseHeaders)
                 ?: inferMimeTypeFromPath(filename)
                 ?: inferMimeTypeFromPath(url)
         }

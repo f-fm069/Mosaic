@@ -7,6 +7,7 @@ import java.io.File
 import java.util.Locale
 import com.nuvio.tv.R
 import com.nuvio.tv.core.util.withAppLocale
+import kotlinx.coroutines.launch
 
 /**
  * The places recordings can be saved: this device, and each USB drive (or SD card) that's
@@ -29,6 +30,8 @@ object RecordingStorage {
         val isSmb: Boolean = false
     ) {
         val isDevice: Boolean get() = id.isEmpty()
+        /** Where Pause and Rewind Anytime keeps its buffer on this place. */
+        val timeshiftDir: File get() = File(dir.parentFile ?: dir, "timeshift")
     }
 
     /** Local folder that mirrors an SMB recording (metadata and playlists stay here). */
@@ -188,11 +191,56 @@ object RecordingStorage {
 /**
  * Where you'd got to in each recording, so it carries on from there next time (saved by Nuvio's
  * player while a recording plays; kept out of Continue Watching and your watch history).
+ *
+ * Each entry also records when it last changed, and a copy is kept in Live TV's synced settings
+ * ("recording_watched"), so the newest spot (or watched tick) follows the recording to every TV and
+ * phone on the same account. Stored value: "position,length,time", "W,time" (watched) or
+ * "X,time" (cleared, kept so the clearing syncs too).
  */
 object RecordingResume {
     private const val PREFS = "livetv_recording_resume"
     const val CONTENT_TYPE = "recording"
     private const val PREFIX = "rec:"
+    /** Synced copy of the saved spots (a JSON object: recording id → value). */
+    const val SYNC_KEY = "recording_watched"
+    private const val WATCHED = "W"
+    private const val CLEARED = "X"
+    private const val MIRROR_DELAY_MS = 60_000L
+    private const val FORGET_CLEARED_AFTER_MS = 90L * 24 * 3600 * 1000
+    /** Positions and watched marks older than this stop being carried between devices. */
+    private const val FORGET_POSITION_AFTER_MS = 180L * 24 * 3600 * 1000
+    /** Anything before this cannot be a real "last changed" time; never age it out on a guess. */
+    private const val MIN_VALID_STAMP_MS = 1_577_836_800_000L
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val mirrorLock = Any()
+    private val mirrorPending = HashSet<String>()
+    @Volatile private var syncStarted = false
+    @Volatile private var writeSynced: (suspend ((String) -> String) -> Unit)? = null
+
+    /** When an entry last changed (0 for entries saved before times were kept). */
+    private fun stamp(v: String?): Long {
+        val p = v?.split(',') ?: return 0L
+        // "position,length,time", or "W,time" / "X,time"; the older "position,length" has no time.
+        val needed = if (p[0] == WATCHED || p[0] == CLEARED) 2 else 3
+        return if (p.size >= needed) p[needed - 1].toLongOrNull() ?: 0L else 0L
+    }
+
+    /** A stamp further ahead than this is a wrong device clock, not a newer change. */
+    private const val CLOCK_AHEAD_TOLERANCE_MS = 5L * 60 * 1000
+
+    /**
+     * [v] with a wildly future change time replaced by [now]: a TV whose clock runs ahead must
+     * not pin a "watched"/"cleared" mark for days in the synced copy.
+     */
+    internal fun canonical(v: String, now: Long = System.currentTimeMillis()): String {
+        val p = v.split(',')
+        val needed = if (p[0] == WATCHED || p[0] == CLEARED) 2 else 3
+        if (p.size < needed) return v
+        val at = p[needed - 1].toLongOrNull() ?: return v
+        if (at <= now + CLOCK_AHEAD_TOLERANCE_MS) return v
+        return (p.take(needed - 1) + now.toString()).joinToString(",")
+    }
 
     fun contentIdFor(recordingId: String) = PREFIX + recordingId
     /** YouTube fork: YouTube videos use the same path: own resume point, never Continue Watching, history or Trakt. */
@@ -208,22 +256,22 @@ object RecordingResume {
         val id = contentId?.removePrefix(PREFIX) ?: return
         // Near the end counts as watched: start from the beginning next time.
         val done = durationMs > 0 && positionMs >= durationMs - 60_000L
+        val now = System.currentTimeMillis()
         runCatching {
             prefs(context).edit().apply {
-                if (done) putString(id, WATCHED) else putString(id, "$positionMs,$durationMs")
+                if (done) putString(id, "$WATCHED,$now") else putString(id, "$positionMs,$durationMs,$now")
             }.apply()
         }
+        mirror(context, id, now = done)
     }
-
-    /** The saved value that means "watched to the end" (reads as no position, so it plays from the start). */
-    private const val WATCHED = "W"
 
     /** Watched to the end (or marked as watched). */
     fun isWatched(context: Context, recordingId: String): Boolean =
-        runCatching { prefs(context).getString(recordingId, null) == WATCHED }.getOrDefault(false)
+        runCatching { prefs(context).getString(recordingId, null)?.substringBefore(',') == WATCHED }.getOrDefault(false)
 
     fun markWatched(context: Context, recordingId: String) {
-        runCatching { prefs(context).edit().putString(recordingId, WATCHED).apply() }
+        runCatching { prefs(context).edit().putString(recordingId, "$WATCHED,${System.currentTimeMillis()}").apply() }
+        mirror(context, recordingId, now = true)
     }
 
     /** Position and length, or null if not started (or finished). */
@@ -236,6 +284,147 @@ object RecordingResume {
     }
 
     fun clear(context: Context, recordingId: String) {
-        runCatching { prefs(context).edit().remove(recordingId).apply() }
+        runCatching { prefs(context).edit().putString(recordingId, "$CLEARED,${System.currentTimeMillis()}").apply() }
+        mirror(context, recordingId, now = true)
+    }
+
+    // ---------------------------------------------------------------- sync with other devices
+
+    /**
+     * Starts keeping this device's spots and the synced copy the same (once). The synced copy comes
+     * from, and goes to, the other TVs and phones on the account through Live TV's account sync.
+     */
+    fun startSync(context: Context, synced: kotlinx.coroutines.flow.Flow<String>, write: suspend ((String) -> String) -> Unit) {
+        if (syncStarted) return
+        syncStarted = true
+        writeSynced = write
+        val app = context.applicationContext
+        scope.launch {
+            var first = true
+            synced.collect { raw ->
+                val changedHere = runCatching { applySynced(app, raw) }.getOrDefault(false)
+                // Spots this device has that the synced copy lacks (or has older): send them up.
+                if (first || changedHere) runCatching { write { current -> merged(app, current) } }
+                first = false
+            }
+        }
+    }
+
+    /** Takes in the synced copy: whatever changed later than this device's own entry wins. */
+    internal fun applySynced(context: Context, raw: String): Boolean {
+        if (raw.isBlank()) return false
+        val remote = runCatching { org.json.JSONObject(raw) }.getOrNull() ?: return false
+        val p = prefs(context)
+        var edit: android.content.SharedPreferences.Editor? = null
+        val now = System.currentTimeMillis()
+        remote.keys().forEach { id ->
+            val r = remote.optString(id).takeIf { it.isNotBlank() }?.let { canonical(it, now) } ?: return@forEach
+            val stored = p.getString(id, null)
+            val l = stored?.let { canonical(it, now) }
+            if (stored != null && l != null && l != stored) {
+                // A stamp from a device with a fast clock is stored back clamped, so it can only
+                // win once, not for as long as the wrong timestamp is in the future.
+                if (edit == null) edit = p.edit()
+                edit!!.putString(id, l)
+            }
+            if (stamp(r) > stamp(l) && r != l) {
+                if (edit == null) edit = p.edit()
+                edit!!.putString(id, r)
+            }
+        }
+        edit?.apply()
+        return edit != null
+    }
+
+    /** The synced copy [current] with this device's newer entries added. */
+    internal fun merged(context: Context, current: String): String {
+        val out = runCatching { org.json.JSONObject(current.ifBlank { "{}" }) }.getOrDefault(org.json.JSONObject())
+        val p = prefs(context)
+        val now = System.currentTimeMillis()
+        var upgraded: android.content.SharedPreferences.Editor? = null
+        fun writeLocal(id: String, value: String) {
+            if (upgraded == null) upgraded = p.edit()
+            upgraded!!.putString(id, value)
+        }
+        val forgotten = ArrayList<String>()
+        p.all.forEach { (id, any) ->
+            var v = any as? String ?: return@forEach
+            v = canonical(v, now)
+            val accountRaw = out.optString(id)
+            val account = accountRaw.takeIf { it.isNotBlank() }?.let { canonical(it, now) }
+            if (account != null && account != accountRaw) out.put(id, account)
+
+            if (stamp(v) == 0L) {
+                // Saved before times were kept: it carries no time at all. It may be pushed once
+                // only when the account has nothing for this recording. If the account does have
+                // one, its value is the newer state and is adopted here; never stamp the legacy
+                // spot with "now", or it would overwrite the account on the next sync.
+                if (account != null) {
+                    writeLocal(id, account)
+                    return@forEach
+                }
+                v = "$v,1"
+                writeLocal(id, v)
+                out.put(id, v)
+                return@forEach
+            }
+
+            val kind = v.substringBefore(',')
+            val at = stamp(v)
+            if (account == null && kind != CLEARED && at >= MIN_VALID_STAMP_MS &&
+                now - at > FORGET_POSITION_AFTER_MS
+            ) {
+                // Long-abandoned spot: stop carrying it (and every YouTube video ever started)
+                // in the synced blob forever.
+                forgotten += id
+                return@forEach
+            }
+            if (v != any) writeLocal(id, v)
+            if (at > stamp(account)) out.put(id, v)
+            if (kind == CLEARED && now - at > FORGET_CLEARED_AFTER_MS) forgotten += id
+        }
+        upgraded?.apply()
+        if (forgotten.isNotEmpty()) p.edit().also { edit -> forgotten.forEach { edit.remove(it) } }.apply()
+        // Cleared entries only exist so the clearing syncs; old spots age out too.
+        out.keys().asSequence().toList().forEach { id ->
+            val stored = out.optString(id)
+            val v = canonical(stored, now)
+            if (v != stored) out.put(id, v)
+            val kind = v.substringBefore(',')
+            val at = stamp(v)
+            when {
+                kind == CLEARED && now - at > FORGET_CLEARED_AFTER_MS -> out.remove(id)
+                kind != CLEARED && at >= MIN_VALID_STAMP_MS && now - at > FORGET_POSITION_AFTER_MS -> out.remove(id)
+            }
+        }
+        // Nothing to sync yet: leave the key unset rather than writing an empty blob that makes
+        // the whole Live TV setup look changed on the first start after the update.
+        return if (out.length() == 0 && current.isBlank()) current else out.toString()
+    }
+
+    /** Puts [id]'s entry in the synced copy: at once for watched/cleared, within a minute for a position. */
+    private fun mirror(context: Context, id: String, now: Boolean) {
+        val app = context.applicationContext
+        if (!syncStarted) return
+        if (!now) {
+            synchronized(mirrorLock) { if (!mirrorPending.add(id)) return }
+        }
+        scope.launch {
+            if (!now) kotlinx.coroutines.delay(MIRROR_DELAY_MS)
+            synchronized(mirrorLock) { mirrorPending.remove(id) }
+            runCatching {
+                val stored = prefs(app).getString(id, null) ?: return@launch
+                val value = canonical(stored)
+                if (value != stored) prefs(app).edit().putString(id, value).apply()
+                writeSynced?.invoke { current ->
+                    val o = runCatching { org.json.JSONObject(current.ifBlank { "{}" }) }.getOrDefault(org.json.JSONObject())
+                    val remoteRaw = o.optString(id)
+                    val remote = remoteRaw.takeIf { it.isNotBlank() }?.let { canonical(it) }
+                    if (remote != null && remote != remoteRaw) o.put(id, remote)
+                    if (stamp(value) > stamp(remote)) o.put(id, value)
+                    o.toString()
+                }
+            }
+        }
     }
 }

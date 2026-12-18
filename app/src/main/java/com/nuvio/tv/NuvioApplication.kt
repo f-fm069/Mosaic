@@ -9,12 +9,14 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.nuvio.tv.core.image.CustomPosterFallbackInterceptor
 import com.nuvio.tv.core.image.HardwareBitmapSettingInterceptor
+import com.nuvio.tv.core.image.TmdbSizingMapper
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.gif.GifDecoder
 import coil3.gif.AnimatedImageDecoder
 import coil3.svg.SvgDecoder
 import coil3.request.crossfade
+import coil3.request.maxBitmapSize
 import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.bitmapFactoryMaxParallelism
@@ -23,7 +25,6 @@ import okio.Path.Companion.toOkioPath
 import com.nuvio.tv.core.diagnostics.SentryInitializer
 import com.nuvio.tv.core.image.StaleWhileRevalidateCacheStrategy
 import com.nuvio.tv.core.runtime.PluginRuntimeHooks
-import com.nuvio.tv.core.sync.StartupSyncService
 import com.nuvio.tv.core.sync.androidtv.AndroidTvChannelSyncService
 import com.nuvio.tv.core.network.IPv4FirstDns
 import com.nuvio.tv.core.network.NoDelaySocketFactory
@@ -35,28 +36,51 @@ import com.nuvio.tv.data.mediaserver.plex.PlexArtworkInterceptor
 import com.nuvio.tv.data.mediaserver.plex.PlexArtworkSigner
 import com.nuvio.tv.data.mediaserver.silo.SiloArtworkInterceptor
 import com.nuvio.tv.data.mediaserver.silo.SiloArtworkRefresher
-import com.nuvio.tv.data.simkl.SimklAnimeIdPreferenceHolder
 import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import dagger.hilt.android.HiltAndroidApp
+import io.github.jan.supabase.SupabaseClient
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
+
+/**
+ * The few singletons Application actually touches, fetched on demand instead of as
+ * injected fields: field injection constructs every one of them (and their transitive
+ * graphs) inside `super.onCreate()` on the main thread — measured at ~3.1s on a
+ * Fire TV Stick, before the first frame. Two of the old fields were never used here.
+ */
+@dagger.hilt.EntryPoint
+@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+interface StartupEntryPoint {
+    fun sentrySettingsDataStore(): SentrySettingsDataStore
+    fun androidTvChannelSyncService(): AndroidTvChannelSyncService
+    fun serverUserStateProjection(): ServerUserStateProjection
+    fun imagePerformancePreferences(): ImagePerformancePreferences
+    fun plexArtworkSigner(): PlexArtworkSigner
+    fun siloArtworkRefresher(): SiloArtworkRefresher
+    fun supabaseClient(): SupabaseClient
+}
 
 @HiltAndroidApp
 class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
-    @Inject lateinit var startupSyncService: StartupSyncService
-    @Inject lateinit var androidTvChannelSyncService: AndroidTvChannelSyncService
-    @Inject lateinit var sentrySettingsDataStore: SentrySettingsDataStore
-    @Inject lateinit var imagePerformancePreferences: ImagePerformancePreferences
-    @Inject lateinit var simklAnimeIdPreferenceHolder: SimklAnimeIdPreferenceHolder
-    @Inject lateinit var serverUserStateProjection: ServerUserStateProjection
-    @Inject lateinit var plexArtworkSigner: PlexArtworkSigner
-    @Inject lateinit var siloArtworkRefresher: SiloArtworkRefresher
+    private fun startupEntryPoint(): StartupEntryPoint =
+        dagger.hilt.android.EntryPointAccessors.fromApplication(this, StartupEntryPoint::class.java)
+
+    private val imagePerformancePreferences: ImagePerformancePreferences by lazy {
+        startupEntryPoint().imagePerformancePreferences()
+    }
+
+    // Built on the first Plex/Silo image request, not at app start.
+    private val plexArtworkSigner: PlexArtworkSigner? by lazy {
+        runCatching { startupEntryPoint().plexArtworkSigner() }.getOrNull()
+    }
+    private val siloArtworkRefresher: SiloArtworkRefresher? by lazy {
+        runCatching { startupEntryPoint().siloArtworkRefresher() }.getOrNull()
+    }
 
     companion object {
         /**
@@ -94,18 +118,47 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         MemoryBudget.init(this)
         com.nuvio.tv.core.tmdb.TmdbKey.init(this)
         com.nuvio.tv.core.ui.MosaicEffects.init(this)
+        com.nuvio.tv.data.local.BadStreamLinks.init(this)
+        com.nuvio.tv.core.player.StreamThroughputStore.init(this)
+        com.nuvio.tv.core.player.PlaybackDeviceSupport.init(this)
+        // No codec/display warm-up here: enumerating every codec used to saturate a core
+        // through the whole first-poster window. The checks are lazy and run once, on
+        // the thread that first ranks streams (the player screen).
         super.onCreate()
-        SentryInitializer.start(this, sentrySettingsDataStore)
+        // Live TV fork: why the last app process ended, and memory pressure, for the debug report.
+        com.nuvio.tv.livetv.record.LiveTvProcessReport.start(this)
+        com.nuvio.tv.core.diagnostics.CrashCapture.install(this)
+        // OneTube's engine connections leave from this device's address, not the VPN tunnel (see VpnBypassSockets).
+        com.liskovsoft.sharedutils.okhttp.OkHttpManager.setSocketFactory(
+            com.nuvio.vpn.android.VpnBypassSockets.factory(javax.net.SocketFactory.getDefault())
+        )
+        registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
+        registerActivityLifecycleCallbacks(com.nuvio.tv.core.AppForeground)
+        SentryInitializer.start(this, startupEntryPoint().sentrySettingsDataStore())
         PluginRuntimeHooks.onApplicationCreate(this)
         // Live TV fork: VPN progress lines go into the start-up report.
         com.nuvio.vpn.android.VpnPlaybackProtection.diagnostics =
             java.util.function.Consumer { line -> com.nuvio.tv.livetv.model.LiveTvLoadReport.add(line) }
         // ...and whether it's on and which profile (at start and whenever it changes).
         com.nuvio.tv.livetv.data.VpnReportLines.start()
+        // Tell the VPN gate while video is playing, so background syncs wait instead of
+        // restoring profiles underneath it.
+        com.nuvio.tv.livetv.data.VpnPlaybackSignal.start()
+        // Live TV fork: let go of guide hours and pictures not on screen when memory runs short.
+        com.nuvio.tv.livetv.data.MemoryPressure.start(this)
         // The DNS setting (Live TV settings), before any Live TV or player request.
         com.nuvio.tv.livetv.data.ForkDns.init(this)
-        androidTvChannelSyncService.start()
-        serverUserStateProjection.start()
+        // Constructed and started off the main thread: TV channel sync is a periodic
+        // background job, and the media-server projection only feeds server screens —
+        // neither belongs in the first-frame window.
+        Thread {
+            // Build the account client here: MainActivity injects services that depend on
+            // it and would otherwise block the main thread on its runBlocking construction
+            // before the first frame. Overlapping the build hides most of that cost.
+            runCatching { startupEntryPoint().supabaseClient() }
+            runCatching { startupEntryPoint().androidTvChannelSyncService().start() }
+            runCatching { startupEntryPoint().serverUserStateProjection().start() }
+        }.start()
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
@@ -129,9 +182,9 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                 .connectTimeout(4, TimeUnit.SECONDS)
                 .readTimeout(5, TimeUnit.SECONDS)
                 .callTimeout(8, TimeUnit.SECONDS)
-                .addInterceptor(PlexArtworkInterceptor { if (::plexArtworkSigner.isInitialized) plexArtworkSigner else null })
-                .addNetworkInterceptor(PlexArtworkInterceptor.Token { if (::plexArtworkSigner.isInitialized) plexArtworkSigner else null })
-                .addInterceptor(SiloArtworkInterceptor({ if (::siloArtworkRefresher.isInitialized) siloArtworkRefresher else null }))
+                .addInterceptor(PlexArtworkInterceptor { plexArtworkSigner })
+                .addNetworkInterceptor(PlexArtworkInterceptor.Token { plexArtworkSigner })
+                .addInterceptor(SiloArtworkInterceptor({ siloArtworkRefresher }))
                 .addInterceptor { chain ->
                     try {
                         chain.proceed(chain.request())
@@ -139,6 +192,20 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                         chain.withConnectTimeout(3, TimeUnit.SECONDS)
                             .withReadTimeout(4, TimeUnit.SECONDS)
                             .proceed(chain.request())
+                    }
+                }
+                .addNetworkInterceptor { chain ->
+                    // Many poster hosts answer no-cache, so Coil's disk cache never keeps
+                    // them and every cold start re-downloads every poster. Artwork URLs
+                    // are effectively immutable per title, so a week is safe to serve.
+                    val response = chain.proceed(chain.request())
+                    val cacheControl = response.header("Cache-Control").orEmpty()
+                    if (cacheControl.contains("no-store") || cacheControl.contains("no-cache") ||
+                        cacheControl.contains("max-age=0")
+                    ) {
+                        response.newBuilder().header("Cache-Control", "public, max-age=604800").build()
+                    } else {
+                        response
                     }
                 }
                 .followRedirects(true)
@@ -150,6 +217,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
         return ImageLoader.Builder(this)
             .components {
+                add(TmdbSizingMapper())
                 add(HardwareBitmapSettingInterceptor { imagePerformancePreferences.hardwareBitmapsEnabled })
                 add(CustomPosterFallbackInterceptor())
                 // A custom WebP decoder was tried for Fire OS 9's stream-decoder crash, but it
@@ -173,6 +241,14 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                     )
                 )
             }
+            // Nothing is drawn larger than the screen, so cap decodes at the screen's long
+            // side (Coil's default cap is 4096px, which unsized loads can reach).
+            .maxBitmapSize(coil3.size.Size(
+                maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+                    .coerceAtLeast(1280),
+                maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+                    .coerceAtLeast(1280)
+            ))
             .memoryCache {
                 val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
                 val memoryInfo = ActivityManager.MemoryInfo()
@@ -209,7 +285,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             .precision(coil3.size.Precision.INEXACT)
             .allowHardware(false)
             .allowRgb565(imagePerformancePreferences.rgb565Enabled)
-            .bitmapFactoryMaxParallelism(4)
+            // Four parallel decodes spike the bitmap working set on a 1 GB TV.
+            .bitmapFactoryMaxParallelism(if (MemoryBudget.isLowRamTier) 2 else 4)
             .build()
     }
 }

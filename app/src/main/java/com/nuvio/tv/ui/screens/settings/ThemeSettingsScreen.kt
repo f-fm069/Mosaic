@@ -67,7 +67,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.nuvio.tv.LocaleCache
+import com.nuvio.tv.core.profile.ProfileLocale
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.AppIconOption
 import com.nuvio.tv.domain.model.AppTheme
@@ -284,6 +284,14 @@ fun ThemeSettingsContent(
                         }
                     )
                 }
+                SettingsToggleRow(
+                    title = "Classic subtitle and audio menus",
+                    subtitle = "Use the full-screen subtitle and audio pickers from before the side menus",
+                    checked = uiState.legacyTrackMenus,
+                    onToggle = {
+                        viewModel.onEvent(ThemeSettingsEvent.ToggleLegacyTrackMenus(!uiState.legacyTrackMenus))
+                    }
+                )
             }
 
             SettingsGroupCard(
@@ -314,6 +322,8 @@ fun ThemeSettingsContent(
                     }
                 }
             }
+
+            SectionScalingSettingsCard()
 
             SettingsGroupCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -395,9 +405,8 @@ fun ThemeSettingsContent(
             onOptionSelected = { tag ->
                 val previousTag = selectedTag
                 val newTag = tag ?: ""
-                context.getSharedPreferences("app_locale", android.content.Context.MODE_PRIVATE)
-                    .edit().putString("locale_tag", newTag).apply()
-                LocaleCache.localeTag = newTag
+                // Saved for the active profile only.
+                ProfileLocale.setTag(context, newTag)
                 selectedTag = tag
                 showLanguageDialog = false
                 if (previousTag != tag) {

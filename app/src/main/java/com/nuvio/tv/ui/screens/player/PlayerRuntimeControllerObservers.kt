@@ -94,6 +94,8 @@ internal suspend fun PlayerRuntimeController.fetchAddonSubtitlesNow(
                         bingeGroup = currentStreamBingeGroup,
                         contentLanguage = contentLanguage,
                         year = year,
+                        clearKeys = currentClearKeys,
+                        declaredType = currentDeclaredType,
                         addonName = currentAddonName,
                         addonLogo = currentAddonLogo,
                         streamDescription = currentStreamDescription
@@ -319,8 +321,14 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
                 currentState.subtitleStyle.showOnlyPreferredLanguages != settings.subtitleStyle.showOnlyPreferredLanguages
             val wasRememberingAudioDelayPerDevice = rememberAudioDelayPerDeviceEnabled
             rememberAudioDelayPerDeviceEnabled = settings.rememberAudioDelayPerDevice
-            val resolvedInternalPlayerEngine =
-                runtimeInternalPlayerEngineOverride ?: resolvedAutoPlayerEngine ?: settings.internalPlayerEngine
+            // A ClearKey HLS stream plays on ExoPlayer whatever the setting: see initializePlayer.
+            // This fork's libVLC cannot decrypt ClearKey at all, so it is skipped for those too.
+            val chosenEngine = runtimeInternalPlayerEngineOverride ?: resolvedAutoPlayerEngine ?: settings.internalPlayerEngine
+            val resolvedInternalPlayerEngine = when {
+                clearKeysNeedExoPlayer -> InternalPlayerEngine.EXOPLAYER
+                currentClearKeys != null && chosenEngine == InternalPlayerEngine.VLC_PLAYER -> InternalPlayerEngine.EXOPLAYER
+                else -> chosenEngine
+            }
             val resolvedAudioAmplificationDb = when {
                 !hasInitializedAudioAmplificationForSession -> {
                     hasInitializedAudioAmplificationForSession = true
@@ -355,10 +363,12 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
 
                 state.copy(
                     subtitleStyle = settings.subtitleStyle,
+                    secondSubtitleStyle = settings.secondSubtitleStyle,
                     loadingOverlayEnabled = settings.loadingOverlayEnabled,
                     showPlayerLoadingStatus = settings.showPlayerLoadingStatus,
                     showPlaybackInfo = settings.showPlaybackInfo,
                     hiddenPlayerControls = settings.hiddenPlayerControls,
+                    playerControlOrder = settings.playerControlOrder,
                     seekPreviewEnabled = settings.seekPreviewEnabled,
                     playbackIssueReportsEnabled = settings.playbackIssueReportsEnabled,
                     showLoadingOverlay = shouldShowOverlay,
@@ -456,6 +466,17 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
             mpvHardwareDecodeModeSetting = settings.mpvHardwareDecodeMode
             if (isUsingMpvEngine() && previousMpvHardwareDecodeMode != mpvHardwareDecodeModeSetting) {
                 mpvView?.applyHardwareDecodeMode(mpvHardwareDecodeModeSetting)
+            }
+
+            val previousMpvAnimeUpscaler = mpvAnimeUpscalerEnabledSetting
+            val previousMpvAnimeLineSharpen = mpvAnimeLineSharpenEnabledSetting
+            mpvAnimeUpscalerEnabledSetting = settings.mpvAnimeUpscalerEnabled
+            mpvAnimeLineSharpenEnabledSetting = settings.mpvAnimeLineSharpenEnabled
+            if (isUsingMpvEngine() &&
+                (previousMpvAnimeUpscaler != mpvAnimeUpscalerEnabledSetting ||
+                    previousMpvAnimeLineSharpen != mpvAnimeLineSharpenEnabledSetting)
+            ) {
+                mpvView?.applyAnimeShaders(mpvAnimeUpscalerEnabledSetting, mpvAnimeLineSharpenEnabledSetting)
             }
 
             val resolvedAudioLanguages = resolvePreferredAudioLanguages(
@@ -996,6 +1017,7 @@ internal fun PlayerRuntimeController.handleVc1PlaybackFailure(errorMessage: Stri
     val displayMessage = errorMessage?.takeIf { it.isNotBlank() }
         ?: _exoPlayer?.playerError?.toDisplayMessage(context)
         ?: return
+    if (tryNextStream(displayMessage)) return
     cancelFirstFrameWatchdog()
     cancelStallWatchdog()
     cancelStableProgressReset()
@@ -1006,7 +1028,7 @@ internal fun PlayerRuntimeController.handleVc1PlaybackFailure(errorMessage: Stri
     _uiState.update {
         it.copy(
             error = displayMessage,
-            showSwitchToMpvErrorAction = true,
+            showSwitchToMpvErrorAction = !clearKeysNeedExoPlayer,
             isPlaying = false,
             showControls = false,
             isBuffering = false,
@@ -1085,6 +1107,15 @@ internal fun PlayerRuntimeController.observeDeviceLocalAspectMode() {
                         "Aspect mode restored from device-local prefs: ${currentState.aspectMode} -> $mode"
                     )
                     _uiState.update { it.copy(aspectMode = mode) }
+                }
+            }
+    }
+    scope.launch {
+        deviceLocalPlayerPreferences.customAspectCrop
+            .distinctUntilChanged()
+            .collect { crop ->
+                if (_uiState.value.customAspectCrop != crop) {
+                    _uiState.update { it.copy(customAspectCrop = crop) }
                 }
             }
     }

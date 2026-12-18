@@ -147,6 +147,7 @@ internal fun ModernHomeRowsList(
 ) {
     // Live TV fork: where the Live TV row goes (null = hidden).
     val liveTvRowAbove = com.nuvio.tv.livetv.home.rememberLiveTvHomeRowPosition()
+    val focusManager = LocalFocusManager.current
     // Unwrap StableRef wrappers for internal use (not passed to child composables)
     val focusedItemByRowMap = focusedItemByRow.value
     val rowListStatesMap = rowListStates.value
@@ -293,6 +294,9 @@ internal fun ModernHomeRowsList(
                 .onPreviewKeyEvent { event ->
                     val firstRowKey = carouselRows.list.firstOrNull()?.key
                     val lastRowKey = carouselRows.list.lastOrNull()?.key
+                    // The Live TV Favorites row is tucked above the first carousel row.
+                    val liveTvAbove = liveTvRowAbove == true &&
+                        com.nuvio.tv.livetv.home.LiveTvHomeReveal.available.value
                     // Live TV fork: not when the Live TV row is waiting above the top row (with no
                     // Continue watching, the top row is a catalog whose card expands, and this
                     // swallowed Up, so the Live TV row could never be opened).
@@ -301,8 +305,26 @@ internal fun ModernHomeRowsList(
                         effectiveExpandEnabled &&
                         expandedCatalogFocusKey.value != null &&
                         activeRowKey.value == firstRowKey &&
-                        !(liveTvRowAbove == true && com.nuvio.tv.livetv.home.LiveTvHomeReveal.available.value)
+                        !liveTvAbove
                     ) return@onPreviewKeyEvent true
+                    // Up from the top row opens a Live TV row tucked away above it, so it is
+                    // checked after everything above.
+                    //
+                    // It used to swallow the press whenever there was a Live TV row above, unless
+                    // the row had already reported itself "available" — which it does from its own
+                    // composition, later than the first Up. In that window Up went elsewhere
+                    // instead of opening the tucked-away row.
+                    //
+                    // Now the reveal target is asked to take the highlight: if it does, it gets the
+                    // press and this returns false.
+                    if (event.type == KeyEventType.KeyDown &&
+                        event.key == Key.DirectionUp &&
+                        activeRowKey.value == firstRowKey
+                    ) {
+                        if (liveTvRowAbove == true && focusManager.moveFocus(FocusDirection.Up)) {
+                            return@onPreviewKeyEvent true
+                        }
+                    }
                     if (event.type == KeyEventType.KeyDown &&
                         event.key == Key.DirectionDown &&
                         effectiveExpandEnabled &&
@@ -439,6 +461,24 @@ internal fun ModernHomeRowsList(
                 if (liveTvHere && (liveTvRowAbove == true || !hasContinueWatching)) {
                     com.nuvio.tv.livetv.home.LiveTvHomeRow(hideUnlessFocused = true, above = liveTvRowAbove == true, startPadding = 52.dp, titleStyle = androidx.tv.material3.MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                 }
+                if (com.nuvio.tv.livetv.home.isLiveHomeRowKey(row.key)) {
+                    val sharedTile = com.nuvio.tv.ui.components.rememberHomeTile()
+                    val tileWidth = sharedTile?.width ?: continueWatchingCardWidth
+                    val tileHeight = sharedTile?.height ?: continueWatchingCardHeight
+                    com.nuvio.tv.livetv.home.HomeLiveRowSection(
+                        rowKey = row.key,
+                        style = com.nuvio.tv.livetv.home.HomeLiveRowStyle(
+                            landscape = useLandscapePosters,
+                            portraitWidth = tileWidth,
+                            portraitHeight = tileHeight,
+                            landscapeWidth = tileWidth,
+                            landscapeHeight = tileHeight,
+                            startPadding = 52.dp,
+                            cornerRadius = posterCardCornerRadius,
+                            titleStyle = androidx.tv.material3.MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        )
+                    )
+                } else {
                 androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.livetv.home.LocalLiveTvHintHere provides (liveTvHere && liveTvRowAbove == true)) {
                 ModernRowSection(
                     row = row,
@@ -496,6 +536,7 @@ internal fun ModernHomeRowsList(
                         StableRef(mutableMapOf())
                     }
                 )
+                }
                 }
                 if (liveTvHere && liveTvRowAbove == false && hasContinueWatching) {
                     com.nuvio.tv.livetv.home.LiveTvHomeRow(hideUnlessFocused = true, above = false, startPadding = 52.dp, titleStyle = androidx.tv.material3.MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))

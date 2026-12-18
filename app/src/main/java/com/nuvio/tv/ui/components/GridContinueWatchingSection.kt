@@ -71,9 +71,13 @@ fun GridContinueWatchingSection(
     cardStyle: ContinueWatchingCardStyle = ContinueWatchingCardStyle.CARD,
     cornerRadius: Dp = NuvioTheme.radii.md,
     posterCardWidth: Dp? = null,
-    posterCardHeight: Dp? = null
+    posterCardHeight: Dp? = null,
+    isUpcomingSection: Boolean = false,
+    /** False for a row whose cards have no details page (YouTube videos). */
+    showDetailsOption: Boolean = true
 ) {
     if (items.isEmpty()) return
+    val upcomingWidthScale = rememberUpcomingHomeRowScale()
 
     var optionsItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var lastRequestedFocusIndex by remember { mutableIntStateOf(-1) }
@@ -165,6 +169,7 @@ fun GridContinueWatchingSection(
                     cardStyle = cardStyle,
                     cornerRadius = cornerRadius,
                     isFocused = isCardFocused,
+                    isUpcomingCard = isUpcomingSection,
                     modifier = focusModifier
                         .onFocusChanged { focusState ->
                             isCardFocused = focusState.isFocused
@@ -175,15 +180,17 @@ fun GridContinueWatchingSection(
                                 onItemFocused(index)
                             }
                         },
-                    cardWidth = when (cardStyle) {
-                        ContinueWatchingCardStyle.POSTER -> posterCardWidth ?: posterCardHeight?.let { it * (2f / 3f) } ?: 120.dp
-                        ContinueWatchingCardStyle.WIDE -> 320.dp
-                        ContinueWatchingCardStyle.CARD -> 220.dp
+                    cardWidth = when {
+                        isUpcomingSection -> UPCOMING_SCHEDULE_CARD_WIDTH * upcomingWidthScale
+                        cardStyle == ContinueWatchingCardStyle.POSTER -> posterCardWidth ?: posterCardHeight?.let { it * (2f / 3f) } ?: 120.dp
+                        cardStyle == ContinueWatchingCardStyle.WIDE -> 320.dp
+                        else -> 220.dp
                     },
-                    imageHeight = when (cardStyle) {
-                        ContinueWatchingCardStyle.POSTER -> posterCardHeight ?: posterCardWidth?.let { it * 1.5f } ?: 180.dp
-                        ContinueWatchingCardStyle.WIDE -> 128.dp
-                        ContinueWatchingCardStyle.CARD -> 124.dp
+                    imageHeight = when {
+                        isUpcomingSection -> 124.dp
+                        cardStyle == ContinueWatchingCardStyle.POSTER -> posterCardHeight ?: posterCardWidth?.let { it * 1.5f } ?: 180.dp
+                        cardStyle == ContinueWatchingCardStyle.WIDE -> 128.dp
+                        else -> 124.dp
                     }
                 )
             }
@@ -218,7 +225,8 @@ fun GridContinueWatchingSection(
                 pendingFocusIndex = if (items.size <= 1) null else minOf(lastFocusedIndex.intValue, items.lastIndex)
                 onMarkWatched(menuItem)
                 optionsItem = null
-            }
+            },
+            showDetails = showDetailsOption
         )
     }
 

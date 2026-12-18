@@ -27,8 +27,16 @@ internal fun PlayerRuntimeController.attachMpvView(view: NuvioMpvSurfaceView?) {
         view.applyVpnProxy(nativeVpnProxy?.address())
         view.applyHi10pGnextSoftwareFallback(shouldUseMpvHi10pGnextSoftwareFallback())
         view.applyHardwareDecodeMode(mpvHardwareDecodeModeSetting)
+        view.applyAnimeShaders(mpvAnimeUpscalerEnabledSetting, mpvAnimeLineSharpenEnabledSetting)
+        view.applySevenBandEqualizer(
+            com.nuvio.tv.core.audio.SevenBandEqualizerSettings.current(
+                com.nuvio.tv.core.audio.EqualizerOwner.PLAYBACK
+            )
+        )
         registerMpvEventRelay(view)
+        view.applyClearKeys(currentClearKeys)
         view.setMedia(currentStreamUrl, currentHeaders)
+        view.setRepeatFile(repeatOneRequested)
         view.setPlaybackSpeed(_uiState.value.playbackSpeed)
         view.applyAudioAmplificationDb(effectiveAudioGainDb(_uiState.value.audioAmplificationDb))
         view.applyAudioLanguagePreferences(mpvPreferredAudioLanguages)
@@ -40,8 +48,8 @@ internal fun PlayerRuntimeController.attachMpvView(view: NuvioMpvSurfaceView?) {
         view.setSubtitleDelayMs(mpvSubtitleDelayMs(_uiState.value.subtitleDelayMs))
         view.applyBluetoothAudioRoute(currentAudioOutputRoute?.isBluetooth == true)
         view.setAudioDelayMs(_uiState.value.audioDelayMs)
-        view.applyAspectMode(_uiState.value.effectiveAspectMode)
-        view.setPaused(false)
+        view.applyAspectMode(_uiState.value.effectiveAspectMode, _uiState.value.customAspectCrop)
+        view.setPaused(streamFallbackResumePosition != null && userPausedManually)
         applyPendingMpvSeekIfNeeded(view)
         installMpvMediaSession()
         hasRenderedFirstFrame = false
@@ -78,6 +86,7 @@ internal fun PlayerRuntimeController.attachMpvView(view: NuvioMpvSurfaceView?) {
         ) {
             return@onFailure
         }
+        if (tryNextStream(detailedError)) return@onFailure
         cancelNextEpisodeAutoPlayOnFatalError()
         _uiState.update { state ->
             state.copy(
@@ -136,7 +145,9 @@ internal fun PlayerRuntimeController.initializeMpvPlayer(
             .takeIf { it > 0L }
             ?: (_uiState.value.pendingSeekPosition?.coerceAtLeast(0L) ?: 0L)
         playbackAnalyticsDiagnostics.setStartupStartPosition(initialResumePosition)
+        view.applyClearKeys(currentClearKeys)
         view.setMedia(url, headers, initialResumePosition)
+        view.setRepeatFile(repeatOneRequested)
         playbackAnalyticsDiagnostics.recordRawEventLine(
             "PLAYER_INIT: engine=MPV host=${url.safeMpvTraceHost()} " +
                 "playbackSpeed=${_uiState.value.playbackSpeed} resumePositionMs=$initialResumePosition"
@@ -157,8 +168,8 @@ internal fun PlayerRuntimeController.initializeMpvPlayer(
         view.setSubtitleDelayMs(mpvSubtitleDelayMs(_uiState.value.subtitleDelayMs))
         view.applyBluetoothAudioRoute(currentAudioOutputRoute?.isBluetooth == true)
         view.setAudioDelayMs(_uiState.value.audioDelayMs)
-        view.applyAspectMode(_uiState.value.effectiveAspectMode)
-        view.setPaused(false)
+        view.applyAspectMode(_uiState.value.effectiveAspectMode, _uiState.value.customAspectCrop)
+        view.setPaused(streamFallbackResumePosition != null && userPausedManually)
         applyPendingMpvSeekIfNeeded(view)
         installMpvMediaSession()
 
@@ -205,6 +216,7 @@ internal fun PlayerRuntimeController.initializeMpvPlayer(
         ) {
             return@onFailure
         }
+        if (tryNextStream(detailedError)) return@onFailure
         cancelNextEpisodeAutoPlayOnFatalError()
         _uiState.update {
             it.copy(
@@ -232,6 +244,14 @@ private fun String.safeMpvTraceHost(): String {
 }
 
 internal fun PlayerRuntimeController.pauseForLifecycle() {
+    cancelStreamFallback(showError = true)
+    if (streamFallbackSession != null && debridResolveJob?.isActive == true) {
+        debridResolveJob?.cancel()
+        debridResolveJob = null
+        _uiState.update {
+            it.copy(isLoadingSourceStreams = false, isLoadingEpisodeStreams = false, showLoadingOverlay = false)
+        }
+    }
     // Mark we're in background so onPlayerError can defer recovery to onResume.
     isInBackground = true
 

@@ -2,17 +2,53 @@ package com.nuvio.tv.livetv.multiview
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsExtractorFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import com.nuvio.tv.livetv.data.LiveTvRepository
 import com.nuvio.tv.livetv.model.DrmInfo
 import com.nuvio.tv.livetv.player.LiveCaptions
+import com.nuvio.tv.livetv.player.ContinuousTsDataSourceFactory
+import com.nuvio.tv.livetv.player.LenientHlsPlaylistParserFactory
+import com.nuvio.tv.livetv.player.LiveDns
+import com.nuvio.tv.livetv.sports.probe.SportsProbeHlsPlaylistParserFactory
 import com.nuvio.tv.livetv.stalker.StalkerMediaPolicy
+
+private const val PROBE_PROGRESSIVE_CHECK_INTERVAL_BYTES = 64 * 1024
+
+@OptIn(UnstableApi::class)
+private object ProbeLoadErrorHandlingPolicy : DefaultLoadErrorHandlingPolicy(0) {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long = C.TIME_UNSET
+
+    override fun getFallbackSelectionFor(
+        fallbackOptions: LoadErrorHandlingPolicy.FallbackOptions,
+        loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo
+    ): LoadErrorHandlingPolicy.FallbackSelection? = null
+}
+
+@OptIn(UnstableApi::class)
+internal fun liveTsExtractors(observeCaptions: Boolean = true): ExtractorsFactory {
+    val extractors = DefaultExtractorsFactory()
+        .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+            DefaultTsPayloadReaderFactory.FLAG_OVERRIDE_CAPTION_DESCRIPTORS)
+        .setTsSubtitleFormats(LiveCaptions.formats)
+    return if (observeCaptions) LiveCaptions.Extractors(extractors) else extractors
+}
 
 /**
  * Immutable source configuration shared with single-channel Live TV. Each request explicitly
@@ -27,11 +63,28 @@ internal class LiveTvMediaSourceBuilder(
     private val strictDrm: Boolean = false,
     private val requireHttpSources: Boolean = false,
     private val stalkerPolicy: StalkerMediaPolicy? = null,
+    /** Explicit channel intent: the shared Live TV player also opens finite Sports replays. */
+    private val continuousTs: Boolean = false,
+    /** Optional request-local accounting; ordinary playback keeps its existing transport. */
+    private val httpDecorator: ((androidx.media3.datasource.HttpDataSource.Factory) -> androidx.media3.datasource.HttpDataSource.Factory)? = null,
+    /** A check must read media, rather than accepting tracks advertised by an HLS manifest. */
+    private val requireMediaPreparation: Boolean = false,
+    /** A request-scoped transport for checks, including any configured Stalker policy. */
+    private val httpFactoryOverride: androidx.media3.datasource.HttpDataSource.Factory? = null,
+    private val mediaId: String? = null,
+    private val trackProgressiveHttp: ((HttpDataSource.Factory) -> HttpDataSource.Factory)? = null,
+    /** "Now playing" (channel name, logo) for the player's MediaSession: Android's media controls, Google Home. */
+    private val mediaMetadata: androidx.media3.common.MediaMetadata? = null,
 ) {
     private fun captionExtractor(factory: DefaultHlsExtractorFactory): HlsExtractorFactory =
         if (observeCaptions) LiveCaptions.Hls(factory) else factory
 
-    fun build(url: String, headers: Map<String, String>, isLive: Boolean): androidx.media3.exoplayer.source.MediaSource {
+    fun build(
+        url: String,
+        headers: Map<String, String>,
+        isLive: Boolean,
+        subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
+    ): androidx.media3.exoplayer.source.MediaSource {
         // RTSP sources open their own sockets and would bypass the protected HTTP factory.
         require(!requireHttpSources || MultiviewSourcePolicy.allows(url)) {
             "This stream format is unavailable in Multiview"
@@ -41,21 +94,39 @@ internal class LiveTvMediaSourceBuilder(
             require(!strictDrm || MultiviewSourcePolicy.supportsDrmScheme(protection.scheme)) {
                 "This DRM scheme is unavailable in Multiview"
             }
-            buildDrmMediaSource(url, headers, isLive, protection)?.let { return it }
+            buildDrmMediaSource(url, headers, isLive, protection, subtitles)?.let { return it }
             check(!strictDrm) { "Protected stream could not be prepared" }
         }
-        val http = stalkerPolicy?.httpFactory() ?: com.nuvio.tv.core.vpn.protectHttpFactory(DefaultHttpDataSource.Factory()
+        val item = buildMediaItem(url, isLive, subtitles)
+        // A stream read in one go (not HLS or DASH pieces): its connection is closed once done
+        // with, never kept for the next request. Some providers send more than they say, and the
+        // leftover was read as the next request's answer ("Unexpected status line"), so the first
+        // catch-up link asked right after another stream failed.
+        val progressive = item.localConfiguration?.mimeType.let { it != MimeTypes.APPLICATION_M3U8 && it != MimeTypes.APPLICATION_MPD }
+        val requestHeaders = headers.filterKeys { it != "User-Agent" }.let { if (progressive) it + ("Connection" to "close") else it }
+        val baseHttp = httpFactoryOverride ?: stalkerPolicy?.httpFactory() ?: com.nuvio.tv.core.vpn.protectHttpFactory(LiveDns.httpFactory(DefaultHttpDataSource.Factory()
             .setUserAgent(headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA)
-            .setDefaultRequestProperties(headers.filterKeys { it != "User-Agent" })
+            .setDefaultRequestProperties(requestHeaders)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000), headers, headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA)
-        val item = buildMediaItem(url, isLive)
+            .setReadTimeoutMs(20_000), headers, headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA),
+            headers, headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA)
+        val http = httpDecorator?.invoke(baseHttp) ?: baseHttp
+        val configuration = checkNotNull(item.localConfiguration)
         // Closed captions: TV channels usually carry them inside the video (CEA-608/708) without
         // announcing them, so the player never offered them and Subtitles only showed "Off".
         // Look for them anyway, the way TV apps do.
-        if (item.localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8) {
+        if (configuration.mimeType == MimeTypes.APPLICATION_M3U8) {
             return androidx.media3.exoplayer.hls.HlsMediaSource.Factory(http)
+                .apply {
+                    if (requireMediaPreparation) {
+                        setAllowChunklessPreparation(false)
+                        setPlaylistParserFactory(SportsProbeHlsPlaylistParserFactory())
+                        setLoadErrorHandlingPolicy(ProbeLoadErrorHandlingPolicy)
+                    } else {
+                        setPlaylistParserFactory(LenientHlsPlaylistParserFactory())
+                    }
+                }
                 .setExtractorFactory(
                     captionExtractor(
                         androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory(
@@ -66,14 +137,27 @@ internal class LiveTvMediaSourceBuilder(
                 )
                 .createMediaSource(item)
         }
-        val extractors = androidx.media3.extractor.DefaultExtractorsFactory()
-            .setTsExtractorFlags(
-                androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
-                    androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_OVERRIDE_CAPTION_DESCRIPTORS
-            )
-            // CC1–CC4 and the digital (708) captions; the menu only offers those with text.
-            .setTsSubtitleFormats(LiveCaptions.formats)
-        return DefaultMediaSourceFactory(http, if (observeCaptions) LiveCaptions.Extractors(extractors) else extractors).createMediaSource(item)
+        // A short live check does not need file-duration seeks even before an extensionless
+        // stream's format is known. Ordinary playback retains its narrower TS-only boundary.
+        val continuousTransport = continuousTs && isLive &&
+            (configuration.mimeType == MimeTypes.VIDEO_MP2T ||
+                (requireMediaPreparation && configuration.mimeType == null)) &&
+            configuration.uri.scheme?.lowercase() in setOf("http", "https")
+        val progressiveHttp = if (continuousTransport) ContinuousTsDataSourceFactory(http) else http
+        val transport = trackProgressiveHttp?.invoke(progressiveHttp) ?: progressiveHttp
+        val extractors = liveTsExtractors(observeCaptions)
+        if (requireMediaPreparation &&
+            Util.inferContentTypeForUriAndMimeType(configuration.uri, configuration.mimeType) == C.CONTENT_TYPE_OTHER
+        ) {
+            // Let a progressive check read available samples before the loader races ahead.
+            return ProgressiveMediaSource.Factory(transport, extractors)
+                .setContinueLoadingCheckIntervalBytes(PROBE_PROGRESSIVE_CHECK_INTERVAL_BYTES)
+                .setLoadErrorHandlingPolicy(ProbeLoadErrorHandlingPolicy)
+                .createMediaSource(item)
+        }
+        return DefaultMediaSourceFactory(transport, extractors)
+            .apply { if (requireMediaPreparation) setLoadErrorHandlingPolicy(ProbeLoadErrorHandlingPolicy) }
+            .createMediaSource(item)
     }
 
     /**
@@ -86,15 +170,17 @@ internal class LiveTvMediaSourceBuilder(
         url: String,
         headers: Map<String, String>,
         isLive: Boolean,
-        drm: com.nuvio.tv.livetv.model.DrmInfo
+        drm: com.nuvio.tv.livetv.model.DrmInfo,
+        subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
     ): androidx.media3.exoplayer.source.MediaSource? = runCatching {
-        val http = com.nuvio.tv.core.vpn.protectHttpFactory(DefaultHttpDataSource.Factory()
+        val http = com.nuvio.tv.core.vpn.protectHttpFactory(LiveDns.httpFactory(DefaultHttpDataSource.Factory()
             .setUserAgent(headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA)
             .setDefaultRequestProperties(headers.filterKeys { it != "User-Agent" })
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000), headers, headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA)
-        val itemBuilder = buildMediaItem(url, isLive).buildUpon()
+            .setReadTimeoutMs(20_000), headers, headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA),
+            headers, headers["User-Agent"] ?: LiveTvRepository.DEFAULT_UA)
+        val itemBuilder = buildMediaItem(url, isLive, subtitles).buildUpon()
         if (drm.manifestType == "mpd" || url.lowercase().contains(".mpd")) itemBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
         if (drm.manifestType == "hls") itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
         // Single-channel defaults remain unchanged; strict multiview accepts supported aliases only.
@@ -128,19 +214,26 @@ internal class LiveTvMediaSourceBuilder(
             )
             // Factory defaults are merged into license requests by Media3. A separate strict
             // factory prevents the stream's Authorization/Cookie from leaking to a license host.
-            val licenseHttp = if (strictDrm) {
+            val rawLicenseHttp = if (strictDrm) {
                 val userAgent = licenseHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                     ?: LiveTvRepository.DEFAULT_UA
                 com.nuvio.tv.core.vpn.protectHttpFactory(
-                    DefaultHttpDataSource.Factory()
-                        .setUserAgent(userAgent)
-                        .setDefaultRequestProperties(licenseHeaders.filterKeys { !it.equals("User-Agent", true) })
-                        .setAllowCrossProtocolRedirects(true)
-                        .setConnectTimeoutMs(15_000)
-                        .setReadTimeoutMs(20_000),
+                    LiveDns.httpFactory(
+                        DefaultHttpDataSource.Factory()
+                            .setUserAgent(userAgent)
+                            .setDefaultRequestProperties(licenseHeaders.filterKeys { !it.equals("User-Agent", true) })
+                            .setAllowCrossProtocolRedirects(true)
+                            .setConnectTimeoutMs(15_000)
+                            .setReadTimeoutMs(20_000),
+                        licenseHeaders, userAgent,
+                    ),
                     licenseHeaders, userAgent,
                 )
             } else http
+            // License servers that answer 307 to a signed URL (as c.mjh.nz does for the NZ
+            // channels) break DefaultHttpDataSource, which won't follow a POST redirect; the
+            // wrapper replays the license POST to the redirect target (307/308 only).
+            val licenseHttp = RedirectFollowingHttpDataSourceFactory(rawLicenseHttp)
             factory.setDrmSessionManagerProvider(
                 androidx.media3.exoplayer.drm.DefaultDrmSessionManagerProvider().apply { setDrmHttpDataSourceFactory(licenseHttp) }
             )
@@ -182,8 +275,15 @@ internal class LiveTvMediaSourceBuilder(
         return org.json.JSONObject().put("keys", org.json.JSONArray(keys)).put("type", "temporary").toString()
     }
 
-    private fun buildMediaItem(url: String, isLive: Boolean): MediaItem {
+    private fun buildMediaItem(
+        url: String,
+        isLive: Boolean,
+        subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
+    ): MediaItem {
         val builder = MediaItem.Builder().setUri(Uri.parse(url))
+        if (subtitles.isNotEmpty()) builder.setSubtitleConfigurations(subtitles)
+        mediaId?.let(builder::setMediaId)
+        mediaMetadata?.let(builder::setMediaMetadata)
         val lower = url.lowercase().substringBefore('?')
         when {
             forcedMime != null -> builder.setMimeType(forcedMime)
@@ -215,4 +315,117 @@ internal class LiveTvMediaSourceBuilder(
         return builder.build()
     }
 
+}
+
+/**
+ * Follows 307/308 redirects for a single request, replaying the method and body. License
+ * servers that redirect to a signed URL (c.mjh.nz → switch.tv) break the default HTTP stack,
+ * which won't follow a POST redirect and surfaces the 307 as a license failure instead.
+ * Only 307/308 are followed: they are the codes that preserve method and body by definition.
+ */
+internal class RedirectFollowingHttpDataSourceFactory(
+    private val upstream: HttpDataSource.Factory
+) : HttpDataSource.Factory {
+    override fun createDataSource(): HttpDataSource = RedirectFollowingHttpDataSource(upstream)
+
+    override fun setDefaultRequestProperties(defaultRequestProperties: Map<String, String>): HttpDataSource.Factory {
+        upstream.setDefaultRequestProperties(defaultRequestProperties)
+        return this
+    }
+}
+
+internal class RedirectFollowingHttpDataSource(
+    private val factory: HttpDataSource.Factory
+) : HttpDataSource {
+    private var active: HttpDataSource? = null
+    private val listeners = mutableListOf<TransferListener>()
+    private val requestProperties = mutableMapOf<String, String>()
+
+    override fun addTransferListener(transferListener: TransferListener) {
+        listeners += transferListener
+    }
+
+    override fun setRequestProperty(name: String, value: String) {
+        requestProperties[name] = value
+        active?.setRequestProperty(name, value)
+    }
+
+    override fun clearRequestProperty(name: String) {
+        requestProperties.remove(name)
+        active?.clearRequestProperty(name)
+    }
+
+    override fun clearAllRequestProperties() {
+        requestProperties.clear()
+        active?.clearAllRequestProperties()
+    }
+
+    override fun open(dataSpec: DataSpec): Long {
+        var spec = dataSpec
+        var redirects = 0
+        while (true) {
+            val source = factory.createDataSource()
+            listeners.forEach(source::addTransferListener)
+            requestProperties.forEach { (name, value) -> source.setRequestProperty(name, value) }
+            try {
+                active = source
+                return source.open(spec)
+            } catch (failure: HttpDataSource.HttpDataSourceException) {
+                // Transport wrappers (VPN routing, DNS fallback) may re-wrap an HTTP status as
+                // a plain HttpDataSourceException; find the response code inside the chain.
+                val response = invalidResponse(failure) ?: throw failure
+                val target = redirectTarget(response, spec, redirects) ?: throw failure
+                runCatching { source.close() }
+                com.nuvio.tv.livetv.model.LiveTvLoadReport.add(
+                    "License request HTTP ${response.responseCode} from ${spec.uri.host ?: "unknown host"}, " +
+                        "redirect to ${target.uri.host ?: "unknown host"} (following)"
+                )
+                spec = target
+                redirects++
+            }
+        }
+    }
+
+    private fun invalidResponse(failure: Throwable): HttpDataSource.InvalidResponseCodeException? {
+        var cause: Throwable? = failure
+        var depth = 0
+        while (cause != null && depth++ < 8) {
+            if (cause is HttpDataSource.InvalidResponseCodeException) return cause
+            cause = cause.cause
+        }
+        return null
+    }
+
+    private fun redirectTarget(
+        failure: HttpDataSource.InvalidResponseCodeException,
+        spec: DataSpec,
+        redirects: Int
+    ): DataSpec? {
+        if (redirects >= MAX_REDIRECTS) return null
+        if (failure.responseCode != 307 && failure.responseCode != 308) return null
+        val location = failure.headerFields.entries
+            .firstOrNull { it.key.equals("Location", true) }?.value?.firstOrNull()
+            ?.takeIf { it.isNotBlank() } ?: return null
+        val resolved = runCatching { java.net.URI(spec.uri.toString()).resolve(location) }.getOrNull()
+            ?: return null
+        if (resolved.host.isNullOrBlank()) return null
+        return spec.buildUpon().setUri(Uri.parse(resolved.toString())).build()
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+        checkNotNull(active) { "read before open" }.read(buffer, offset, length)
+
+    override fun close() {
+        active?.close()
+    }
+
+    override fun getUri(): Uri? = active?.uri
+
+    override fun getResponseCode(): Int = active?.responseCode ?: 0
+
+    override fun getResponseHeaders(): Map<String, List<String>> = active?.responseHeaders ?: emptyMap()
+
+    private companion object {
+        const val MAX_REDIRECTS = 5
+    }
 }

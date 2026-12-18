@@ -158,6 +158,10 @@ object NetworkModule {
             init(null, arrayOf<TrustManager>(trustAllManager), SecureRandom())
         }
         return okHttpClient.newBuilder()
+            // Add-on servers are provider-like: a home filter sinkholing one (0.0.0.0) gets the
+            // same DNS fallback provider lookups get, or its manifest never arrives and the
+            // add-on sits in the list with no catalogs.
+            .dns(IPv4FirstDns(com.nuvio.tv.livetv.data.ForkDns.provider))
             .cache(Cache(File(context.cacheDir, "addon_http_cache"), 50L * 1024 * 1024))
             .sslSocketFactory(sslContext.socketFactory, trustAllManager)
             .hostnameVerifier { _, _ -> true }
@@ -458,6 +462,22 @@ object NetworkModule {
     @Singleton
     fun provideAniSkipApi(@Named("aniSkip") retrofit: Retrofit): AniSkipApi =
         retrofit.create(AniSkipApi::class.java)
+
+    /** Kitsu's anime catalogue, used by Curio's Anime chip. */
+    @Provides
+    @Singleton
+    @Named("kitsu")
+    fun provideKitsuRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit =
+        Retrofit.Builder()
+            .baseUrl(com.nuvio.tv.data.remote.api.KITSU_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+
+    @Provides
+    @Singleton
+    fun provideKitsuApi(@Named("kitsu") retrofit: Retrofit): com.nuvio.tv.data.remote.api.KitsuApi =
+        retrofit.create(com.nuvio.tv.data.remote.api.KitsuApi::class.java)
 
     @Provides
     @Singleton

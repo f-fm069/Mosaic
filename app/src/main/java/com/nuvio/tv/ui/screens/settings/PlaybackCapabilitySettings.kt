@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,7 +12,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.nuvio.tv.core.player.AnimeShaderSupport
 import com.nuvio.tv.core.player.DeviceCapabilities
+import com.nuvio.tv.core.player.LastPlaybackDiagnostics
+import com.nuvio.tv.ui.screens.player.AudioOutputRouteDetector
 import com.nuvio.tv.data.local.AudioOutputChannels
 import com.nuvio.tv.data.local.FrameRateMatchingMode
 import com.nuvio.tv.data.local.PlayerSettings
@@ -25,24 +30,31 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun PlaybackCapabilitySection(
     settings: PlayerSettings,
-    onUpdate: PlaybackSettingsUpdate
+    onUpdate: PlaybackSettingsUpdate,
+    viewModel: PlaybackSettingsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     var generation by remember { mutableIntStateOf(0) }
     var report by remember { mutableStateOf<DeviceCapabilities.Report?>(null) }
     var checking by remember { mutableStateOf(true) }
+    var animeShader by remember { mutableStateOf<AnimeShaderSupport.Report?>(null) }
+    val lastPlayback by viewModel.lastPlaybackDiagnostics.collectAsState(initial = LastPlaybackDiagnostics.EMPTY)
 
     LaunchedEffect(activity, generation) {
         checking = true
         report = withContext(Dispatchers.IO) {
             runCatching { DeviceCapabilities.detect(context, activity) }.getOrNull()
         }
+        animeShader = withContext(Dispatchers.IO) { AnimeShaderSupport.probe() }
         checking = false
         report?.logSummary()
     }
 
     val current = report
+    val activeAudioRoute = remember(current, generation) {
+        AudioOutputRouteDetector.detect(context)
+    }
     SettingsSectionLabel(text = "Dieses Gerät")
     SettingsNote(
         text = "Auf diesem Fernseher geprüft. Die Angaben der Hardware sind ein Anhaltspunkt, keine Garantie: " +
@@ -97,6 +109,21 @@ internal fun PlaybackCapabilitySection(
             value = current.supportedVideoLabels.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Keine gemeldet",
             onClick = { generation++ }
         )
+        val anime = animeShader
+        SettingsActionRow(
+            title = "Anime 4K shaders",
+            subtitle = animeShaderDetail(anime),
+            value = when (anime?.level) {
+                AnimeShaderSupport.Level.SUPPORTED -> "Supported"
+                AnimeShaderSupport.Level.MAY_BE_SLOW -> "May be slow"
+                AnimeShaderSupport.Level.UNSUPPORTED -> "Not supported"
+                null -> null
+            },
+            onClick = {
+                AnimeShaderSupport.reset()
+                generation++
+            }
+        )
         SettingsActionRow(
             title = "Audio-Dekodierung",
             subtitle = codecDetail(current.supportedAudioLabels, current.missingAudioLabels) +
@@ -107,18 +134,51 @@ internal fun PlaybackCapabilitySection(
         )
         SettingsActionRow(
             title = "Audio-Passthrough",
-            subtitle = "Bitstream-Formate, die der aktuelle Ausgang laut Meldung an einen Receiver weitergeben kann.",
-            value = current.passthroughLabels.takeIf { it.isNotEmpty() }?.joinToString(", ")
-                ?: "Keine gemeldet",
+            subtitle = if (activeAudioRoute?.isBluetooth == true) {
+                "Bluetooth gibt nur PCM aus; Surround-Passthrough ist über diesen Ausgang nicht möglich."
+            } else {
+                "Bitstream-Formate, die der aktuelle Ausgang laut Meldung an einen Receiver weitergeben kann."
+            },
+            value = if (activeAudioRoute?.isBluetooth == true) {
+                "Nur PCM"
+            } else {
+                current.passthroughLabels.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Keine gemeldet"
+            },
             onClick = { generation++ }
         )
         SettingsActionRow(
             title = "Audioausgabe",
-            subtitle = outputDetail(current),
-            value = current.audioOutputs.firstOrNull()?.typeName ?: "Keine Ausgabe gemeldet",
+            subtitle = buildString {
+                activeAudioRoute?.let { append("Aktiver Ausgang: ${it.label}. ") }
+                append(outputDetail(current))
+            },
+            value = activeAudioRoute?.label ?: current.audioOutputs.firstOrNull()?.typeName ?: "Keine Ausgabe gemeldet",
             onClick = { generation++ }
         )
         SettingsNote(text = "Tippe auf eine Zeile, um nach einer Änderung an Fernseher oder Receiver erneut zu prüfen.")
+
+        SettingsSectionLabel(text = "Recent playback")
+        if (lastPlayback.timestampMs == 0L || lastPlayback.host.isBlank()) {
+            SettingsNote(text = "No playback diagnostics yet. Play a video to capture startup and buffering details.")
+        } else {
+            SettingsNote(
+                text = buildString {
+                    append(lastPlayback.result)
+                    append(" · ")
+                    append(lastPlayback.host)
+                    lastPlayback.videoResolution?.let { append(" · "); append(it) }
+                    lastPlayback.videoCodec?.let { append(" · "); append(it) }
+                }
+            )
+            SettingsNote(
+                text = buildString {
+                    append("First frame: ")
+                    append(if (lastPlayback.firstFrameMs >= 0) "${lastPlayback.firstFrameMs} ms" else "not rendered")
+                    append(" · Rebuffers: ${lastPlayback.rebufferCount} (${lastPlayback.rebufferTotalMs} ms)")
+                }
+            )
+            SettingsNote(text = "Detailed playback diagnostics remain available under Advanced settings.")
+        }
 
         val suggestions = capabilitySuggestions(current, settings)
         SettingsSectionLabel(text = "Vorgeschlagene Einstellungen")
@@ -142,6 +202,21 @@ internal fun PlaybackCapabilitySection(
 }
 
 private fun yesNo(value: Boolean): String = if (value) "yes" else "no"
+
+private fun animeShaderDetail(report: AnimeShaderSupport.Report?): String {
+    if (report == null) return "Checking the GPU…"
+    val gpu = listOfNotNull(
+        report.renderer?.let { "GPU: $it" },
+        report.glVersion?.let { Regex("OpenGL ES [\\d.]+").find(it)?.value },
+    ).joinToString(" · ")
+    val verdict = when (report.level) {
+        AnimeShaderSupport.Level.SUPPORTED -> "The GPU can run the Anime 4K shaders."
+        AnimeShaderSupport.Level.MAY_BE_SLOW ->
+            "The GPU can run the Anime 4K shaders, but they may be slow. Turn them on only if playback stays smooth."
+        AnimeShaderSupport.Level.UNSUPPORTED -> "This GPU can't run the Anime 4K shaders, so they stay off."
+    }
+    return if (gpu.isEmpty()) verdict else "$gpu. $verdict"
+}
 
 private fun codecDetail(supported: List<String>, missing: List<String>): String = when {
     missing.isEmpty() -> "Für jedes geprüfte Format gibt es auf diesem Gerät einen Decoder."

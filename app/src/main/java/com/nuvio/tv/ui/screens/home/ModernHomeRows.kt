@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
@@ -175,6 +176,7 @@ private fun ModernContinueWatchingRowItem(
     onFocused: () -> Unit,
     onContinueWatchingClick: (ContinueWatchingItem) -> Unit,
     onShowOptions: (ContinueWatchingItem) -> Unit,
+    isUpcomingCard: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val item = payload.item
@@ -213,6 +215,7 @@ private fun ModernContinueWatchingRowItem(
         cardStyle = continueWatchingCardStyle,
         cornerRadius = continueWatchingCornerRadius,
         isFocused = isCardFocused,
+        isUpcomingCard = isUpcomingCard,
         modifier = modifier
             .focusRequester(requester)
             .onFocusChanged {
@@ -330,9 +333,18 @@ private fun ModernCatalogRowItem(
         }
     }
 
+    // Claim the highlight once, when this card BECOMES the row's target. It used to re-run for as
+    // long as isTargetItem stayed true, and isTargetItem is true the whole time the row is active —
+    // so any moment the card was not focused (moving up into the Live TV row above it, for one)
+    // pulled the highlight straight back down here. Re-arming on `isCardFocused` as well would keep
+    // that behaviour, so only the false→true change of isTargetItem triggers it.
+    var claimedForTarget by remember { mutableStateOf(false) }
     LaunchedEffect(isTargetItem) {
-        if (isTargetItem && !isCardFocused) {
-            runCatching { requester.requestFocus() }
+        if (isTargetItem && !claimedForTarget) {
+            claimedForTarget = true
+            if (!isCardFocused) runCatching { requester.requestFocus() }
+        } else if (!isTargetItem) {
+            claimedForTarget = false
         }
     }
 
@@ -495,6 +507,8 @@ internal fun ModernRowSection(
     @Suppress("NAME_SHADOWING") val loadMoreRequestedTotals = loadMoreRequestedTotals.value
     @Suppress("NAME_SHADOWING") val itemFocusRequesters = itemFocusRequesters.value
     val rowKey = row.key
+    val newUpcomingRow by com.nuvio.tv.livetv.calendar.CalendarHomeFeed.newUpcomingRowFlow.collectAsState()
+    val upcomingRowWidthScale = com.nuvio.tv.ui.components.rememberUpcomingHomeRowScale()
 
     // Per-row derived state: only invalidates when THIS row's focused index
     // changes, not when any other row's index changes in the shared map.
@@ -671,16 +685,22 @@ internal fun ModernRowSection(
             continueWatchingCardWidth,
             continueWatchingCardHeight,
             useEpisodeThumbnails,
-            blurUnwatchedEpisodes
+            blurUnwatchedEpisodes,
+            newUpcomingRow
         ) {
             if (!isActiveRow() || isVerticalRowsScrollingState.value) return@LaunchedEffect
             delay(150) // Wait before spamming image requests to survive rapid vertical D-pad scrolls!
+            val isUpcomingRow = row.key == MODERN_UPCOMING_ROW_KEY && newUpcomingRow
             val cwWidthPx = with(density) {
                 continueWatchingArtworkWidth(
-                    continueWatchingCardStyle, continueWatchingCardWidth, continueWatchingCardHeight
+                    continueWatchingCardStyle, continueWatchingCardWidth, continueWatchingCardHeight, isUpcomingRow
                 ).roundToPx()
             }
-            val cwHeightPx = with(density) { continueWatchingCardHeight.roundToPx() }
+            val cwHeightPx = with(density) {
+                com.nuvio.tv.ui.components.continueWatchingArtworkHeight(
+                    continueWatchingCardHeight, isUpcomingRow
+                ).roundToPx()
+            }
             fun imageUrlAndKey(item: ModernCarouselItem): Pair<String, MemoryCache.Key>? {
                 return when (val payload = item.payload) {
                     is ModernPayload.Catalog -> {
@@ -948,9 +968,10 @@ internal fun ModernRowSection(
                 ) { index, item ->
                     val requester = itemFocusRequesters.getOrPut(index) { FocusRequester() }
                     val isContinueWatchingRow = row.key == MODERN_CONTINUE_WATCHING_ROW_KEY || row.key == MODERN_UPCOMING_ROW_KEY || row.key == MODERN_ON_DEMAND_ROW_KEY || row.key == MODERN_YOUTUBE_ROW_KEY
-                    // On Demand and YouTube cards have no Nuvio details page behind them, so no options menu.
+                    // On Demand cards have no Nuvio details page behind them, so no options menu. A
+                    // YouTube card gets one too (Start from beginning, Remove), without the details button.
                     val onShowOptionsForRow = remember(row.key, onContinueWatchingOptions) {
-                        if (row.key == MODERN_ON_DEMAND_ROW_KEY || row.key == MODERN_YOUTUBE_ROW_KEY) {
+                        if (row.key == MODERN_ON_DEMAND_ROW_KEY) {
                             { _: ContinueWatchingItem -> }
                         } else {
                             onContinueWatchingOptions
@@ -979,11 +1000,16 @@ internal fun ModernRowSection(
 
                     when (val payload = item.payload) {
                         is ModernPayload.ContinueWatching -> {
+                            val isUpcoming = row.key == MODERN_UPCOMING_ROW_KEY && newUpcomingRow
                             ModernContinueWatchingRowItem(
                                 payload = payload,
                                 requester = requester,
                                 isTargetItem = isTargetItem,
-                                cardWidth = continueWatchingCardWidth,
+                                cardWidth = (if (isUpcoming) {
+                                    com.nuvio.tv.ui.components.UPCOMING_SCHEDULE_CARD_WIDTH
+                                } else {
+                                    continueWatchingCardWidth
+                                }) * if (isUpcoming) upcomingRowWidthScale else 1f,
                                 imageHeight = continueWatchingCardHeight,
                                 blurUnwatchedEpisodes = blurUnwatchedEpisodes,
                                 useEpisodeThumbnails = useEpisodeThumbnails,
@@ -991,7 +1017,8 @@ internal fun ModernRowSection(
                                 continueWatchingCornerRadius = continueWatchingCornerRadius,
                                 onFocused = onFocused,
                                 onContinueWatchingClick = onContinueWatchingClick,
-                                onShowOptions = onShowOptionsForRow
+                                onShowOptions = onShowOptionsForRow,
+                                isUpcomingCard = isUpcoming
                             )
                         }
 

@@ -8,8 +8,10 @@ import android.view.SurfaceHolder
 import com.nuvio.tv.data.local.MpvHardwareDecodeMode
 import com.nuvio.tv.data.local.SubtitleStyleSettings
 import `is`.xyz.mpv.MPV
+import `is`.xyz.mpv.MPVNode
 import `is`.xyz.mpv.Utils
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -28,6 +30,22 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
 ) : NuvioBaseMpvView(context, attrs) {
 
     private var initialized = false
+    private val playbackFailure = AtomicReference<String?>(null)
+    private val failureObserver = object : MPV.EventObserver {
+        override fun event(eventId: Int, data: MPVNode) {
+            if (eventId == MPV.mpvEvent.MPV_EVENT_END_FILE) {
+                mpvPlaybackFailure(data)?.let(playbackFailure::set)
+            }
+        }
+        override fun eventProperty(property: String) = Unit
+        override fun eventProperty(property: String, value: Long) = Unit
+        override fun eventProperty(property: String, value: Boolean) = Unit
+        override fun eventProperty(property: String, value: String) = Unit
+        override fun eventProperty(property: String, value: Double) = Unit
+        override fun eventProperty(property: String, value: MPVNode) = Unit
+    }
+
+    fun consumePlaybackFailure(): String? = playbackFailure.getAndSet(null)
     private var hasQueuedInitialMedia = false
     private var lastMediaRequestKey: String? = null
     private var pendingInitialMediaUrl: String? = null
@@ -36,10 +54,13 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
     private var requestedMediaUrl: String? = null
     private var pathAtMediaRequest: String? = null
     private var hardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.AUTO_SAFE
+    private var animeUpscalerEnabled = false
+    private var animeLineSharpenEnabled = false
     private var hi10pGnextSoftwareFallbackActive = false
     private var appliedHi10pGnextSoftwareFallback: Boolean? = null
     private var cachedTrackList: MpvTrackListCache? = null
     private var currentAspectMode: AspectMode = AspectMode.ORIGINAL
+    private var currentCustomCrop: AspectCrop = AspectCrop.Zero
     private var pendingAspectRetryCount = 0
     private var styledSubtitlesEnabled = false
     private val aspectReapplyRunnable = Runnable {
@@ -54,6 +75,7 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             cacheDir = context.cacheDir.path
         )
         initialized = true
+        mpv.addObserver(failureObserver)
     }
 
     private var vpnProxy: String? = null
@@ -71,6 +93,7 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
     }
 
     fun setMedia(url: String, headers: Map<String, String>, startPositionMs: Long = 0L) {
+        playbackFailure.set(null)
         ensureInitialized()
         val requestKey = buildMediaRequestKey(url = url, headers = headers) +
             "#start=${startPositionMs.coerceAtLeast(0L)}"
@@ -312,6 +335,12 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setPropertyDouble("speed", speed.toDouble())
     }
 
+    /** Live TV fork: loop the current movie/episode instead of stopping at the end. */
+    fun setRepeatFile(enabled: Boolean) {
+        if (!initialized) return
+        runCatching { mpv.setPropertyString("loop-file", if (enabled) "inf" else "no") }
+    }
+
     fun applyAudioAmplificationDb(db: Int) {
         if (!initialized) return
         val clampedDb = db.coerceIn(AUDIO_GAIN_MIN_DB, AUDIO_GAIN_MAX_DB)
@@ -321,6 +350,28 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             mpv.setPropertyDouble("volume", targetVolumePercent)
         }.onFailure {
             Log.w(TAG, "Failed to apply audio amplification on mpv (db=$clampedDb): ${it.message}")
+        }
+    }
+
+    /** Apply Nuvio's shared seven-band profile as a named libavfilter equalizer chain. */
+    fun applySevenBandEqualizer(profile: com.nuvio.tv.core.audio.SevenBandEqualizerProfile) {
+        if (!initialized) return
+        runCatching {
+            mpv.command("af", "remove", "@nuvio-seven-band-eq")
+        }
+        if (!profile.isEnabled) return
+
+        val bands = com.nuvio.tv.core.audio.SevenBandEqualizerSettings.frequenciesHz
+            .zip(profile.gainsDb)
+            .filter { (_, gain) -> gain != 0 }
+        if (bands.isEmpty()) return
+        val filters = bands.joinToString(",") { (frequency, gain) ->
+            "equalizer=f=$frequency:t=q:w=1:g=$gain"
+        }
+        runCatching {
+            mpv.command("af", "add", "@nuvio-seven-band-eq:lavfi=[$filters]")
+        }.onFailure {
+            Log.w(TAG, "Failed to apply seven-band equalizer on mpv: ${it.message}")
         }
     }
 
@@ -350,6 +401,26 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             Log.w(TAG, "Failed to apply mpv hardware decode mode ($mode): ${it.message}")
         }
     }
+
+    /**
+     * Turns the Anime4K upscaler on or off for this mpv view. Only this view runs it; the
+     * other engines (ExoPlayer, VLC) never call this, so they never load the shader.
+     */
+    fun applyAnimeShaders(upscale: Boolean, lineSharpen: Boolean) {
+        animeUpscalerEnabled = upscale
+        animeLineSharpenEnabled = lineSharpen
+        if (!initialized) return
+        runCatching {
+            mpv.setPropertyString("glsl-shaders", animeShaderValue())
+        }.onFailure {
+            Log.w(TAG, "Failed to apply Anime4K shaders (upscale=$upscale, sharpen=$lineSharpen): ${it.message}")
+        }
+    }
+
+    /** The mpv `glsl-shaders` value for the chosen Anime4K options, or empty to clear shaders. */
+    // Off for now: libmpv crashes on the Fire TV test box (Android 7.1.2), so no Anime4K shaders are loaded here.
+    // AnimeShaderFiles stays in place for when libmpv works on the device.
+    private fun animeShaderValue(): String = ""
 
     fun applyHi10pGnextSoftwareFallback(active: Boolean) {
         hi10pGnextSoftwareFallbackActive = active
@@ -420,8 +491,9 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         }
     }
 
-    fun applyAspectMode(mode: AspectMode) {
+    fun applyAspectMode(mode: AspectMode, crop: AspectCrop = AspectCrop.Zero) {
         currentAspectMode = mode
+        currentCustomCrop = crop.clamped()
         pendingAspectRetryCount = 0
         removeCallbacks(aspectReapplyRunnable)
         applyAspectModeInternal(mode, allowRetry = true)
@@ -440,6 +512,7 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
     private fun applyAspectModeInternal(mode: AspectMode, allowRetry: Boolean) {
         val viewAspect = readViewAspectRatio(width, height)
         val videoAspect = readVideoAspectRatio()
+        // CUSTOM is the scrapped fine-adjust card: it applies as fit on every engine.
         val scale = resolveAspectScale(
             mode = mode,
             viewAspect = viewAspect,
@@ -447,6 +520,8 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         )
         scaleX = scale.scaleX
         scaleY = scale.scaleY
+        translationX = 0f
+        translationY = 0f
         if (
             allowRetry &&
             aspectModeNeedsVideoAspect(mode) &&
@@ -508,6 +583,8 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             mpv.setPropertyDouble("sub-shadow-offset", shadowOffset)
             mpv.setPropertyString("sub-border-style", borderStyle)
             mpv.setPropertyString("sub-color", toMpvColor(style.textColor))
+            // Force the chosen colour over colours written in the subtitle file itself.
+            mpv.setPropertyString("sub-ass-override", if (style.overrideFileColors) "force" else "no")
             mpv.setPropertyString("sub-back-color", toMpvColor(style.backgroundColor))
             mpv.setPropertyString("sub-outline-color", toMpvColor(style.outlineColor))
             mpv.setPropertyBoolean("sub-filter-sdh", style.stripSdh)
@@ -710,11 +787,26 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             disableSubtitles()
             return
         }
+        // Built-in tracks are often tagged with the 3-letter code ("ara") while settings store the
+        // 2-letter one ("ar"). Ask for both, so mpv finds the track either way.
+        val slang = languages.flatMap { language ->
+            listOfNotNull(language, threeLetterLanguageCode(language))
+        }.distinct()
         runCatching {
-            mpv.setPropertyString("slang", languages.joinToString(","))
+            mpv.setPropertyString("slang", slang.joinToString(","))
         }.onFailure {
             Log.w(TAG, "Failed to set subtitle language preference: ${it.message}")
         }
+    }
+
+    /**
+     * The ISO 639-2 code for a plain language code ("ar" -> "ara"). Regional codes such as "pt-br"
+     * return null, so they never widen to every track of the base language.
+     */
+    private fun threeLetterLanguageCode(language: String): String? {
+        if (language.isBlank() || language.contains('-') || language.contains('_')) return null
+        return runCatching { java.util.Locale(language).isO3Language }.getOrNull()
+            ?.takeIf { it.isNotBlank() && !it.equals(language, ignoreCase = true) }
     }
 
     /**
@@ -826,6 +918,8 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
 
     fun releasePlayer() {
         if (!initialized) return
+        mpv.removeObserver(failureObserver)
+        playbackFailure.set(null)
         removeCallbacks(aspectReapplyRunnable)
         runCatching { destroy() }
             .onFailure { Log.w(TAG, "Failed to destroy libmpv view cleanly: ${it.message}") }
@@ -861,6 +955,9 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             if (hi10pGnextSoftwareFallbackActive) MPV_HWDEC_DISABLED else hardwareDecodeMode.toMpvHwdecValue()
         )
         appliedHi10pGnextSoftwareFallback = hi10pGnextSoftwareFallbackActive
+        if (animeUpscalerEnabled || animeLineSharpenEnabled) {
+            mpv.setOptionString("glsl-shaders", animeShaderValue())
+        }
         mpv.setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")
         mpv.setOptionString("ao", "audiotrack,opensles")
         mpv.setOptionString("audio-set-media-role", "yes")
@@ -868,6 +965,9 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setOptionString("tls-ca-file", "${context.filesDir.path}/cacert.pem")
         mpv.setOptionString("input-default-bindings", "yes")
         mpv.setOptionString("demuxer-max-bytes", "${64 * 1024 * 1024}")
+        // Already mpv's default, so nothing changes for other streams: stated because Usenet
+        // payloads must stay in memory whatever a later default or configuration says.
+        mpv.setOptionString("cache-on-disk", "no")
         mpv.setOptionString("demuxer-max-back-bytes", "${64 * 1024 * 1024}")
         mpv.setOptionString("keep-open", "yes")
         mpv.setOptionString("softvol", "yes")
@@ -884,6 +984,16 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.observeProperty(MPV_TRACK_LIST_PROPERTY, MPV.mpvFormat.MPV_FORMAT_NONE)
         mpv.observeProperty(MPV_SID_PROPERTY, MPV.mpvFormat.MPV_FORMAT_STRING)
         mpv.observeProperty(MPV_SUB_TEXT_PROPERTY, MPV.mpvFormat.MPV_FORMAT_STRING)
+    }
+
+    /**
+     * ClearKey pairs (`kid:key,kid:key`, hex) for FFmpeg's CENC decryption: the DASH demuxer reads
+     * `cenc_decryption_keys`, MP4 `decryption_keys`. Global like the headers, so it is set again
+     * before every file. HLS is left to ExoPlayer: FFmpeg's HLS demuxer rejects SAMPLE-AES-CTR keys.
+     */
+    fun applyClearKeys(clearKeys: String?) {
+        ensureInitialized()
+        mpv.setPropertyString("demuxer-lavf-o", clearKeys?.let(::clearKeyLavfOptions).orEmpty())
     }
 
     private fun applyHeaders(headers: Map<String, String>) {
@@ -1074,4 +1184,11 @@ internal fun mpvPlaybackPositionSec(
     if (audioPtsSec == null || seeking) return timePosSec
     val glitchMinSec = MPV_VIDEO_PTS_GLITCH_MIN_SEC + abs(audioDelaySec)
     return if (audioPtsSec - timePosSec > glitchMinSec) audioPtsSec else timePosSec
+}
+
+/** [NuvioMpvSurfaceView.applyClearKeys]'s `demuxer-lavf-o` value for `kid:key,kid:key` pairs. */
+internal fun clearKeyLavfOptions(clearKeys: String): String {
+    val keys = clearKeys.split(',').joinToString(":") { it.replace(':', '=') }
+    // %n% quoting keeps FFmpeg's own `=`/`:` separators inside one mpv key-value entry.
+    return "cenc_decryption_keys=%${keys.length}%$keys,decryption_keys=%${keys.length}%$keys"
 }

@@ -202,7 +202,10 @@ internal fun PlayerRuntimeController.initializePlayer(
         val diagnosticHost = if (isStalker) "stalker" else url.safeHost()
         if (prepared != null) {
             currentStreamMimeType = prepared.mimeType ?: PlayerMediaSourceFactory.inferMimeType(
-                url = url, filename = currentFilename, responseHeaders = currentStreamResponseHeaders
+                url = url,
+                filename = currentFilename,
+                responseHeaders = currentStreamResponseHeaders,
+                declaredType = currentDeclaredType
             )
         }
         try {
@@ -273,7 +276,13 @@ internal fun PlayerRuntimeController.initializePlayer(
                     "Tunneled playback skipped: media audio goes to USB (route=${currentAudioOutputRoute?.key})"
                 )
             }
-            val tunnelingActive = playerSettings.effectiveTunnelingEnabled && !tunnelingBlockedByUsbAudio
+            val tunnelingActive = (playerSettings.effectiveTunnelingEnabled ||
+                (forceTunnelingForStreamUrl == currentStreamUrl && playerSettings.isTunnelingCompatible)) &&
+                !tunnelingBlockedByUsbAudio &&
+                forceSoftwareVideoDecoderForStreamUrl != currentStreamUrl
+            currentTunnelingActive = tunnelingActive
+            currentIsTunnelingCompatible = playerSettings.isTunnelingCompatible
+            currentTunnelingBlockedByUsbAudio = tunnelingBlockedByUsbAudio
             if (rememberAudioDelayPerDeviceEnabled) {
                 applyStoredAudioDelayForCurrentRouteIfEnabled()
             }
@@ -290,6 +299,8 @@ internal fun PlayerRuntimeController.initializePlayer(
             mpvHi10pGnextSoftwareFallbackEnabledSetting =
                 playerSettings.mpvHi10pGnextSoftwareFallbackEnabled
             mpvHardwareDecodeModeSetting = playerSettings.mpvHardwareDecodeMode
+            mpvAnimeUpscalerEnabledSetting = playerSettings.mpvAnimeUpscalerEnabled
+            mpvAnimeLineSharpenEnabledSetting = playerSettings.mpvAnimeLineSharpenEnabled
             var effectiveInternalPlayerEngine = overrideInternalPlayerEngine ?: playerSettings.internalPlayerEngine
             // YouTube VODs need ExoPlayer: VLC can't consume the generated DASH manifest, and
             // its direct-video fallback starts slowly. YouTube live stays on the chosen engine.
@@ -297,8 +308,38 @@ internal fun PlayerRuntimeController.initializePlayer(
             if (youtubeVod) {
                 effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
             }
+            if (clearKeysNeedExoPlayer) effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
+            // This fork also offers libVLC, which cannot decrypt ClearKey at all (mpv can, for
+            // DASH/MP4). Keep every ClearKey stream on ExoPlayer when VLC is the chosen engine.
+            if (currentClearKeys != null && effectiveInternalPlayerEngine == InternalPlayerEngine.VLC_PLAYER) {
+                effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
+            }
             if (effectiveInternalPlayerEngine == InternalPlayerEngine.AUTO) {
                 effectiveInternalPlayerEngine = if (isStalker) InternalPlayerEngine.EXOPLAYER else resolveAutoInternalPlayerEngine()
+            }
+            // Narrow on purpose: only a saved download, and only one this screen's own route
+            // marked as a download. Recordings play through the Live TV player, and ordinary
+            // streaming is never a file:// URL, so neither is affected by this.
+            if (navigationArgs.localDownload && currentStreamUrl.startsWith("file://", ignoreCase = true)) {
+                localFileNeedsMpv(currentStreamUrl, currentFilename)?.let { needsMpv ->
+                    if (needsMpv) effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER
+                }
+            }
+            // A download on the share in a container ExoPlayer misreads (this AVI parsed as half a
+            // second long and then ended): mpv plays it, through a loopback server that serves the
+            // file off the share, because mpv cannot open smb:// itself.
+            if (navigationArgs.localDownload && currentStreamUrl.startsWith("smb://", ignoreCase = true) &&
+                localFileNeedsMpv(currentStreamUrl, currentFilename) == true
+            ) {
+                val smbPath = com.nuvio.tv.core.downloads.SmbDownloadDataSource.pathOf(Uri.parse(currentStreamUrl))
+                val smbConfig = com.nuvio.tv.livetv.record.SmbSettings.load(context)
+                if (smbPath != null && smbConfig != null) {
+                    currentStreamUrl = com.nuvio.tv.core.downloads.SmbLoopbackServer.urlFor(smbConfig, smbPath)
+                    effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER
+                    // Old AVIs (DivX/Xvid with B-frames) go out of sync after a seek through the
+                    // device's hardware MPEG-4 decoder. At 640x480 software is cheap and exact.
+                    mpvHardwareDecodeModeSetting = com.nuvio.tv.data.local.MpvHardwareDecodeMode.DISABLED
+                }
             }
             require(!isStalker || effectiveInternalPlayerEngine == InternalPlayerEngine.EXOPLAYER) {
                 "Stalker playback requires the internal ExoPlayer. Select ExoPlayer in player settings."
@@ -322,6 +363,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             )
             flushPendingPlaybackRawEventLines()
             val deviceAspectMode = deviceLocalPlayerPreferences.aspectMode.first()
+            val deviceAspectCrop = deviceLocalPlayerPreferences.customAspectCrop.first()
             val tunneledSurfaceFill = deviceLocalPlayerPreferences.tunneledSurfaceFill.first()
             _uiState.update {
                 it.copy(
@@ -329,6 +371,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     frameRateMatchingMode = playerSettings.frameRateMatchingMode,
                     resizeMode = playerSettings.resizeMode,
                     aspectMode = deviceAspectMode,
+                    customAspectCrop = deviceAspectCrop,
                     tunneledSurfaceFill = tunneledSurfaceFill,
                     playbackIssueReportsEnabled = playerSettings.playbackIssueReportsEnabled,
                     tunnelingEnabled = tunnelingActive &&
@@ -422,6 +465,16 @@ internal fun PlayerRuntimeController.initializePlayer(
             rebufferCount = 0
             rebufferTotalMs = 0L
             rebufferStartedAtMs = 0L
+            droppedVideoFramesTotal = 0
+            renderedVideoFramesTotal = 0
+            surfaceChangeCount = 0
+            lastSurfaceSizeKey = null
+            currentDecoderIsSoftware = false
+            currentDecoderName = null
+            decoderFallbackPath = null
+            decoderErrorDiagnostic = null
+            currentDisplayModeLabel = null
+            currentAudioFormatLabel = null
 
             // Resolve effective DV7 mode — AUTO consults the display-capability policy.
             // The persisted enum stays as-is; only the runtime behavior is derived per playback.
@@ -431,7 +484,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 Dv7HandlingMode.AUTO -> {
                     val result = DolbyVisionBaseLayerPolicy.resolve(
                         context = context,
-                        bridgeReady = DoviBridge.isLibraryLoaded
+                        bridgeReady = DoviBridge.isConversionUsable()
                     )
                     dv7AutoResult = result
                     effectiveDv7Mode = when (result.decision) {
@@ -448,7 +501,10 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 "displayHdr10=${result.displayHdr10} " +
                                 "displayHdr10Plus=${result.displayHdr10Plus} " +
                                 "codecDvheDtb=${result.codecSupportsDvheDtb} " +
+                                "codecDvheSt=${result.codecSupportsDvheSt} " +
                                 "bridgeReady=${result.bridgeReady} " +
+                                "manufacturer=${android.os.Build.MANUFACTURER} " +
+                                "model=${android.os.Build.MODEL} " +
                                 "api=${result.apiLevel} " +
                                 "host=${diagnosticHost}"
                     )
@@ -562,7 +618,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 displayHdr10Plus = dv7AutoResult?.displayHdr10Plus ?: false,
                 codecDv7Supported = dv7AutoResult?.codecSupportsDvheDtb ?: false,
                 dv81DecoderName = null,
-                bridgeReady = DoviBridge.isLibraryLoaded,
+                bridgeReady = DoviBridge.isConversionUsable(),
                 bridgeVersion = dv7ToDv81Probe.bridgeVersion,
                 bridgeReason = dv7ToDv81Probe.reason,
                 dv7ModeRequested = playerSettings.dv7HandlingMode.name,
@@ -600,12 +656,14 @@ internal fun PlayerRuntimeController.initializePlayer(
                     .setInitialBitrateEstimate(ADAPTIVE_INITIAL_BITRATE_ESTIMATE_BPS)
                     .build()
             }
+            throughputMeter = rawBandwidthMeter
             val bandwidthMeter = SafeBandwidthMeter(rawBandwidthMeter, isHls)
 
             val resolvedStreamMime = currentStreamMimeType ?: PlayerMediaSourceFactory.inferMimeType(
                 url = url,
                 filename = currentFilename,
-                responseHeaders = currentStreamResponseHeaders
+                responseHeaders = currentStreamResponseHeaders,
+                declaredType = currentDeclaredType
             )
             val isHlsStream = isHls || resolvedStreamMime == MimeTypes.APPLICATION_M3U8
             val isDashStream = resolvedStreamMime == MimeTypes.APPLICATION_MPD
@@ -622,16 +680,31 @@ internal fun PlayerRuntimeController.initializePlayer(
             }
             currentParallelChunkOverheadMb = parallelOverheadMb
 
-            val loadControl = if (playerSettings.nuvioPerformanceModeEnabled) {
+            val loadControl = runCatching {
+            if (playerSettings.nuvioPerformanceModeEnabled) {
                 effectiveBackBufferDurationMs = NuvioExoPlayerPerformanceHelper.backBufferMs
                 currentBitrateAwareLoadControl = null
                 Log.i(
                     PlayerRuntimeController.TAG,
                     "BUFFER_GATE: engine=exo-native-perf master=on parallelOverheadMb=$parallelOverheadMb; NuvioExoPlayerPerformanceHelper.buildLoadControl host=${diagnosticHost}"
                 )
-                NuvioExoPlayerPerformanceHelper.buildLoadControl(context, parallelOverheadMb)
+                NuvioExoPlayerPerformanceHelper.buildLoadControl(
+                    context,
+                    parallelOverheadMb,
+                    bufferForPlaybackMsOverride = if (youtubeVod) {
+                        com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.initialBufferMs(
+                            NuvioExoPlayerPerformanceHelper.bufferForPlaybackMs
+                        )
+                    } else null,
+                    maxTargetBufferMb = if (youtubeVod) {
+                        com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_TARGET_BUFFER_MB
+                    } else null
+                )
             } else if (playerSettings.bufferEngineEnabled) {
                 val bufferSettings = playerSettings.bufferSettings
+                val initialBufferMs = if (youtubeVod) {
+                    com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.initialBufferMs(bufferSettings.bufferForPlaybackMs)
+                } else bufferSettings.bufferForPlaybackMs
                 // Managed (default) caps the buffer at the device budget; off uses Target Buffer Size.
                 // Stay full here even on a DV display; first frame tightens only for confirmed DV7.
                 val budgetManaged = playerSettings.bufferBudgetManaged
@@ -642,6 +715,27 @@ internal fun PlayerRuntimeController.initializePlayer(
                         .coerceAtLeast(MemoryBudget.MIN_BUFFER_MB)
                 }
                 val budgetBytes = budgetMbEffective.toLong() * 1024L * 1024L
+                // Every value goes through the sanitizer so no combination (user settings,
+                // OneTube caps) can produce an invalid load control. With a cap in force
+                // (OneTube) the cap wins on durations and bytes alike: max clamps down to
+                // the cap and min lowers to fit, instead of the maximum growing back over
+                // the cap or Media3 rejecting max < min.
+                val resolvedBuffers = com.nuvio.tv.core.player.LoadControlPolicy.resolve(
+                    minBufferMs = bufferSettings.minBufferMs,
+                    maxBufferMs = bufferSettings.maxBufferMs,
+                    bufferForPlaybackMs = initialBufferMs,
+                    bufferForPlaybackAfterRebufferMs = bufferSettings.bufferForPlaybackAfterRebufferMs,
+                    targetBufferBytes = budgetBytes,
+                    capMaxMs = if (youtubeVod) {
+                        com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_BUFFER_MS
+                    } else null,
+                    capTargetBytes = if (youtubeVod) {
+                        com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_TARGET_BUFFER_BYTES.toLong()
+                    } else null,
+                )
+                if (youtubeVod) {
+                    Log.i(PlayerRuntimeController.TAG, "OneTube VOD startup buffer=$initialBufferMs ms (configured=${bufferSettings.bufferForPlaybackMs} ms)")
+                }
                 // Build with the user's back buffer so seek-back works immediately. First frame
                 // lowers it to 0 only for confirmed DV7 on low-RAM; everything else keeps it.
                 configuredBackBufferMs = bufferSettings.backBufferDurationMs
@@ -655,7 +749,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                             "managed=$budgetManaged " +
                             "parallelOverheadMb=$parallelOverheadMb " +
                             "backBufferMsAtBuild=$backBufferMsAtBuild (set=$configuredBackBufferMs, lowered to 0 only for real DV7) " +
-                            "budgetMb=$budgetMbEffective host=${diagnosticHost}"
+                            "budgetMb=$budgetMbEffective resolvedMin=${resolvedBuffers.minBufferMs} " +
+                            "resolvedMax=${resolvedBuffers.maxBufferMs} resolvedTarget=${resolvedBuffers.targetBufferBytes} host=${diagnosticHost}"
                 )
                 effectiveBackBufferDurationMs = backBufferMsAtBuild
                 val allocator = androidx.media3.exoplayer.upstream.DefaultAllocator(
@@ -666,20 +761,16 @@ internal fun PlayerRuntimeController.initializePlayer(
                 )
                 // Both engines report through the same sampler, so whichever built last owns it.
                 NuvioExoPlayerPerformanceHelper.liveAllocator = allocator
-                BitrateAwareLoadControl(
-                    minBufferMs = bufferSettings.minBufferMs,
-                    maxBufferMs = bufferSettings.maxBufferMs,
-                    bufferForPlaybackMs = bufferSettings.bufferForPlaybackMs,
-                    bufferForPlaybackAfterRebufferMs = bufferSettings.bufferForPlaybackAfterRebufferMs,
-                    // Allow buffering past the byte budget until the minimum time threshold is
-                    // met. Without this, high-bitrate remux files (e.g. 100+ Mbps UHD MKV with
-                    // multiple audio tracks) exhaust the 500MB byte cap in <5s of content before
-                    // minBufferMs is satisfied, leaving ExoPlayer stuck in STATE_BUFFERING.
+                // prioritizeTimeOverSizeThresholds: allow buffering past the byte budget until
+                // the minimum time threshold is met. Without this, high-bitrate remux files
+                // (e.g. 100+ Mbps UHD MKV with multiple audio tracks) exhaust the 500MB byte
+                // cap in <5s of content before minBufferMs is satisfied, leaving ExoPlayer
+                // stuck in STATE_BUFFERING.
+                com.nuvio.tv.core.player.LoadControlPolicy.buildBitrateAwareControl(
+                    resolved = resolvedBuffers,
+                    backBufferMs = backBufferMsAtBuild,
                     prioritizeTimeOverSizeThresholds = true,
-                    backBufferDurationMs = backBufferMsAtBuild,
-                    retainBackBufferFromKeyframe = true,
-                    budgetBytes = budgetBytes,
-                    allocator = allocator
+                    allocator = allocator,
                 ).also { currentBitrateAwareLoadControl = it }
             } else {
                 // Stock LoadControl: DefaultLoadControl configured with 1.5s back buffer so 1s rewind doesn't clear buffer.
@@ -690,11 +781,68 @@ internal fun PlayerRuntimeController.initializePlayer(
                     "BUFFER_GATE: engine=exo-stock master=off; DefaultLoadControl " +
                             "(1.5s back buffer, no VOD cache) host=${diagnosticHost}"
                 )
+                if (youtubeVod) {
+                    // OneTube segments must be fetched near the playhead; the stock 50s window
+                    // preloads far ahead of playback on high-bitrate representations.
+                    Log.i(
+                        PlayerRuntimeController.TAG,
+                        "OneTube VOD stock buffer capped: maxBufferMs=${com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_BUFFER_MS} " +
+                                "targetBytes=${com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_TARGET_BUFFER_BYTES}"
+                    )
+                    // Through the sanitizer with the cap winning: the stock 50s minimum
+                    // lowers to fit under the 20s cap instead of Media3 rejecting max < min.
+                    val resolvedBuffers = com.nuvio.tv.core.player.LoadControlPolicy.resolve(
+                        minBufferMs = DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+                        maxBufferMs = DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                        bufferForPlaybackMs = com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.initialBufferMs(
+                            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS
+                        ),
+                        bufferForPlaybackAfterRebufferMs = DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                        targetBufferBytes = com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_TARGET_BUFFER_BYTES.toLong(),
+                        capMaxMs = com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_BUFFER_MS,
+                        capTargetBytes = com.nuvio.tv.youtube.OneTubeStartupBufferPolicy.MAX_TARGET_BUFFER_BYTES.toLong(),
+                    )
+                    Log.i(
+                        PlayerRuntimeController.TAG,
+                        "OneTube VOD stock buffer resolved: min=${resolvedBuffers.minBufferMs} " +
+                                "max=${resolvedBuffers.maxBufferMs} target=${resolvedBuffers.targetBufferBytes}"
+                    )
+                    com.nuvio.tv.core.player.LoadControlPolicy.buildDefaultControl(
+                        resolvedBuffers, backBufferMs = 1_500
+                    )
+                } else {
+                    DefaultLoadControl.Builder()
+                        .setBackBuffer(1_500, /* retainBackBufferFromKeyframe = */ true)
+                        .build()
+                }
+            }
+            }.getOrElse { error ->
+                // No buffer configuration may ever take playback down with it: degrade to
+                // stock buffering (with the usual 1.5s back buffer) and log the failure.
+                Log.w(
+                    PlayerRuntimeController.TAG,
+                    "BUFFER_GATE: load control construction failed, falling back to stock DefaultLoadControl",
+                    error
+                )
+                currentBitrateAwareLoadControl = null
+                effectiveBackBufferDurationMs = 1_500
                 DefaultLoadControl.Builder()
                     .setBackBuffer(1_500, /* retainBackBufferFromKeyframe = */ true)
                     .build()
             }
             _loadControl = loadControl
+            playbackBufferMemoryGuard?.detach()
+            playbackBufferMemoryGuard = (loadControl as? BitrateAwareLoadControl)?.let { budgetControl ->
+                com.nuvio.tv.core.player.PlaybackBufferMemoryGuard(
+                    context = context,
+                    control = budgetControl,
+                    managedBudget = !(playerSettings.bufferEngineEnabled && !playerSettings.bufferBudgetManaged),
+                    outsideBudgetMb = parallelOverheadMb,
+                    fourKInAppMemory = currentVideoTrackWidth >= 3840 ||
+                        currentFilename.orEmpty().contains("2160p", ignoreCase = true) ||
+                        currentFilename.orEmpty().contains("4k", ignoreCase = true),
+                ).also { it.attach() }
+            }
 
             // The cache wraps whichever upstream data source it is given, so it does not depend on
             // either buffer engine. The low-RAM plus confirmed DV7 case is handled dynamically at
@@ -967,8 +1115,15 @@ internal fun PlayerRuntimeController.initializePlayer(
             }
             com.nuvio.tv.core.player.dvmkv.DolbyVisionCompatibility.setHdr10BaseLayerModeActive(isHdr10BaseLayerModeActive)
             isMapDv7ToHevcActiveForCurrentPlayback = mapDv7ToHevcEnabled
+            // The decoder rescue below has to follow the mode that is actually active this
+            // playback, not just AUTO's decision. It used to read dv7AutoResult, which is null
+            // whenever a mode is picked by hand, so choosing "Convert to DV8.1" yourself never
+            // armed the fallback: on a box whose DV decoder doesn't advertise Profile 8 the
+            // standard selector found nothing and the HEVC base layer played, i.e. HDR10 on a
+            // display the user had set to Dolby Vision. isExperimentalDv7ToDv81Active... is the
+            // same condition the conversion itself uses, so the two can't disagree.
             val convertToDv81Active = !mapDv7ToHevcEnabled &&
-                    dv7AutoResult?.decision == DolbyVisionBaseLayerPolicy.Decision.CONVERT_TO_DV81
+                    isExperimentalDv7ToDv81ActiveForCurrentPlayback
             val forceSoftwareVideo = forceSoftwareVideoDecoderForStreamUrl == currentStreamUrl
             if (forceSoftwareVideo) {
                 Log.i(PlayerRuntimeController.TAG, "VIDEO_DECODER: retrying this stream with a software decoder")
@@ -1006,6 +1161,12 @@ internal fun PlayerRuntimeController.initializePlayer(
                 playerSettings.audioOutputChannels
             }
             nightModeAudioProcessor.setMode(playerSettings.nightMode)
+            val playbackEq = com.nuvio.tv.core.audio.SevenBandEqualizerSettings.current(
+                com.nuvio.tv.core.audio.EqualizerOwner.PLAYBACK
+            )
+            sevenBandEqualizerAudioProcessor.setGainsDb(
+                if (playbackEq.isEnabled) playbackEq.gainsDb else List(7) { 0 }
+            )
             if (isBluetoothAudioOutput) {
                 Log.i(
                     PlayerRuntimeController.TAG,
@@ -1038,6 +1199,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 },
                 gainAudioProcessor = gainAudioProcessor,
                 nightModeAudioProcessor = nightModeAudioProcessor,
+                sevenBandEqualizerAudioProcessor = sevenBandEqualizerAudioProcessor,
                 downmixEnabled = effectiveDownmixEnabled,
                 audioOutputChannels = effectiveAudioOutputChannels,
                 downmixNormalizationEnabled = !playerSettings.maintainOriginalAudioOnDownmix,
@@ -1119,9 +1281,16 @@ internal fun PlayerRuntimeController.initializePlayer(
                     extractorsFactory = effectiveExtractorsFactory,
                     subtitleParserFactory = null
                 )
-                val playerDataSourceFactory = prepared?.policy?.let {
-                    androidx.media3.datasource.DefaultDataSource.Factory(context, it.httpFactory())
-                } ?: PlayerPlaybackNetworking.createDataSourceFactory(context, headers)
+                val playerDataSourceFactory = com.nuvio.tv.core.downloads.DownloadAwareDataSourceFactory(
+                    httpFactory = {
+                        prepared?.policy?.let {
+                            androidx.media3.datasource.DefaultDataSource.Factory(context, it.httpFactory())
+                        } ?: PlayerPlaybackNetworking.createDataSourceFactory(context, headers)
+                    },
+                    context = context,
+                    // Read when the file is opened, not now: the share's settings are a file read.
+                    configProvider = { com.nuvio.tv.livetv.record.SmbSettings.load(context) }
+                )
                 ExoPlayer.Builder(context)
                     .setBandwidthMeter(bandwidthMeter)
                     .setTrackSelector(trackSelector!!)
@@ -1150,9 +1319,16 @@ internal fun PlayerRuntimeController.initializePlayer(
                 com.nuvio.tv.libass.media.AssHandler.setRenderScale(
                     playerSettings.libassRenderScale.scale
                 )
-                val playerDataSourceFactory = prepared?.policy?.let {
-                    androidx.media3.datasource.DefaultDataSource.Factory(context, it.httpFactory())
-                } ?: PlayerPlaybackNetworking.createDataSourceFactory(context, headers)
+                val playerDataSourceFactory = com.nuvio.tv.core.downloads.DownloadAwareDataSourceFactory(
+                    httpFactory = {
+                        prepared?.policy?.let {
+                            androidx.media3.datasource.DefaultDataSource.Factory(context, it.httpFactory())
+                        } ?: PlayerPlaybackNetworking.createDataSourceFactory(context, headers)
+                    },
+                    context = context,
+                    // Read when the file is opened, not now: the share's settings are a file read.
+                    configProvider = { com.nuvio.tv.livetv.record.SmbSettings.load(context) }
+                )
                 ExoPlayer.Builder(context)
                     .setBandwidthMeter(bandwidthMeter)
                     .setLoadControl(loadControl)
@@ -1174,6 +1350,15 @@ internal fun PlayerRuntimeController.initializePlayer(
             activePlayerUsesLibass = useLibass
             libassPipelineSwitchInFlight = false
 
+            // Anime4K on ExoPlayer (ported from NuvioMobile-Enhanced). Empty unless one of the two options is on.
+            // The single video-effect slot is shared with libass, so the anime passes go first when both are on.
+            val animeEffects = AnimeShaderFiles.exoVideoEffects(
+                context,
+                mpvAnimeUpscalerEnabledSetting,
+                mpvAnimeLineSharpenEnabledSetting
+            )
+            var animeEffectsSetWithLibass = false
+
             if (useLibass) {
                 _exoPlayer?.getAssHandlerCompat()?.let { handler ->
                     // Apply video effects only when an ASS track has been detected for
@@ -1186,7 +1371,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                     if (shouldApplyEffects) {
                         val effect = com.nuvio.tv.libass.media.effect.AssVideoEffectAsync(handler)
                         activeAssVideoEffect = effect
-                        _exoPlayer?.setVideoEffects(listOf(effect))
+                        animeEffectsSetWithLibass = true
+                        _exoPlayer?.setVideoEffects(animeEffects + effect)
                     } else {
                         activeAssVideoEffect = null
                     }
@@ -1196,6 +1382,11 @@ internal fun PlayerRuntimeController.initializePlayer(
                 }
             }
 
+            // Anime4K alone (no libass effect on this stream): it takes the video-effect slot.
+            if (animeEffects.isNotEmpty() && !animeEffectsSetWithLibass) {
+                _exoPlayer?.setVideoEffects(animeEffects)
+            }
+
             _exoPlayer?.apply {
                 val audioAttributes = AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -1203,6 +1394,9 @@ internal fun PlayerRuntimeController.initializePlayer(
                     .build()
                 setAudioAttributes(audioAttributes, true)
                 setPlaybackSpeed(_uiState.value.playbackSpeed)
+                repeatMode =
+                    if (repeatOneRequested) androidx.media3.common.Player.REPEAT_MODE_ONE
+                    else androidx.media3.common.Player.REPEAT_MODE_OFF
                 if (applyPcmFallbackOnStartup) {
                     pendingAudioPcmFallbackRebuild = false
                     hasTriedAudioPcmFallback = true
@@ -1244,7 +1438,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                     mimeTypeOverride = currentStreamMimeType,
                     audioDelayUsProvider = audioDelayUs::get,
                     mediaMetadata = buildMediaSessionMetadata(),
-                    cacheKey = currentStreamCacheKey
+                    cacheKey = currentStreamCacheKey,
+                    clearKeys = currentClearKeys
                 )
 
                 if (initialResumePosition > 0L) {
@@ -1267,6 +1462,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                 // Exception: tunneled playback bypasses the normal video rendering pipeline
                 // so onRenderedFirstFrame() never fires — TunneledFirstReady starts on READY.
                 playWhenReady = false
+                com.nuvio.tv.core.usenet.UsenetStartupDiagnostics.attach(this, context)
+                com.nuvio.tv.core.usenet.UsenetStartupDiagnostics.mark(currentStreamUrl, "prepare")
                 prepare()
 
                 addListener(object : Player.Listener {
@@ -1409,6 +1606,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 readyTransition.nextState.shouldEnforceAutoplayOnFirstReady
                             val firstFrameAlreadyRendered = hasRenderedFirstFrame
                             if (readyTransition.nextState.hasRenderedFirstFrame && isTunneledPlayback) {
+                                if (!hasRenderedFirstFrame) recordPlayedRelease()
                                 hasRenderedFirstFrame = true
                             }
                             when (val action = readyTransition.action) {
@@ -1498,6 +1696,15 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 currentDiagnostics = currentDiagnostics.copy(
                                     rebufferCount = rebufferCount,
                                     rebufferTotalMs = rebufferTotalMs,
+                                    droppedFrames = droppedVideoFramesTotal,
+                                    renderedFrames = renderedVideoFramesTotal,
+                                    tunnelingActive = currentTunnelingActive,
+                                    decoderIsSoftware = currentDecoderIsSoftware,
+                                    decoderFallback = decoderFallbackPath,
+                                    decoderErrorDiagnostic = decoderErrorDiagnostic,
+                                    displayMode = currentDisplayModeLabel,
+                                    audioFormat = currentAudioFormatLabel,
+                                    surfaceChangeCount = surfaceChangeCount,
                                     vodCacheStats = mediaSourceFactory.vodCacheStatsLabel(context)
                                 )
                                 val endDiagnostics = currentDiagnostics
@@ -1564,6 +1771,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     override fun onRenderedFirstFrame() {
                         val isFirstFrame = !hasRenderedFirstFrame  // capture BEFORE flipping
                         hasRenderedFirstFrame = true
+                        if (isFirstFrame) recordPlayedRelease()
                         mediaSourceFactory.unlockStartupPrefetch()
                         if (isFirstFrame && _uiState.value.postPlayDismissedForCurrentEpisode) {
                             _uiState.update { it.copy(postPlayDismissedForCurrentEpisode = false) }
@@ -1597,12 +1805,31 @@ internal fun PlayerRuntimeController.initializePlayer(
 
                     override fun onPlayerError(error: PlaybackException) {
                         if (!afrPreflightGate.isCurrent(afrPreflightToken)) return
+                        if (streamFallbackSession != null &&
+                            (_exoPlayer !== this@apply || streamFallbackJob?.isActive == true)) return
                         if (isReleasingPlayer && error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) return
                         cancelFirstFrameWatchdog()
                         val detailedError = if (isStalker) "Stalker playback failed (${error.errorCodeName}). Retry playback to refresh the stream link."
                             else error.toDisplayMessage(context)
                         val userFacingError = error.toUserFacingMessage(context, detailedError)
+                        val usenetResponse = error.findInvalidResponseCodeException()
+                        val permanentUsenetFailure = com.nuvio.tv.core.player.isPermanentUsenetHttpFailure(
+                            com.nuvio.tv.core.usenet.UsenetSidecar.isSessionUrl(currentStreamUrl),
+                            usenetResponse?.responseCode,
+                            usenetResponse?.headerFields.orEmpty()
+                        )
                         cancelStableProgressReset()
+                        if (permanentUsenetFailure) {
+                            val kind = usenetResponse?.headerFields.orEmpty().entries
+                                .firstOrNull { it.key.equals("X-Usenet-Failure", ignoreCase = true) }?.value?.firstOrNull()
+                            streamFallbackSession?.current?.let {
+                                com.nuvio.tv.core.usenet.UnplayableReleases.get(context).record(it, kind)
+                                if (kind in com.nuvio.tv.core.usenet.UnplayableReleases.KINDS) {
+                                    com.nuvio.tv.core.usenet.UsenetSourceStats.get(context).unavailable(it.nzbUrl)
+                                }
+                            }
+                        }
+                        if (permanentUsenetFailure && tryNextStream(detailedError)) return
 
                         if (Vc1VideoFormatHeuristics.isVc1PlaybackFailure(
                                 error = error,
@@ -1751,6 +1978,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                             return
                         }
 
+                        if (tryOneTubeStreamRefresh(error, userFacingError)) return
+
                         if (tryParsingErrorProbeFallback(
                             error = error,
                             detailedError = detailedError,
@@ -1769,6 +1998,14 @@ internal fun PlayerRuntimeController.initializePlayer(
                             return
                         }
 
+                        // Amlogic AVC decoders can fail allocating output buffers
+                        // (InsufficientResources after DynamicANWBuffer); one tunneled rebuild
+                        // routes around that allocation before the software rescue below.
+                        // Gated to that decoder + error signature inside the helper.
+                        if (tryTunnelingVideoDecoderFallback(error, currentPosition, userPausedManually)) {
+                            return
+                        }
+
                         // A hardware video decoder that failed (or lost its resources) gets one
                         // software-decoder rebuild before the error screen. Resource reclaim is
                         // first given a normal retry, since another app may have taken the codec
@@ -1782,7 +2019,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         }
 
                         // ── Main Engine Failover ──
-                        if (!isStalker && maybeAutoSwitchInternalPlayerOnStartupError(detailedError = detailedError, allowEngineFailover = allowEngineFailover)) {
+                        if (!isStalker && !permanentUsenetFailure && maybeAutoSwitchInternalPlayerOnStartupError(detailedError = detailedError, allowEngineFailover = allowEngineFailover)) {
                             return
                         }
                         if (attemptAutoRetry(error, detailedError)) {
@@ -1791,6 +2028,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (tryServerFallback()) {
                             return
                         }
+                        if (tryNextStream(detailedError)) return
 
                         if (rebufferStartedAtMs != 0L) {
                             val lastRebufferMs = (SystemClock.elapsedRealtime() - rebufferStartedAtMs).coerceAtLeast(0L)
@@ -1802,6 +2040,15 @@ internal fun PlayerRuntimeController.initializePlayer(
                         val errorDiagnostics = currentDiagnostics.copy(
                             rebufferCount = rebufferCount,
                             rebufferTotalMs = rebufferTotalMs,
+                            droppedFrames = droppedVideoFramesTotal,
+                            renderedFrames = renderedVideoFramesTotal,
+                            tunnelingActive = currentTunnelingActive,
+                            decoderIsSoftware = currentDecoderIsSoftware,
+                            decoderFallback = decoderFallbackPath,
+                            decoderErrorDiagnostic = decoderErrorDiagnostic,
+                            displayMode = currentDisplayModeLabel,
+                            audioFormat = currentAudioFormatLabel,
+                            surfaceChangeCount = surfaceChangeCount,
                             result = "Error: $detailedError"
                         )
                         lastPlaybackDiagnosticsForReport = errorDiagnostics
@@ -1823,7 +2070,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                         // Fatal error: stop any next-episode auto-play that may have been
                         // armed by a short placeholder ENDED or residual post-play state.
                         cancelNextEpisodeAutoPlayOnFatalError()
-                        val canSwitchToMpvOnFatal = !isStalker && currentInternalPlayerEngine != InternalPlayerEngine.MVP_PLAYER &&
+                        val canSwitchToMpvOnFatal = !isStalker && !clearKeysNeedExoPlayer &&
+                            currentInternalPlayerEngine != InternalPlayerEngine.MVP_PLAYER &&
                             (error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                              error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
                              error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
@@ -1833,7 +2081,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                              error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED)
                         _uiState.update {
                             it.copy(
-                                error = userFacingError,
+                                error = oneTubeErrorMessage(userFacingError),
                                 showSwitchToMpvErrorAction = canSwitchToMpvOnFatal,
                                 showLoadingOverlay = false,
                                 showPauseOverlay = false,
@@ -1879,6 +2127,12 @@ internal fun PlayerRuntimeController.initializePlayer(
                         output: Any,
                         renderTimeMs: Long
                     ) {
+                        currentDisplayModeLabel = runCatching {
+                            val mode = currentHostActivity()?.window?.decorView?.display?.mode
+                                ?: return@runCatching currentDisplayModeLabel
+                            "${mode.physicalWidth}x${mode.physicalHeight}@" +
+                                String.format(java.util.Locale.US, "%.2f", mode.refreshRate)
+                        }.getOrDefault(currentDisplayModeLabel)
                         playbackAnalyticsDiagnostics.onRenderedFirstFrame(eventTime)
                     }
 
@@ -1893,6 +2147,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                         initializationDurationMs: Long
                     ) {
                         currentDiagnostics = currentDiagnostics.copy(dv81DecoderName = decoderName)
+                        currentDecoderIsSoftware = isSoftwareVideoDecoderName(decoderName, softwareOnlyDecoderNames)
+                        currentDecoderName = decoderName
                         playbackAnalyticsDiagnostics.onVideoDecoderInitialized(
                             eventTime = eventTime,
                             decoderName = decoderName,
@@ -1932,6 +2188,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         droppedFrames: Int,
                         elapsedMs: Long
                     ) {
+                        droppedVideoFramesTotal += droppedFrames.coerceAtLeast(0)
                         playbackAnalyticsDiagnostics.onDroppedVideoFrames(eventTime, droppedFrames, elapsedMs)
                     }
 
@@ -1948,7 +2205,16 @@ internal fun PlayerRuntimeController.initializePlayer(
                     }
 
                     override fun onVideoDisabled(eventTime: AnalyticsListener.EventTime, decoderCounters: DecoderCounters) {
+                        renderedVideoFramesTotal = decoderCounters.renderedOutputBufferCount
+                        droppedVideoFramesTotal = maxOf(droppedVideoFramesTotal, decoderCounters.droppedBufferCount)
                         playbackAnalyticsDiagnostics.onVideoDisabled(eventTime, decoderCounters)
+                    }
+
+                    override fun onSurfaceSizeChanged(eventTime: AnalyticsListener.EventTime, width: Int, height: Int) {
+                        val key = "${width}x${height}"
+                        val last = lastSurfaceSizeKey
+                        if (last != null && last != key) surfaceChangeCount++
+                        lastSurfaceSizeKey = key
                     }
 
                     override fun onAudioDecoderInitialized(
@@ -1973,6 +2239,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                         format: Format,
                         decoderReuseEvaluation: DecoderReuseEvaluation?
                     ) {
+                        currentAudioFormatLabel = "${format.sampleMimeType ?: "?"} " +
+                            "ch=${format.channelCount} rate=${format.sampleRate} codecs=${format.codecs ?: "?"}"
                         playbackAnalyticsDiagnostics.onAudioInputFormatChanged(
                             eventTime = eventTime,
                             format = format,
@@ -2055,6 +2323,7 @@ internal fun PlayerRuntimeController.initializePlayer(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (e: Exception) {
+            if (streamFallbackSession != null && e is kotlinx.coroutines.CancellationException) throw e
             if (!afrPreflightGate.isCurrent(afrPreflightToken)) return@launch
             if (
                 !isStalker && maybeAutoSwitchInternalPlayerOnStartupError(
@@ -2066,6 +2335,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             }
             val displayError = if (isStalker) "Stalker playback could not start. Use the internal ExoPlayer and check the source and VPN settings."
                 else e.toDisplayMessage(context, context.getString(com.nuvio.tv.R.string.player_error_initialize_failed))
+            if (tryNextStream(displayError)) return@launch
             val diagnostics = LastPlaybackDiagnostics(
                 timestampMs = System.currentTimeMillis(),
                 host = currentStreamUrl.safeHost(),
@@ -2093,6 +2363,32 @@ internal fun PlayerRuntimeController.initializePlayer(
                 )
             }
         }
+    }
+}
+
+/**
+ * Whether a local file has to be played by libmpv rather than ExoPlayer.
+ *
+ * ExoPlayer opens MP4, Matroska, WebM, TS, MPEG and MOV, and decodes what Android's MediaCodec
+ * offers for them. It has no AVI extractor at all, which is the case that matters here: a
+ * downloaded AVI simply never starts. libmpv carries ffmpeg, so it reads AVI and the older codecs
+ * inside it (DivX, XviD, MS-MPEG4) in software.
+ *
+ * Null means "nothing known about this one" — the caller then keeps whatever engine was chosen,
+ * rather than guessing at a file it cannot see the inside of.
+ */
+internal fun localFileNeedsMpv(url: String, filename: String?): Boolean? {
+    val name = (filename?.takeIf { it.isNotBlank() } ?: url).lowercase(java.util.Locale.US)
+    val path = name.substringBefore('?').substringBefore('#')
+    val extension = path.substringAfterLast('.', missingDelimiterValue = "")
+    return when (extension) {
+        // Containers Media3 opens less reliably, and whose codecs (DivX/Xvid, old WMV, RealVideo)
+        // Android's decoders often lack. Note Media3 *does* ship an AviExtractor, so AVI is not a
+        // container ExoPlayer cannot read — this is a codec-coverage judgement, not a hard fact.
+        "avi", "divx", "flv", "wmv", "asf", "rmvb", "rm", "vob", "ogm", "3gp", "3g2" -> true
+        // Media3 has a real extractor and Android decodes the usual codecs inside.
+        "mp4", "m4v", "mkv", "webm", "ts", "mts", "m2ts", "mov", "mpeg", "mpg", "m2v" -> false
+        else -> null
     }
 }
 
@@ -2317,6 +2613,7 @@ private class SubtitleOffsetRenderersFactory(
     private val videoBoundsFractionProvider: () -> RectF?,
     private val gainAudioProcessor: GainAudioProcessor,
     private val nightModeAudioProcessor: NightModeAudioProcessor,
+    private val sevenBandEqualizerAudioProcessor: SevenBandEqualizerAudioProcessor,
     private val downmixEnabled: Boolean,
     private val audioOutputChannels: com.nuvio.tv.data.local.AudioOutputChannels,
     private val downmixNormalizationEnabled: Boolean,
@@ -2404,14 +2701,15 @@ private class SubtitleOffsetRenderersFactory(
         }
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(gainAudioProcessor, nightModeAudioProcessor))
+            .setAudioProcessors(arrayOf(gainAudioProcessor, nightModeAudioProcessor, sevenBandEqualizerAudioProcessor))
         val baseAudioSink = builder.build()
         // Audio sync hook: tap the base sink so the returned sink stays a PlaybackSpeedAwareAudioSink
         // and buildAudioRenderers keeps installing PlaybackSpeedAwareAudioRenderer.
         val playbackSpeedAwareAudioSink = PlaybackSpeedAwareAudioSink(
             sink = AudioSyncTaps.wrapAudioSink(baseAudioSink),
             initialForcePcm = initialForcePcm,
-            forcePcmForBluetooth = bluetoothForcePcm
+            forcePcmForBluetooth = bluetoothForcePcm,
+            forcePcmForEqualizer = { sevenBandEqualizerAudioProcessor.isEqualizerEnabled() }
         )
         playbackSpeedAwareAudioSink.setInitialPlaybackSpeed(playbackSpeedProvider())
         onPlaybackSpeedAwareAudioSinkCreated(playbackSpeedAwareAudioSink)
@@ -2910,6 +3208,9 @@ private fun PlayerRuntimeController.recordFirstFrameDiagnostics(
     val clickToFirstFrameMs = launchStartedAtElapsedMs
         ?.let { (SystemClock.elapsedRealtime() - it).coerceAtLeast(0L) }
         ?: -1L
+    // Shows in the debug report's recent log: time from the play request (OneTube: the OK press, which
+    // includes the stream lookup) to the first frame, and the part spent in the player itself.
+    Log.i("PlaybackStart", "first frame clickToFirstFrameMs=$clickToFirstFrameMs initToFirstFrameMs=$startupMs")
     val playbackSnapshot = playbackAnalyticsDiagnostics.snapshot(
         player = player,
         hasRenderedFirstFrame = true,
@@ -3004,6 +3305,15 @@ private fun PlayerRuntimeController.recordFirstFrameDiagnostics(
         durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L,
         rebufferCount = rebufferCount,
         rebufferTotalMs = rebufferTotalMs,
+        droppedFrames = droppedVideoFramesTotal,
+        renderedFrames = renderedVideoFramesTotal,
+        tunnelingActive = currentTunnelingActive,
+        decoderIsSoftware = currentDecoderIsSoftware,
+        decoderFallback = decoderFallbackPath,
+        decoderErrorDiagnostic = decoderErrorDiagnostic,
+        displayMode = currentDisplayModeLabel,
+        audioFormat = currentAudioFormatLabel,
+        surfaceChangeCount = surfaceChangeCount,
         result = "Played"
     )
     lastPlaybackDiagnosticsForReport = finalDiagnostics
@@ -3052,3 +3362,4 @@ private fun PlayerView.videoBoundsFraction(aspectRatio: Float): RectF? {
         top + frameHeight / viewHeight,
     )
 }
+

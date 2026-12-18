@@ -75,7 +75,8 @@ private data class LayoutUiPrefs(
     val focusedBackdropTrailerPlaybackTarget: FocusedPosterTrailerPlaybackTarget,
     val posterCardWidthDp: Int,
     val posterCardHeightDp: Int,
-    val posterCardCornerRadiusDp: Int
+    val posterCardCornerRadiusDp: Int,
+    val upcomingRowEnabled: Boolean = true
 )
 
 private data class ModernLayoutPrefs(
@@ -189,8 +190,9 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
         combine(
             baseLayoutUiPrefsFlow,
             modernLayoutPrefsFlow,
-            layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled
-        ) { basePrefs, modernPrefs, heroDescriptionAutoScrollEnabled ->
+            layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled,
+            layoutPreferenceDataStore.upcomingRowEnabled
+        ) { basePrefs, modernPrefs, heroDescriptionAutoScrollEnabled, upcomingRowEnabled ->
             basePrefs.copy(
                 modernLandscapePostersEnabled = modernPrefs.landscapePosters,
                 modernHeroFullScreenBackdropEnabled = modernPrefs.fullScreenBackdrop,
@@ -198,6 +200,7 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
                 alwaysShowLandscapeClearlogo = modernPrefs.alwaysShowLandscapeClearlogo,
                 detailImdbRatingsVisibility = modernPrefs.detailImdbRatingsVisibility,
                 heroDescriptionAutoScrollEnabled = heroDescriptionAutoScrollEnabled,
+                upcomingRowEnabled = upcomingRowEnabled,
             )
         }
             .distinctUntilChanged()
@@ -209,6 +212,15 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
                     prefs.posterLabelsEnabled
                 }
                 val previousState = _uiState.value
+                upcomingRowShown = prefs.upcomingRowEnabled
+                // Turning the Upcoming row on or off moves its items to the right list straight away (issue 65).
+                val resplit = if (previousState.upcomingRowEnabled != prefs.upcomingRowEnabled) {
+                    val mode = layoutPreferenceDataStore.continueWatchingSortMode.first()
+                    val all = previousState.continueWatchingItems + previousState.upcomingItems
+                    splitUpcomingItems(sortContinueWatchingItems(all, mode), mode, prefs.upcomingRowEnabled)
+                } else {
+                    null
+                }
                 val heroKeysChanged = currentHeroCatalogKeys != prefs.heroCatalogKeys
                 val shouldRefreshCatalogPresentation =
                     heroKeysChanged ||
@@ -216,7 +228,8 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
                         previousState.homeLayout != prefs.layout ||
                         previousState.hideUnreleasedContent != prefs.hideUnreleasedContent ||
                         previousState.posterCardWidthDp != prefs.posterCardWidthDp ||
-                        previousState.homeImdbRatingsVisibility != prefs.homeImdbRatingsVisibility
+                        previousState.homeImdbRatingsVisibility != prefs.homeImdbRatingsVisibility ||
+                        previousState.upcomingRowEnabled != prefs.upcomingRowEnabled
                 currentHeroCatalogKeys = prefs.heroCatalogKeys
                 // Reset focus state when layout changes so the outgoing
                 // layout's onDispose doesn't poison the incoming layout
@@ -253,7 +266,10 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
                         focusedPosterBackdropTrailerPlaybackTarget = prefs.focusedBackdropTrailerPlaybackTarget,
                         posterCardWidthDp = prefs.posterCardWidthDp,
                         posterCardHeightDp = prefs.posterCardHeightDp,
-                        posterCardCornerRadiusDp = prefs.posterCardCornerRadiusDp
+                        posterCardCornerRadiusDp = prefs.posterCardCornerRadiusDp,
+                        upcomingRowEnabled = prefs.upcomingRowEnabled,
+                        continueWatchingItems = resplit?.first ?: it.continueWatchingItems,
+                        upcomingItems = resplit?.second ?: it.upcomingItems,
                     )
                 }
                 if (shouldRefreshCatalogPresentation) {
@@ -337,7 +353,7 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                     continueWatchingItems = overlay.continueWatchingItems,
                     onDemandItems = overlay.onDemandItems,
                     youtubeItems = overlay.youtubeItems,
-                    upcomingItems = overlay.upcomingItems,
+                    upcomingItems = if (state.upcomingRowEnabled) overlay.upcomingItems else emptyList(),
                     useLandscapePosters = state.modernLandscapePostersEnabled,
                     showCatalogTypeSuffix = state.catalogTypeSuffixEnabled,
                     showFullReleaseDate = state.showFullReleaseDate,
@@ -367,7 +383,7 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                 // Use a longer debounce while catalogs are still loading to
                 // avoid repeated expensive presentation builds during the
                 // initial burst of catalog arrivals.
-                if (catalogsLoadInProgress) 300L else 80L
+                if (catalogsLoadInProgress) 600L else 80L
             }
             .collectLatest { input ->
                 val shouldWarmStart = _modernHomePresentation.value.rows.list.isEmpty()
@@ -386,6 +402,10 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                     if (_modernHomePresentation.value != warmStartPresentation) {
                         _modernHomePresentation.value = warmStartPresentation
                     }
+                    // Let the warm-started rows draw and their posters start decoding before
+                    // the full build (every row + placeholder) takes the CPU. A newer input
+                    // cancels this delay and rebuilds then, as before.
+                    delay(700L)
                 }
 
                 val presentation = withContext(Dispatchers.Default) {

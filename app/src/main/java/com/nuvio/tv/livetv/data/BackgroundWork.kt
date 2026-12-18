@@ -16,6 +16,11 @@ import kotlinx.coroutines.sync.withLock
  * player closes. Updates you start yourself (Update now) aren't held back.
  */
 object BackgroundWork {
+    /** Published by the current UI lifecycle, including when the recorder is created after Resume. */
+    val appResumed = MutableStateFlow(false)
+    /** A visible idle conversion keeps the display awake until its work has stopped. */
+    val recordingConversionActive = MutableStateFlow(false)
+
     /** Nuvio's player is open (set from the app's navigation). */
     val nuvioPlaying = MutableStateFlow(false)
 
@@ -84,6 +89,28 @@ object BackgroundWork {
     /** Where an automatic update runs: the [quiet] threads, and everything it calls knows it (see [cpu]). */
     val quietUpdate: kotlin.coroutines.CoroutineContext get() = quiet + QuietMark()
 
+    /** True for work started by an automatic update, including the start-up load (see [quietUpdate]). */
+    suspend fun isAutomatic(): Boolean = kotlinx.coroutines.currentCoroutineContext()[QuietMark] != null
+
+    /**
+     * Automatic work (start-up load, scheduled updates) waits while a movie or episode plays in
+     * Nuvio's player. Its big channel and guide reads allocate hundreds of MB; during playback that
+     * kept the heap full and the video stalled on garbage collection (the sound carried on).
+     */
+    suspend fun awaitIfAutomatic() {
+        if (isAutomatic()) awaitOnDemandIdle()
+    }
+
+    /**
+     * For a line-by-line reader that can't suspend: waits while a movie or episode plays. Only call
+     * it from automatic work; the caller checks [isAutomatic] first. Checked every quarter second.
+     */
+    fun holdWhileOnDemandPlayingBlocking() {
+        while (onDemandPlaying.value) {
+            try { Thread.sleep(250) } catch (_: InterruptedException) { return }
+        }
+    }
+
     /**
      * Where the heavy reading in an update (playlists into channels, guide files into the guide)
      * runs: on the [quiet] threads when an automatic update asked for it, otherwise the usual ones.
@@ -120,10 +147,31 @@ object BackgroundWork {
     /** The 20 s hold at app start has been used up (it only happens once per app launch). */
     @Volatile var launchHoldDone = false
 
-    /** Waits while Nuvio's player is open, or while the start-in-full-screen hold is on. */
+    /**
+     * Waits while Nuvio's player is open, or while the start-in-full-screen hold is on.
+     * Capped like [awaitNoHeavy]: if a player exit path ever fails to clear a hold,
+     * background waves must not starve until process death — after the ceiling the
+     * caller proceeds anyway (and the timeout is logged so it stays visible).
+     */
     suspend fun awaitIdle() {
         if (nuvioPlaying.value || liveHold.value) {
-            kotlinx.coroutines.flow.combine(nuvioPlaying, liveHold) { a, b -> !a && !b }.first { it }
+            val idle = kotlinx.coroutines.withTimeoutOrNull(10 * 60_000L) {
+                kotlinx.coroutines.flow.combine(nuvioPlaying, liveHold) { a, b -> !a && !b }.first { it }
+            }
+            if (idle == null) {
+                runCatching {
+                    android.util.Log.w(
+                        "BackgroundWork",
+                        "awaitIdle exceeded 10 minutes (playing=${nuvioPlaying.value}, " +
+                            "liveHold=${liveHold.value}); proceeding anyway"
+                    )
+                }
+                runCatching {
+                    com.nuvio.tv.livetv.model.LiveTvLoadReport.add(
+                        "BackgroundWork awaitIdle timed out after 10 minutes; proceeding anyway"
+                    )
+                }
+            }
         }
     }
 

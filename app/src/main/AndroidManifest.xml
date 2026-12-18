@@ -30,6 +30,10 @@
     <!-- Android 13+: granted automatically (SCHEDULE_EXACT_ALARM isn't on Android 14+), so
          recordings start on time and can run in the background with the app closed. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Live TV fork: recordings to a folder the user picks on a USB drive (Android 11+), for boxes
+         that don't give apps their own folder on the drive. Only asked for when a folder is picked. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <!-- Music fork: scanning audio on the device and USB drives. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -42,14 +46,19 @@
         android:name="android.hardware.microphone"
         android:required="false" />
     <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+    <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
 
+    <!-- Fire TV's launcher only looks for icons/banners in drawable folders, not mipmap,
+         so the launcher artwork below points at the drawable copies. -->
     <application
         android:name=".NuvioApplication"
         android:allowBackup="false"
-        android:banner="@mipmap/banner"
-        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/banner"
+        android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"
         android:extractNativeLibs="true"
@@ -116,9 +125,14 @@
 
         <!-- Live TV fork: keeps recordings going while the app is in the background. -->
         <service
-            android:name=".livetv.record.LiveTvRecordingService"
+            android:name=".livetv.ondemand.VodDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".livetv.record.LiveTvRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
 
         <service
             android:name=".core.player.ExternalPlaybackKeepAliveService"
@@ -176,11 +190,11 @@
 
         <activity
             android:name=".launcher.AppIconDefault"
-            android:banner="@mipmap/banner"
+            android:banner="@drawable/banner"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_launcher"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication.Launcher">
@@ -193,11 +207,11 @@
 
         <activity
             android:name=".launcher.AppIconArcticBlue"
-            android:banner="@mipmap/banner_arctic_blue"
+            android:banner="@drawable/banner_arctic_blue"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_arctic_blue"
+            android:icon="@drawable/ic_launcher_arctic_blue"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication.Launcher">
@@ -210,11 +224,11 @@
 
         <activity
             android:name=".launcher.AppIconEmerald"
-            android:banner="@mipmap/banner_emerald"
+            android:banner="@drawable/banner_emerald"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_emerald"
+            android:icon="@drawable/ic_launcher_emerald"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication.Launcher">
@@ -227,11 +241,11 @@
 
         <activity
             android:name=".launcher.AppIconRoseGold"
-            android:banner="@mipmap/banner_rose_gold"
+            android:banner="@drawable/banner_rose_gold"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_rose_gold"
+            android:icon="@drawable/ic_launcher_rose_gold"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication.Launcher">
@@ -244,11 +258,11 @@
 
         <activity
             android:name=".launcher.AppIconCopper"
-            android:banner="@mipmap/banner_copper"
+            android:banner="@drawable/banner_copper"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_copper"
+            android:icon="@drawable/ic_launcher_copper"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication.Launcher">
@@ -261,11 +275,11 @@
 
         <activity
             android:name=".launcher.AppIconGraphite"
-            android:banner="@mipmap/banner_graphite"
+            android:banner="@drawable/banner_graphite"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_graphite"
+            android:icon="@drawable/ic_launcher_graphite"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MyApplication.Launcher">

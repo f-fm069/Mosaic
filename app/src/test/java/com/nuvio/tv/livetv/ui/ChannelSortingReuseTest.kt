@@ -63,21 +63,50 @@ class ChannelSortingReuseTest {
     }
 
     @Test
-    fun `full and partial manual All order do not change the globally sorted pool`() {
+    fun `Playlist order keeps a full or partial manual All order without changing the sorted pool`() {
         val input = listOf(channel("d", "Delta", 4), channel("b", "Beta", 2),
             channel("a", "Alpha", 1), channel("c", "Charlie", 3))
-        for (sort in listOf(ChannelSort.NAME, ChannelSort.NUMBER)) {
-            for ((order, expected) in listOf(
-                listOf("c", "a") to listOf("c", "d", "a", "b"),
-                listOf("d", "c", "b", "a") to listOf("d", "c", "b", "a")
-            )) {
-                val user = LiveUserState(channelOrder = mapOf(ChannelGroup.ALL to order))
-                val ui = buildUi(input, user, LiveTvSettings(channelSort = sort), ChannelGroup.ALL, "", true)
-                assertEquals(expected, keys(ui.channels))
-                assertEquals(listOf("a", "b", "c", "d"), keys(ui.allVisibleChannels))
-                assertNotSame(ui.channels, ui.allVisibleChannels)
-            }
+        for ((order, expected) in listOf(
+            listOf("c", "a") to listOf("d", "b", "c", "a"),
+            listOf("d", "c", "b", "a") to listOf("d", "c", "b", "a")
+        )) {
+            val user = LiveUserState(channelOrder = mapOf(ChannelGroup.ALL to order))
+            val ui = buildUi(input, user, LiveTvSettings(channelSort = ChannelSort.PLAYLIST), ChannelGroup.ALL, "", true)
+            assertEquals(expected, keys(ui.channels))
+            assertEquals(listOf("d", "b", "a", "c"), keys(ui.allVisibleChannels))
         }
+    }
+
+    @Test
+    fun `Name and Number sort a group even when it was reordered by hand`() {
+        val input = listOf(channel("d", "Delta", 4, "g"), channel("b", "Beta", 2, "g"),
+            channel("a", "Alpha", 1, "g"), channel("c", "Charlie", 3, "g"))
+        val user = LiveUserState(channelOrder = mapOf("g" to listOf("d", "c", "b", "a"), ChannelGroup.ALL to listOf("c", "a")))
+        for (sort in listOf(ChannelSort.NAME, ChannelSort.NUMBER)) {
+            val s = LiveTvSettings(channelSort = sort)
+            assertEquals(listOf("a", "b", "c", "d"), keys(buildUi(input, user, s, "g", "", true).channels))
+            val all = buildUi(input, user, s, ChannelGroup.ALL, "", true)
+            assertEquals(listOf("a", "b", "c", "d"), keys(all.channels))
+            assertSame(all.channels, all.allVisibleChannels)
+        }
+    }
+
+    @Test
+    fun `Favorites and your own groups follow Name sort until arranged by hand`() {
+        val input = listOf(channel("d", "Delta", 4, "g"), channel("b", "Beta", 2, "g"),
+            channel("a", "Alpha", 1, "g"), channel("c", "Charlie", 3, "g"))
+        val custom = "${ChannelGroup.CUSTOM_PREFIX}mine"
+        val user = LiveUserState(favorites = listOf("d", "b", "a", "c"),
+            customGroups = listOf(CustomGroup(custom, "Mine", listOf("c", "a", "d"))))
+        val name = LiveTvSettings(channelSort = ChannelSort.NAME)
+        assertEquals(listOf("a", "b", "c", "d"), keys(buildUi(input, user, name, ChannelGroup.FAVORITES, "", true, exactGroup = true).channels))
+        assertEquals(listOf("a", "c", "d"), keys(buildUi(input, user, name, custom, "", true, exactGroup = true).channels))
+        val handMade = user.copy(ownOrderLists = setOf(ChannelGroup.FAVORITES, custom))
+        assertEquals(listOf("d", "b", "a", "c"), keys(buildUi(input, handMade, name, ChannelGroup.FAVORITES, "", true, exactGroup = true).channels))
+        assertEquals(listOf("c", "a", "d"), keys(buildUi(input, handMade, name, custom, "", true, exactGroup = true).channels))
+        // Playlist order always shows your saved order.
+        val playlist = LiveTvSettings(channelSort = ChannelSort.PLAYLIST)
+        assertEquals(listOf("d", "b", "a", "c"), keys(buildUi(input, user, playlist, ChannelGroup.FAVORITES, "", true, exactGroup = true).channels))
     }
 
     @Test
@@ -94,6 +123,20 @@ class ChannelSortingReuseTest {
         assertSame(b, ui.allVisibleChannels[1])
         assertNotSame(a, ui.channels[0])
         assertEquals(listOf(10, 40), input.map { it.number })
+    }
+
+    @Test
+    fun `Favorites always number from one in their displayed order`() {
+        val a = channel("a", "Alpha", 40)
+        val b = channel("b", "Beta", 10)
+        val input = listOf(b, a)
+        val user = LiveUserState(favorites = listOf("b", "a"))
+        val ui = buildUi(input, user, LiveTvSettings(sequentialNumbers = false),
+            ChannelGroup.FAVORITES, "", true, exactGroup = true)
+        assertEquals(listOf("b", "a"), keys(ui.channels))
+        assertEquals(listOf(1, 2), ui.channels.map { it.number })
+        // The shared pool keeps the playlist numbers.
+        assertEquals(listOf(10, 40), ui.allVisibleChannels.map { it.number })
     }
 
     @Test

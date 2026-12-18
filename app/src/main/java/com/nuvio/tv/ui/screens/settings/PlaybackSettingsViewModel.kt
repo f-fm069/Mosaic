@@ -53,7 +53,8 @@ class PlaybackSettingsViewModel @Inject constructor(
     private val addonRepository: AddonRepository,
     private val pluginManager: PluginManager,
     private val torrentSettings: TorrentSettings,
-    private val torrentService: TorrentService
+    private val torrentService: TorrentService,
+    private val usenetSourceSettings: com.nuvio.tv.core.usenet.UsenetSourceSettings
 ) : ViewModel() {
 
     val playerSettings: Flow<PlayerSettings> = playerSettingsDataStore.playerSettings
@@ -80,6 +81,9 @@ class PlaybackSettingsViewModel @Inject constructor(
                 }
             }
             .map { it.displayName }
+            // Auto-play counts built-in Usenet among the addons, so it can be allowed like one.
+            .plus(listOfNotNull(com.nuvio.tv.core.usenet.BuiltInUsenetService.GROUP_NAME
+                .takeIf { runCatching { usenetSourceSettings.read().enabled }.getOrDefault(false) }))
             .distinct()
             .sorted()
     }
@@ -192,6 +196,10 @@ class PlaybackSettingsViewModel @Inject constructor(
         playerSettingsDataStore.setHiddenPlayerControls(controls)
     }
 
+    suspend fun setPlayerControlOrder(order: List<PlayerControlButton>) {
+        playerSettingsDataStore.setPlayerControlOrder(order)
+    }
+
     suspend fun setPauseOverlayEnabled(enabled: Boolean) {
         playerSettingsDataStore.setPauseOverlayEnabled(enabled)
     }
@@ -235,6 +243,18 @@ class PlaybackSettingsViewModel @Inject constructor(
 
     suspend fun setMpvHardwareDecodeMode(mode: MpvHardwareDecodeMode) {
         playerSettingsDataStore.setMpvHardwareDecodeMode(mode)
+    }
+
+    suspend fun setPlayBestEnabled(enabled: Boolean) {
+        playerSettingsDataStore.setPlayBestEnabled(enabled)
+    }
+
+    suspend fun setMpvAnimeLineSharpenEnabled(enabled: Boolean) {
+        playerSettingsDataStore.setMpvAnimeLineSharpenEnabled(enabled)
+    }
+
+    suspend fun setMpvAnimeUpscalerEnabled(enabled: Boolean) {
+        playerSettingsDataStore.setMpvAnimeUpscalerEnabled(enabled)
     }
 
     suspend fun setMpvHi10pGnextSoftwareFallbackEnabled(enabled: Boolean) {
@@ -354,6 +374,10 @@ class PlaybackSettingsViewModel @Inject constructor(
 
     suspend fun setSubtitleShadowEnabled(enabled: Boolean) {
         playerSettingsDataStore.setSubtitleShadowEnabled(enabled)
+    }
+
+    suspend fun setSubtitleOverrideFileColors(enabled: Boolean) {
+        playerSettingsDataStore.setSubtitleOverrideFileColors(enabled)
     }
 
     suspend fun setSubtitleShadowOpacity(opacity: Int) {
@@ -548,6 +572,22 @@ class PlaybackSettingsViewModel @Inject constructor(
 
     suspend fun setStreamAutoPlayMode(mode: StreamAutoPlayMode) {
         playerSettingsDataStore.setStreamAutoPlayMode(mode)
+    }
+
+    suspend fun setStreamListSort(sort: com.nuvio.tv.data.local.StreamListSort) {
+        playerSettingsDataStore.setStreamListSort(sort)
+    }
+
+    suspend fun setStreamQualityRules(rules: com.nuvio.tv.domain.model.DebridStreamPreferences) {
+        playerSettingsDataStore.setStreamQualityRules(rules)
+    }
+
+    suspend fun setStreamLowQualityGroups(value: com.nuvio.tv.core.player.LowQualityGroups) {
+        playerSettingsDataStore.setStreamLowQualityGroups(value)
+    }
+
+    suspend fun resetStreamQualityRules() {
+        playerSettingsDataStore.resetStreamQualityRules()
     }
 
     suspend fun setStreamAutoPlaySource(source: StreamAutoPlaySource) {

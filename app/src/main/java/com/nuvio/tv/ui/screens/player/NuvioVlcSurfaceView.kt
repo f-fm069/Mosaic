@@ -7,6 +7,9 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import com.nuvio.tv.core.audio.EqualizerOwner
+import com.nuvio.tv.core.audio.SevenBandEqualizerProfile
+import com.nuvio.tv.core.audio.SevenBandEqualizerSettings
 import com.nuvio.tv.data.local.AVAILABLE_SUBTITLE_LANGUAGES
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
@@ -84,9 +87,13 @@ class NuvioVlcSurfaceView @JvmOverloads constructor(
 
     private var libVlc: LibVLC? = null
     private var mediaPlayer: MediaPlayer? = null
+    @Volatile
+    private var equalizerProfile = SevenBandEqualizerSettings.current(EqualizerOwner.PLAYBACK)
+    private var activeEqualizer: MediaPlayer.Equalizer? = null
     private var initialized = false
     private var viewsAttached = false
     private var aspectMode: AspectMode = AspectMode.ORIGINAL
+    private var customCrop: AspectCrop = AspectCrop.Zero
     @Volatile
     private var currentMediaHasPlayed = false
     @Volatile
@@ -175,6 +182,7 @@ class NuvioVlcSurfaceView @JvmOverloads constructor(
         val audioOutputSet = player.setAudioOutput(audioOutput)
         Log.i(TAG, "audio output $audioOutput=$audioOutputSet")
         mediaPlayer = player
+        applyEqualizerProfile(player, equalizerProfile)
         runCatching {
             // attachViews(layout, displayManager, subtitles, textureView). A TextureView renders
             // inside the Compose hierarchy; subtitles need libVLC's separate subtitle surface.
@@ -346,6 +354,45 @@ class NuvioVlcSurfaceView @JvmOverloads constructor(
         update { it.copy(isPlaying = !paused) }
     }
 
+    fun setSevenBandEqualizerProfile(profile: SevenBandEqualizerProfile) {
+        equalizerProfile = profile
+        mediaPlayer?.let { applyEqualizerProfile(it, profile) }
+    }
+
+    private fun applyEqualizerProfile(player: MediaPlayer, profile: SevenBandEqualizerProfile) {
+        if (!profile.isEnabled) {
+            runCatching { player.setEqualizer(null) }
+            activeEqualizer = null
+            return
+        }
+        runCatching {
+            val equalizer = MediaPlayer.Equalizer.create() ?: return
+            val frequencies = (0 until MediaPlayer.Equalizer.getBandCount()).map {
+                MediaPlayer.Equalizer.getBandFrequency(it).toDouble()
+            }
+            val anchors = SevenBandEqualizerSettings.frequenciesHz.zip(profile.gainsDb)
+            frequencies.forEachIndexed { bandIndex, frequency ->
+                equalizer.setAmp(bandIndex, interpolatedGainDb(frequency, anchors).toFloat())
+            }
+            equalizer.setPreAmp(-(profile.gainsDb.maxOrNull() ?: 0).coerceAtLeast(0).toFloat())
+            if (player.setEqualizer(equalizer)) activeEqualizer = equalizer
+        }.onFailure {
+            Log.w(TAG, "Failed to apply seven-band equalizer in VLC: ${it.message}", it)
+        }
+    }
+
+    private fun interpolatedGainDb(frequency: Double, anchors: List<Pair<Int, Int>>): Double {
+        if (anchors.isEmpty()) return 0.0
+        if (frequency <= anchors.first().first) return anchors.first().second.toDouble()
+        if (frequency >= anchors.last().first) return anchors.last().second.toDouble()
+        val upper = anchors.indexOfFirst { frequency <= it.first }.coerceAtLeast(1)
+        val (lowerHz, lowerGain) = anchors[upper - 1]
+        val (upperHz, upperGain) = anchors[upper]
+        val fraction = (kotlin.math.ln(frequency) - kotlin.math.ln(lowerHz.toDouble())) /
+            (kotlin.math.ln(upperHz.toDouble()) - kotlin.math.ln(lowerHz.toDouble()))
+        return lowerGain + (upperGain - lowerGain) * fraction
+    }
+
     fun isPlayingNow(): Boolean = mediaPlayer?.isPlaying == true || state.isPlaying
 
     fun isBufferingNow(): Boolean = state.isBuffering
@@ -479,8 +526,9 @@ class NuvioVlcSurfaceView @JvmOverloads constructor(
         ) == true
     }.getOrDefault(false)
 
-    fun setAspectMode(mode: AspectMode) {
+    fun setAspectMode(mode: AspectMode, crop: AspectCrop = AspectCrop.Zero) {
         aspectMode = mode
+        customCrop = crop.clamped()
         applyAspectMode()
     }
 
@@ -493,8 +541,37 @@ class NuvioVlcSurfaceView @JvmOverloads constructor(
             AspectMode.HORIZONTAL_STRETCH -> MediaPlayer.ScaleType.SURFACE_FILL
             AspectMode.SLIGHT_ZOOM,
             AspectMode.CINEMA_ZOOM -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
+            // The fine-adjust card's crop is a view transform on top of the plain fit.
+            AspectMode.CUSTOM -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
         }
         runCatching { mediaPlayer?.videoScale = scale }
+        applyCustomTransform()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w != oldw || h != oldh) post { applyCustomTransform() }
+    }
+
+    /** The fine-adjust card was scrapped: CUSTOM applies as fit, so the layout stays identity. */
+    private fun applyCustomTransform() {
+        videoLayout.scaleX = 1f
+        videoLayout.scaleY = 1f
+        videoLayout.translationX = 0f
+        videoLayout.translationY = 0f
+    }
+
+    /** The picture's display aspect from the selected video track, when VLC knows it yet. */
+    private fun videoAspect(): Float? {
+        val media = runCatching { mediaPlayer?.media }.getOrNull() ?: return null
+        val videos = runCatching {
+            (0 until media.trackCount).mapNotNull { media.getTrack(it) as? org.videolan.libvlc.interfaces.IMedia.VideoTrack }
+        }.getOrNull().orEmpty()
+        val selectedId = runCatching { mediaPlayer?.videoTrack }.getOrNull()
+        val track = videos.firstOrNull { it.id == selectedId } ?: videos.firstOrNull() ?: return null
+        if (track.width <= 0 || track.height <= 0) return null
+        val sar = if (track.sarNum > 0 && track.sarDen > 0) track.sarNum.toFloat() / track.sarDen else 1f
+        return (track.width * sar) / track.height
     }
 
     fun releasePlayer() {

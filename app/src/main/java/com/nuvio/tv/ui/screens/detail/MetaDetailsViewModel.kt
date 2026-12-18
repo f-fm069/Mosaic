@@ -29,9 +29,12 @@ import com.nuvio.tv.domain.model.LibrarySourceMode
 import com.nuvio.tv.domain.model.ListMembershipChanges
 import com.nuvio.tv.core.tracking.TrackingMembershipRemovalConfirmation
 import com.nuvio.tv.core.tracking.toggleTrackingMembershipSelection
+import com.nuvio.tv.domain.model.MDBListRatings
+import com.nuvio.tv.domain.model.MDBListSettings
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.MetaTrailer
 import com.nuvio.tv.domain.model.NextToWatch
+import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.domain.model.TmdbSettings
 import com.nuvio.tv.domain.model.TraktCommentReview
 import com.nuvio.tv.domain.model.Video
@@ -57,6 +60,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,6 +105,7 @@ class MetaDetailsViewModel @Inject constructor(
     private val mdbListRepository: MDBListRepository,
     private val mdbListSettingsDataStore: MDBListSettingsDataStore,
     private val libraryRepository: LibraryRepository,
+    private val curioStore: com.nuvio.tv.core.curio.CurioStore,
     private val watchProgressRepository: WatchProgressRepository,
     private val watchedItemsPreferences: WatchedItemsPreferences,
     private val trailerService: TrailerService,
@@ -154,10 +159,13 @@ class MetaDetailsViewModel @Inject constructor(
 
     val lastFocusedEpisodeIdBySeason = androidx.compose.runtime.mutableStateMapOf<Int, String>()
     private var episodeRatingsJob: Job? = null
+    private var earlyMdbListRatingsJob: Job? = null
+    private val earlyRatingsImdbIdPattern = Regex("tt\\d+")
     private var nextToWatchJob: Job? = null
     private var commentsJob: Job? = null
     private var commentsLoadMoreJob: Job? = null
     private var pendingDefaultLibraryToggle: LibraryEntryInput? = null
+    private var mdbListSettingsAtLoad: MDBListSettings? = null
 
     private var trailerDelayMs = 7000L
     private var trailerAutoplayEnabled = false
@@ -777,6 +785,7 @@ class MetaDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             cancelCommentsRequests()
             val mdbListSettings = mdbListSettingsDataStore.settings.first()
+            mdbListSettingsAtLoad = mdbListSettings
             val isMdbListActive = mdbListRepository.isAvailable(mdbListSettings)
             _uiState.update {
                 it.copy(
@@ -810,6 +819,7 @@ class MetaDetailsViewModel @Inject constructor(
                     selectedSharedTrailer = null
                 )
             }
+            startEarlyMdbListRatings(isMdbListActive)
 
             val metaLookupId = resolveMetaLookupId(itemId = itemId, itemType = itemType)
             // Update effective content ID as early as possible so watch-progress
@@ -974,7 +984,8 @@ class MetaDetailsViewModel @Inject constructor(
 
     private fun applyMeta(
         meta: Meta,
-        initialNextToWatch: NextToWatch?
+        initialNextToWatch: NextToWatch?,
+        cachedMdbListRatings: CachedMdbListRatings?
     ) {
         // Update the effective content ID so watch-progress observers pick up
         // the canonical ID (e.g. IMDB "tt0396375") instead of the navigation ID
@@ -1030,7 +1041,9 @@ class MetaDetailsViewModel @Inject constructor(
                 nextToWatch = effectiveNextToWatch,
                 error = null,
                 commentsEpisodeTarget = null,
-                shouldShowCommentsSection = traktCommentsEnabled && traktAuthenticated && supportsComments(meta)
+                shouldShowCommentsSection = traktCommentsEnabled && traktAuthenticated && supportsComments(meta),
+                mdbListRatings = cachedMdbListRatings?.ratings ?: it.mdbListRatings,
+                mdbListRatingOrder = cachedMdbListRatings?.order ?: it.mdbListRatingOrder
             )
         }
 
@@ -1057,9 +1070,13 @@ class MetaDetailsViewModel @Inject constructor(
             contentType = enriched.apiType
         )?.resolveForMeta(enriched)
 
+        // Home rows usually fetched this title's ratings already. Showing them with the meta avoids a second
+        // layout and draw of the hero when they would land a moment later, which froze a playing trailer.
+        val cachedMdbListRatings = if (isServerItem) null else cachedMdbListRatings(enriched)
         applyMeta(
             meta = withHandoffTrailer(enriched),
-            initialNextToWatch = cachedNextToWatch
+            initialNextToWatch = cachedNextToWatch,
+            cachedMdbListRatings = cachedMdbListRatings
         )
 
         val contentId = _effectiveContentId.value
@@ -1068,7 +1085,7 @@ class MetaDetailsViewModel @Inject constructor(
         // progress wait below, which can take long or never finish if the sync keeps failing.
         if (!isServerItem) {
             loadEpisodeRatingsAsync(enriched)
-            viewModelScope.launch { loadMDBListRatings(enriched) }
+            if (cachedMdbListRatings == null) viewModelScope.launch { loadMDBListRatings(enriched) }
         }
 
         // Wait for remote progress provider (Simkl/Trakt) to finish initial load.
@@ -1458,6 +1475,19 @@ class MetaDetailsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun cachedMdbListRatings(meta: Meta): CachedMdbListRatings? {
+        val settings = mdbListSettingsAtLoad ?: return null
+        val result = mdbListRepository.cachedRatingsForMeta(
+            meta = meta,
+            fallbackItemId = itemId,
+            fallbackItemType = itemType,
+            settings = settings
+        ) ?: return null
+        return CachedMdbListRatings(result.ratings, settings.enabledRatingOrder())
+    }
+
+    private class CachedMdbListRatings(val ratings: MDBListRatings, val order: List<String>)
+
     private suspend fun loadMDBListRatings(meta: Meta) {
         val settings = mdbListSettingsDataStore.settings.first()
         val isMdbListActive = mdbListRepository.isAvailable(settings)
@@ -1469,6 +1499,9 @@ class MetaDetailsViewModel @Inject constructor(
             )
         }.getOrNull()
 
+        // The meta-based result always wins over the early cached lookup.
+        earlyMdbListRatingsJob?.cancel()
+        earlyMdbListRatingsJob = null
         _uiState.update { state ->
             state.copy(
                 mdbListRatings = ratingsResult?.ratings,
@@ -1477,6 +1510,64 @@ class MetaDetailsViewModel @Inject constructor(
             )
         }
     }
+
+    /**
+     * Looks up MDBList ratings by the navigation IMDb id while the meta request is still running,
+     * so ratings already in the loader's memory or disk cache are in the state when the meta
+     * arrives and show with the first detail frame. It uses the same repository call (and so the
+     * same filtering) as [loadMDBListRatings], which still runs after the meta loads and replaces
+     * this result; this job is cancelled before that happens.
+     */
+    private fun startEarlyMdbListRatings(isMdbListActive: Boolean) {
+        earlyMdbListRatingsJob?.cancel()
+        earlyMdbListRatingsJob = null
+        if (!isMdbListActive || isServerItem) return
+        // Only for IMDb ids: the meta-based lookup resolves IMDb first, so this hits the same
+        // cache entry (and shares the same in-flight request) instead of making a second one.
+        val imdbId = earlyRatingsImdbIdPattern.find(itemId)?.value ?: return
+        earlyMdbListRatingsJob = viewModelScope.launch {
+            val settings = mdbListSettingsDataStore.settings.first()
+            val result = runCatching {
+                mdbListRepository.getRatingsForMeta(
+                    meta = earlyRatingsLookupMeta(imdbId),
+                    fallbackItemId = itemId,
+                    fallbackItemType = itemType
+                )
+            }.getOrNull() ?: return@launch
+            // Main-thread confined: once loadMDBListRatings has cancelled this job, never apply.
+            ensureActive()
+            _uiState.update { state ->
+                state.copy(
+                    mdbListRatings = result.ratings,
+                    mdbListRatingOrder = settings.enabledRatingOrder()
+                )
+            }
+        }
+    }
+
+    private fun earlyRatingsLookupMeta(imdbId: String) = Meta(
+        id = imdbId,
+        type = ContentType.fromString(itemType),
+        rawType = itemType,
+        name = imdbId,
+        poster = null,
+        posterShape = PosterShape.POSTER,
+        background = null,
+        logo = null,
+        description = null,
+        releaseInfo = null,
+        imdbRating = null,
+        genres = emptyList(),
+        runtime = null,
+        director = emptyList(),
+        cast = emptyList(),
+        videos = emptyList(),
+        country = null,
+        awards = null,
+        language = null,
+        links = emptyList(),
+        imdbId = imdbId
+    )
 
     private fun loadEpisodeRatingsAsync(meta: Meta) {
         episodeRatingsJob?.cancel()
@@ -2478,6 +2569,25 @@ class MetaDetailsViewModel @Inject constructor(
             )
         }
         showMessage(localizedContext.getString(R.string.detail_lists_updated))
+    }
+
+    /** The Curio rating this title already has (Love it, Like it or Not for me), shown on the Rate control. */
+    val curioRating: StateFlow<com.nuvio.tv.core.curio.CurioReaction?> = combine(_uiState, curioStore.reactions) { state, reactions ->
+        state.meta?.let { meta -> com.nuvio.tv.core.curio.curioRatingKey(meta.apiType, meta.id) }
+            ?.let { key -> com.nuvio.tv.core.curio.curioRatingOf(reactions, key) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Whether this title is one Curio ranks, so the details page offers the Rate control. */
+    fun canRateInCurio(): Boolean {
+        val meta = _uiState.value.meta ?: return false
+        return com.nuvio.tv.core.curio.curioRatingKey(meta.apiType, meta.id) != null
+    }
+
+    /** Rates this title for Curio, the same as the Rate control on the Curio page. */
+    fun rateTitle(reaction: com.nuvio.tv.core.curio.CurioReaction) {
+        val meta = _uiState.value.meta ?: return
+        val key = com.nuvio.tv.core.curio.curioRatingKey(meta.apiType, meta.id) ?: return
+        viewModelScope.launch { runCatching { curioStore.react(key, reaction) } }
     }
 
     private fun toggleMovieWatched() {

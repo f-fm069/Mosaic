@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
@@ -35,12 +36,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.nuvio.tv.R
 import com.nuvio.tv.livetv.record.LiveTvNotice
 import com.nuvio.tv.livetv.sports.ChannelLink
 import com.nuvio.tv.livetv.sports.ChannelRegions
 import com.nuvio.tv.livetv.sports.League
 import com.nuvio.tv.livetv.sports.SportsCatalog
 import com.nuvio.tv.livetv.sports.SportsScoreDelay
+import com.nuvio.tv.livetv.sports.SportsAutoplay
+import com.nuvio.tv.livetv.sports.SportsAutoplayMode
 import com.nuvio.tv.livetv.sports.SportsSettings
 import com.nuvio.tv.livetv.sports.SportsViewModel
 import com.nuvio.tv.livetv.ui.LiveDialog
@@ -144,6 +148,14 @@ fun SportsSettingsContent(
                         s.scoreOnInfoBar,
                         { update { it.copy(scoreOnInfoBar = !it.scoreOnInfoBar) } }
                     )
+                    if (s.scoreOnInfoBar) {
+                        SettingsToggleRow(
+                            "Game Card on the Info Panel",
+                            "Shows the game's card in the top right corner when you press OK while watching. Off: only the small score on the info bar",
+                            s.cornerCard,
+                            { update { it.copy(cornerCard = !it.cornerCard) } }
+                        )
+                    }
                     SettingsToggleRow(
                         "Angeheftete Spielstände",
                         "Hefte bis zu 3 Live-Spiele an (in der Infoleiste oder auf der Seite eines Spiels), und ihr Spielstand bleibt oben links, während du schaust. Aus: der Anheften-Knopf wird ausgeblendet",
@@ -158,7 +170,7 @@ fun SportsSettingsContent(
                     )
                     SettingsToggleRow(
                         "Nur Spiele auf meinen Kanälen",
-                        "Lässt Spiele aus, die keiner deiner Kanäle zeigt. Spiele deiner verfolgten Teams erscheinen immer",
+                        "Zeigt nur Spiele, die ein Kanal aus deinen Live-TV-Playlists überträgt (Zuordnung über den Programmführer, nicht über Stream-Quellen). Spiele deiner verfolgten Teams erscheinen immer",
                         s.onlyOnMyChannels,
                         { update { it.copy(onlyOnMyChannels = !it.onlyOnMyChannels) } }
                     )
@@ -168,6 +180,21 @@ fun SportsSettingsContent(
                         s.bestChannelFirst,
                         { update { it.copy(bestChannelFirst = !it.bestChannelFirst) } }
                     )
+                    SettingsActionRow(
+                        title = stringResource(R.string.iptv_sports_autoplay),
+                        subtitle = stringResource(R.string.iptv_sports_autoplay_hint),
+                        value = stringResource(s.gameAutoplay.titleResource()),
+                        onClick = { dialog = "gameAutoplay" },
+                    )
+                    if (s.gameAutoplay == SportsAutoplayMode.CHECK) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.iptv_sports_autoplay_limit),
+                            subtitle = stringResource(R.string.iptv_sports_autoplay_limit_hint),
+                            value = s.gameAutoplayChecks.toString(),
+                            onClick = { dialog = "gameAutoplayChecks" },
+                        )
+                    }
+
                 }
             }
             item(key = "reminders") {
@@ -214,6 +241,12 @@ fun SportsSettingsContent(
                         "A small card in the corner when one of your teams scores, and the final score when the game ends, wherever you are in the app",
                         s.scoringAlerts,
                         { update { it.copy(scoringAlerts = !it.scoringAlerts) } }
+                    )
+                    SettingsToggleRow(
+                        "Tap a Game Opens Its Info",
+                        "Tap (OK) a game to open its info page, hold OK to watch it in the video window. Off: tap watches, hold OK opens info",
+                        s.tapOpensGameInfo,
+                        { update { it.copy(tapOpensGameInfo = !it.tapOpensGameInfo) } }
                     )
                 }
             }
@@ -274,6 +307,27 @@ fun SportsSettingsContent(
 
     val close: () -> Unit = { dialog = null }
     when (dialog) {
+        "gameAutoplay" -> SettingsSingleChoiceDialog(
+            title = stringResource(R.string.iptv_sports_autoplay),
+            options = SportsAutoplayMode.entries.map { mode ->
+                val description = when (mode) {
+                    SportsAutoplayMode.OFF -> R.string.iptv_sports_autoplay_off_hint
+                    SportsAutoplayMode.IMMEDIATE -> R.string.iptv_sports_autoplay_immediate_hint
+                    SportsAutoplayMode.CHECK -> R.string.iptv_sports_autoplay_check_hint
+                }
+                SettingsPickerOption(mode, stringResource(mode.titleResource()), description = stringResource(description))
+            },
+            selectedValue = s.gameAutoplay,
+            onOptionSelected = { mode -> update { it.copy(gameAutoplayChoice = mode) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
+        "gameAutoplayChecks" -> SettingsSingleChoiceDialog(
+            title = stringResource(R.string.iptv_sports_autoplay_limit),
+            options = SportsAutoplay.checkChoices.map { SettingsPickerOption(it, it.toString()) },
+            selectedValue = s.gameAutoplayChecks,
+            onOptionSelected = { count -> update { it.copy(gameAutoplayChecks = count) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
         "region" -> SettingsSingleChoiceDialog(
             title = "Deine Region",
             options = listOf(SettingsPickerOption("", "Wie dieser Fernseher (${SportsCatalog.regionName(SportsCatalog.deviceRegion())})")) +
@@ -323,8 +377,8 @@ fun SportsSettingsContent(
                     color = NuvioTheme.colors.TextSecondary, size = 13.sp, maxLines = 3
                 )
                 Spacer(Modifier.height(12.dp))
-                MenuItem("Vergessen", Modifier.focusRequester(first)) { viewModel.repo.clearFixes(); close() }
-                MenuItem("Abbrechen") { close() }
+                MenuItem("Vergessen") { viewModel.repo.clearFixes(); close() }
+                MenuItem("Abbrechen", Modifier.focusRequester(first)) { close() }
             }
             LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
         }
@@ -459,4 +513,10 @@ private fun LinksDialog(s: SportsSettings, viewModel: SportsViewModel, onForgetA
         }
         runCatching { target.requestFocus() }
     }
+}
+
+private fun SportsAutoplayMode.titleResource(): Int = when (this) {
+    SportsAutoplayMode.OFF -> R.string.iptv_sports_autoplay_off
+    SportsAutoplayMode.IMMEDIATE -> R.string.iptv_sports_autoplay_immediate
+    SportsAutoplayMode.CHECK -> R.string.iptv_sports_autoplay_check
 }

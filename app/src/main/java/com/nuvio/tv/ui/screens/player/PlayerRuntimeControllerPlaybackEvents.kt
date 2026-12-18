@@ -438,6 +438,16 @@ internal fun PlayerRuntimeController.startProgressUpdates() {
             if (isUsingMpvEngine()) {
                 val view = mpvView
                 if (view != null) {
+                    val failure = view.consumePlaybackFailure()
+                    if (failure != null && streamFallbackSession?.ownsPlayback(currentStreamUrl) == true) {
+                        if (!maybeAutoSwitchInternalPlayerOnStartupError(failure, allowEngineFailover = true) &&
+                            !tryNextStream(failure)
+                        ) {
+                            cancelNextEpisodeAutoPlayOnFatalError()
+                            _uiState.update { it.copy(error = failure, isBuffering = false, showLoadingOverlay = false) }
+                        }
+                        return@launch
+                    }
                     val pos = view.currentPositionMs().coerceAtLeast(0L)
                     val playerDuration = view.durationMs().coerceAtLeast(0L)
                     applyPendingMpvSeekIfNeeded(
@@ -454,6 +464,7 @@ internal fun PlayerRuntimeController.startProgressUpdates() {
                                 (pos > 0L || (playingNow && !cacheBuffering && playerDuration > 0L))
                             if (firstFrameReady) {
                                 hasRenderedFirstFrame = true
+                                recordPlayedRelease()
                                 resetMpvStartupWatchdog()
                                 scheduleMpvStableProgressReset()
                                 val clickToFirstFrameMs = launchStartedAtElapsedMs
@@ -1025,6 +1036,15 @@ private fun PlayerRuntimeController.isShortPlaceholderStream(): Boolean {
  * watched or trigger auto-play next.
  */
 internal fun PlayerRuntimeController.handleNaturalPlaybackEnded() {
+    if (repeatOneRequested && !_playbackTimeline.value.isLive) {
+        // Engines with their own loop (ExoPlayer, mpv) never reach this. VLC and any
+        // fallback engine restart the video here instead of finishing it.
+        Log.i(PlayerRuntimeController.TAG, "REPEAT: restarting the current video")
+        _uiState.update { it.copy(playbackEnded = false, postPlayMode = null) }
+        seekPlaybackTo(0L, androidx.media3.exoplayer.SeekParameters.EXACT, exact = true)
+        setPlaybackPaused(false)
+        return
+    }
     val position = currentPlaybackPositionMs() ?: 0L
     val duration = getEffectiveDuration(position)
     val hasFatalError = !_uiState.value.error.isNullOrBlank()
@@ -1865,6 +1885,7 @@ fun PlayerRuntimeController.onEvent(
             cancelAutomaticSubtitleSync() // AutoSync hook
             rememberSubtitleDisabled()
             disableSubtitles()
+            stopSecondAddonSubtitle()
             if (hasBurnedInServerSubtitle) clearServerSubtitle()
             _uiState.update {
                 it.copy(
@@ -1894,9 +1915,21 @@ fun PlayerRuntimeController.onEvent(
                     showSubtitleStylePanel = false,
                     showSubtitleTimingDialog = false,
                     showSubtitleDelayOverlay = false,
-                    showControls = true
+                    showControls = false
                 )
             }
+        }
+        is PlayerEvent.OnSelectSecondAddonSubtitle -> {
+            // Dual subtitles: the second track runs on its own ticker (Exo only).
+            selectSecondAddonSubtitle(event.subtitle)
+        }
+        is PlayerEvent.OnSetSecondSubtitleStyle -> {
+            val next = event.change(_uiState.value.secondSubtitleStyle)
+            _uiState.update { it.copy(secondSubtitleStyle = next) }
+            scope.launch { playerSettingsDataStore.setSecondSubtitleStyle(next) }
+            lastSecondCueSignature = null
+            relayoutSecondSubtitle()
+            renderSecondCuesAtCurrentPosition()
         }
         is PlayerEvent.OnSetPlaybackSpeed -> {
             if (partyBlocksControl()) return
@@ -1947,17 +1980,19 @@ fun PlayerRuntimeController.onEvent(
                 scheduleHideControls()
             }
         }
-        PlayerEvent.OnShowYouTubePanel,
         PlayerEvent.OnShowYouTubeRecommendations,
-        PlayerEvent.OnShowYouTubeComments -> {
+        PlayerEvent.OnShowYouTubeComments,
+        PlayerEvent.OnShowYouTubePlaylists -> {
             val recommendations = YouTubePageScrollUi.ENABLED &&
                 event is PlayerEvent.OnShowYouTubeRecommendations
             val comments = event is PlayerEvent.OnShowYouTubeComments
+            val playlists = event is PlayerEvent.OnShowYouTubePlaylists
             _uiState.update {
                 it.copy(
                     showYouTubePanel = true,
                     youTubePanelStartWithRecommendations = recommendations,
                     youTubePanelStartWithComments = comments,
+                    youTubePanelStartWithPlaylists = playlists,
                     youTubeScrollFraction = if (recommendations) 1f else 0f,
                     showQualityOverlay = false,
                     showAudioOverlay = false,
@@ -2171,7 +2206,37 @@ fun PlayerRuntimeController.onEvent(
         is PlayerEvent.OnSourceAddonFilterSelected -> {
             filterSourceStreamsByAddon(event.addonName)
         }
+        is PlayerEvent.OnSourceStreamMarkedNotWorking -> {
+            com.nuvio.tv.data.local.BadStreamLinks.mark(event.stream)
+            _uiState.update { s ->
+                s.copy(
+                    sourceAllStreams = s.sourceAllStreams.filterNot { com.nuvio.tv.data.local.BadStreamLinks.isBad(it) },
+                    sourceFilteredStreams = s.sourceFilteredStreams.filterNot { com.nuvio.tv.data.local.BadStreamLinks.isBad(it) }
+                )
+            }
+        }
+        PlayerEvent.OnCurrentLinkMarkedNotWorking -> {
+            // The key of the link the list or panel started; a link played some other way falls back to its address.
+            // Every identity of the link that started, plus the address it plays from now.
+            val playingUrlKey = currentStreamUrl.takeIf { it.isNotBlank() }?.let {
+                com.nuvio.tv.data.local.BadStreamLinks.keyForUrl(currentAddonName, it)
+            }
+            val keys = (com.nuvio.tv.core.player.PlaybackLinkCheck.lastArmedKeys() + listOfNotNull(playingUrlKey)).distinct()
+            if (keys.isNotEmpty()) {
+                android.util.Log.i("BadStreamLinks", "marked by hand keys=${keys.size}")
+                com.nuvio.tv.data.local.BadStreamLinks.markKeys(keys)
+                _uiState.update { s ->
+                    s.copy(
+                        sourceAllStreams = s.sourceAllStreams.filterNot { com.nuvio.tv.data.local.BadStreamLinks.isBad(it) },
+                        sourceFilteredStreams = s.sourceFilteredStreams.filterNot { com.nuvio.tv.data.local.BadStreamLinks.isBad(it) }
+                    )
+                }
+            }
+        }
+        PlayerEvent.OnDeadLinkPlayNextBest -> playNextBestMatchAfterDeadLink()
+        PlayerEvent.OnDeadLinkKeepWatching -> dismissDeadLinkCard()
         is PlayerEvent.OnSourceStreamSelected -> {
+            beginStreamFallbackSession(event.stream, _uiState.value.sourceFilteredStreams.ifEmpty { _uiState.value.sourceAllStreams })
             switchToSourceStream(event.stream)
         }
         PlayerEvent.OnDismissTransientOverlay -> {
@@ -2191,6 +2256,7 @@ fun PlayerRuntimeController.onEvent(
             scheduleHideControls()
         }
         PlayerEvent.OnRetry -> {
+            cancelStreamFallback()
             hasRenderedFirstFrame = false
             endDetectionArmed = false
             mpvEofSeenClear = false
@@ -2240,7 +2306,21 @@ fun PlayerRuntimeController.onEvent(
             }
         }
         PlayerEvent.OnReportPlaybackIssue -> {
+            // Ask first: a stray press on the bug button used to send a report straight away.
+            val state = _uiState.value
+            if (state.playbackIssueReportsEnabled &&
+                state.playbackIssueReportStatus != PlaybackIssueReportStatus.Sending &&
+                state.playbackIssueReportStatus != PlaybackIssueReportStatus.Sent
+            ) {
+                _uiState.update { it.copy(showReportConfirm = true) }
+            }
+        }
+        PlayerEvent.OnConfirmPlaybackIssueReport -> {
+            _uiState.update { it.copy(showReportConfirm = false) }
             submitPlaybackIssueReport()
+        }
+        PlayerEvent.OnDismissPlaybackIssueReport -> {
+            _uiState.update { it.copy(showReportConfirm = false) }
         }
         PlayerEvent.OnParentalGuideHide -> {
             _uiState.update { it.copy(showParentalGuide = false) }
@@ -2376,7 +2456,7 @@ fun PlayerRuntimeController.onEvent(
                 )
             }
             if (isUsingVlcEngine()) {
-                vlcView?.setAspectMode(newMode)
+                vlcView?.setAspectMode(newMode, state.customAspectCrop)
             }
             scope.launch {
                 Log.d(PlayerRuntimeController.TAG, "Persisting aspect mode: $newMode")
@@ -2386,6 +2466,43 @@ fun PlayerRuntimeController.onEvent(
             hideAspectRatioIndicatorJob = scope.launch {
                 delay(1500)
                 _uiState.update { it.copy(showAspectRatioIndicator = false) }
+            }
+        }
+        is PlayerEvent.OnCustomAspectCropChanged -> {
+            val crop = event.crop.clamped()
+            Log.i(
+                PlayerRuntimeController.TAG,
+                "Custom aspect crop: $crop (tunneling=${_uiState.value.tunnelingEnabled}, vlc=${isUsingVlcEngine()})"
+            )
+            _uiState.update {
+                it.copy(
+                    aspectMode = AspectMode.CUSTOM,
+                    customAspectCrop = crop,
+                    showAspectRatioIndicator = false
+                )
+            }
+            if (isUsingVlcEngine()) {
+                vlcView?.setAspectMode(AspectMode.CUSTOM, crop)
+            }
+            scope.launch {
+                deviceLocalPlayerPreferences.setAspectMode(AspectMode.CUSTOM)
+                deviceLocalPlayerPreferences.setCustomAspectCrop(crop)
+            }
+        }
+        PlayerEvent.OnResetAspectCustom -> {
+            _uiState.update {
+                it.copy(
+                    aspectMode = AspectMode.ORIGINAL,
+                    customAspectCrop = AspectCrop.Zero,
+                    showAspectRatioIndicator = false
+                )
+            }
+            if (isUsingVlcEngine()) {
+                vlcView?.setAspectMode(AspectMode.ORIGINAL, AspectCrop.Zero)
+            }
+            scope.launch {
+                deviceLocalPlayerPreferences.setAspectMode(AspectMode.ORIGINAL)
+                deviceLocalPlayerPreferences.setCustomAspectCrop(AspectCrop.Zero)
             }
         }
         PlayerEvent.OnSwitchInternalPlayerEngine -> {

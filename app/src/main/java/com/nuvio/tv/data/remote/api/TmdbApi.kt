@@ -56,6 +56,40 @@ interface TmdbApi {
         @Query("language") language: String? = null
     ): Response<TmdbDetailsResponse>
 
+    /** Live TV fork: On Demand titles looked up by name (their artwork and original language). */
+    @GET("search/movie")
+    suspend fun searchMovies(
+        @Query("api_key") apiKey: String,
+        @Query("query") query: String,
+        @Query("year") year: Int? = null,
+        @Query("include_adult") includeAdult: Boolean = false
+    ): Response<TmdbRecommendationsResponse>
+
+    @GET("search/tv")
+    suspend fun searchTv(
+        @Query("api_key") apiKey: String,
+        @Query("query") query: String,
+        @Query("first_air_date_year") year: Int? = null,
+        @Query("include_adult") includeAdult: Boolean = false
+    ): Response<TmdbRecommendationsResponse>
+
+    /** Live TV fork: TMDB's trending movies or shows ([mediaType] "movie" or "tv") this week. */
+    @GET("trending/{media_type}/week")
+    suspend fun getTrending(
+        @Path("media_type") mediaType: String,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int = 1
+    ): Response<TmdbDiscoverResponse>
+
+    /** Live TV fork: TMDB's popular or top rated movies or shows ([list] "popular" or "top_rated"). */
+    @GET("{media_type}/{list}")
+    suspend fun getTitleList(
+        @Path("media_type") mediaType: String,
+        @Path("list") list: String,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int = 1
+    ): Response<TmdbDiscoverResponse>
+
     @GET("movie/{movie_id}/credits")
     suspend fun getMovieCredits(
         @Path("movie_id") movieId: Int,
@@ -268,7 +302,38 @@ interface TmdbApi {
         @Path("tv_id") tvId: Int,
         @Query("api_key") apiKey: String
     ): Response<TmdbAlternativeTitlesResponse>
+
+    /** A movie's title and year with every other name it goes by, in one request. */
+    @GET("movie/{movie_id}?append_to_response=alternative_titles,translations")
+    suspend fun getMovieNames(
+        @Path("movie_id") movieId: Int,
+        @Query("api_key") apiKey: String
+    ): Response<TmdbMovieNamesResponse>
 }
+
+@JsonClass(generateAdapter = true)
+data class TmdbMovieNamesResponse(
+    @Json(name = "title") val title: String? = null,
+    @Json(name = "original_title") val originalTitle: String? = null,
+    @Json(name = "release_date") val releaseDate: String? = null,
+    @Json(name = "alternative_titles") val alternativeTitles: TmdbAlternativeTitlesResponse? = null,
+    @Json(name = "translations") val translations: TmdbTranslationsResponse? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbTranslationsResponse(
+    @Json(name = "translations") val translations: List<TmdbTranslation>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbTranslation(
+    @Json(name = "data") val data: TmdbTranslationData? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbTranslationData(
+    @Json(name = "title") val title: String? = null
+)
 
 @JsonClass(generateAdapter = true)
 data class TmdbAlternativeTitlesResponse(
@@ -621,7 +686,10 @@ data class TmdbDiscoverResult(
     @Json(name = "first_air_date") val firstAirDate: String? = null,
     @Json(name = "vote_average") val voteAverage: Double? = null,
     @Json(name = "vote_count") val voteCount: Int? = null,
-    @Json(name = "popularity") val popularity: Double? = null
+    @Json(name = "popularity") val popularity: Double? = null,
+    @Json(name = "genre_ids") val genreIds: List<Int>? = null,
+    @Json(name = "adult") val adult: Boolean? = null,
+    @Json(name = "original_language") val originalLanguage: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -639,7 +707,8 @@ data class TmdbRecommendationResult(
     @Json(name = "release_date") val releaseDate: String? = null,
     @Json(name = "first_air_date") val firstAirDate: String? = null,
     @Json(name = "vote_average") val voteAverage: Double? = null,
-    @Json(name = "vote_count") val voteCount: Int? = null
+    @Json(name = "vote_count") val voteCount: Int? = null,
+    @Json(name = "genre_ids") val genreIds: List<Int>? = null
 )
 
 // ── Person / Cast Detail DTOs ──
@@ -700,7 +769,8 @@ data class TmdbPersonCreditCrew(
     @Json(name = "vote_average") val voteAverage: Double? = null,
     @Json(name = "vote_count") val voteCount: Int? = null,
     @Json(name = "overview") val overview: String? = null,
-    @Json(name = "genre_ids") val genreIds: List<Int>? = null
+    @Json(name = "genre_ids") val genreIds: List<Int>? = null,
+    @Json(name = "adult") val adult: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)

@@ -162,7 +162,9 @@ data class SubtitleStyleSettings(
     val shadowEnabled: Boolean = false,
     val shadowOpacity: Int = SHADOW_OPACITY_DEFAULT,
     val shadowSize: Int = SHADOW_SIZE_DEFAULT,
-    val fileColorBrightness: Float = 1f
+    val fileColorBrightness: Float = 1f,
+    /** Use the text colour above for every subtitle, even where the subtitle file sets its own colour. */
+    val overrideFileColors: Boolean = false
 ) {
     /**
      * The style to render with: on HDR/Dolby Vision video with the override enabled, the HDR text
@@ -318,6 +320,8 @@ data class PlayerSettings(
     val libassRenderScale: LibassRenderScale = LibassRenderScale.FULL,
     val libassRenderMode: LibassRenderMode = LibassRenderMode.DEFAULT,
     val subtitleStyle: SubtitleStyleSettings = SubtitleStyleSettings(),
+    /** Dual subtitles: the second line's own look (follows the main style where left null). */
+    val secondSubtitleStyle: SecondSubtitleStyle = SecondSubtitleStyle(),
     val bufferSettings: BufferSettings = BufferSettings(),
     // Audio settings
     val decoderPriority: Int = 1, // EXTENSION_RENDERER_MODE_ON (0=off, 1=on, 2=prefer)
@@ -341,6 +345,8 @@ data class PlayerSettings(
     val showPlaybackInfo: Boolean = false,
     /** Optional control-row buttons turned off in Playback > Player Interface. */
     val hiddenPlayerControls: Set<PlayerControlButton> = PlayerControlButton.defaultHidden,
+    /** Order of the movable control-row buttons. Defaults to the built-in order. */
+    val playerControlOrder: List<PlayerControlButton> = PlayerControlButton.defaultOrder,
     /** Experimental: a second player grabs a frame above the seek bar. Off by default. */
     val seekPreviewEnabled: Boolean = DEFAULT_SEEK_PREVIEW_ENABLED,
     val playbackIssueReportsEnabled: Boolean = false,
@@ -369,6 +375,9 @@ data class PlayerSettings(
     val chapterTitleEnabled: Boolean = true,
     val mpvHi10pGnextSoftwareFallbackEnabled: Boolean = false,
     val mpvHardwareDecodeMode: MpvHardwareDecodeMode = MpvHardwareDecodeMode.AUTO_SAFE,
+    /** Anime4K upscaling shader, only applied by the mpv engine. Other engines ignore it. */
+    val mpvAnimeUpscalerEnabled: Boolean = false,
+    val mpvAnimeLineSharpenEnabled: Boolean = false,
     // Display settings
     val frameRateMatchingMode: FrameRateMatchingMode = FrameRateMatchingMode.OFF,
     val resolutionMatchingEnabled: Boolean = false,
@@ -378,6 +387,17 @@ data class PlayerSettings(
     val streamAutoPlaySelectedAddons: Set<String> = emptySet(),
     val streamAutoPlaySelectedPlugins: Set<String> = emptySet(),
     val streamAutoPlayRegex: String = "",
+    // Shared quality rules drive quality-ranked auto-play and optional source ordering.
+    val streamListSort: StreamListSort = StreamListSort.SOURCE_ORDER,
+    // Stream screen filter and "Use for every title": when remember is on, the sort and filter changes are saved.
+    val streamInstantOnly: Boolean = false,
+    // Source, resolution, HDR, codec and debrid-first filters from the stream screen's Filters sheet.
+    val streamListFilters: com.nuvio.tv.core.player.StreamListFilters = com.nuvio.tv.core.player.StreamListFilters(),
+    val streamRememberListChoices: Boolean = true,
+    // With the add-on filter on All, keep the list in add-on order (no quality/size sort). Play best is unaffected.
+    val playBestEnabled: Boolean = true,
+    val streamQualityRules: com.nuvio.tv.domain.model.DebridStreamPreferences = com.nuvio.tv.core.player.QualityRules.DEFAULT,
+    val streamLowQualityGroups: com.nuvio.tv.core.player.LowQualityGroups = com.nuvio.tv.core.player.LowQualityGroups.PUSH_DOWN,
     val postPlayRecommendationsEnabled: Boolean = true,
     val postPlayMovieThresholdPercent: Int = DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT,
     val streamAutoPlayNextEpisodeEnabled: Boolean = false,
@@ -506,12 +526,18 @@ data class PlayerSettings(
 }
 
 enum class StreamAutoPlayMode {
-    MANUAL, FIRST_STREAM, REGEX_MATCH
+    MANUAL, FIRST_STREAM, REGEX_MATCH, QUALITY_RANK
+}
+
+/** Stream list order: addon order, best match (quality rules), highest quality, smallest or largest file. */
+enum class StreamListSort {
+    SOURCE_ORDER, BEST_QUALITY_FIRST, HIGHEST_QUALITY, SMALLEST_FILE, LARGEST_FILE
 }
 
 /** Buttons in the player's control row that can be turned off in Playback settings. */
 enum class PlayerControlButton {
     NEXT_EPISODE,
+    REPEAT,
     SUBTITLES,
     SPEED,
     QUALITY,
@@ -520,12 +546,41 @@ enum class PlayerControlButton {
     SOURCES,
     EPISODES,
     PARTY,
+    DOWNLOAD,
     STREAM_INFO,
     MORE;
 
     companion object {
         /** Everything is shown by default except the stream-info shortcut. */
         val defaultHidden: Set<PlayerControlButton> = setOf(STREAM_INFO)
+
+        /**
+         * Buttons the viewer can move. Play/Pause stays first, Subtitles and Audio are pinned to the
+         * right end of the row, and the More menu and Info stay where they are.
+         */
+        val reorderable: List<PlayerControlButton> = listOf(
+            DOWNLOAD,
+            REPEAT,
+            NEXT_EPISODE,
+            SPEED,
+            QUALITY,
+            CHAPTERS,
+            SOURCES,
+            EPISODES,
+            PARTY
+        )
+
+        /** The order the control row has always used. */
+        val defaultOrder: List<PlayerControlButton> = reorderable
+
+        /**
+         * Keeps the saved order for buttons that are still known, drops unknown ones and
+         * appends any missing button in its default position, so new buttons still show up.
+         */
+        fun normalizeOrder(saved: List<PlayerControlButton>): List<PlayerControlButton> {
+            val kept = saved.filter { it in reorderable }.distinct()
+            return kept + reorderable.filter { it !in kept }
+        }
     }
 }
 
@@ -669,6 +724,12 @@ enum class Dv7HandlingMode {
         }
     }
 }
+/**
+ * Master switch for the Anime 4K upscaler and line sharpen (ExoPlayer and libmpv). Off: the
+ * settings rows are hidden and the stored toggles are read as off. Set to true to bring it back.
+ */
+const val ANIME_4K_UPSCALER_ENABLED = false
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class PlayerSettingsDataStore @Inject constructor(
@@ -719,6 +780,7 @@ class PlayerSettingsDataStore @Inject constructor(
     private val showPlayerLoadingStatusKey = booleanPreferencesKey("show_player_loading_status")
     private val showPlaybackInfoKey = booleanPreferencesKey("show_playback_info")
     private val hiddenPlayerControlsKey = stringSetPreferencesKey("hidden_player_controls")
+    private val playerControlOrderKey = stringPreferencesKey("player_control_order")
     private val seekPreviewEnabledKey = booleanPreferencesKey("seek_preview_enabled")
     private val playbackIssueReportsEnabledKey = booleanPreferencesKey("playback_issue_reports_enabled")
     private val pauseOverlayEnabledKey = booleanPreferencesKey("pause_overlay_enabled")
@@ -743,6 +805,8 @@ class PlayerSettingsDataStore @Inject constructor(
     private val mpvHi10pGnextSoftwareFallbackEnabledKey =
         booleanPreferencesKey("mpv_hi10p_gnext_software_fallback_enabled")
     private val mpvHardwareDecodeModeKey = stringPreferencesKey("mpv_hardware_decode_mode")
+    private val mpvAnimeUpscalerEnabledKey = booleanPreferencesKey("mpv_anime_upscaler_enabled")
+    private val mpvAnimeLineSharpenEnabledKey = booleanPreferencesKey("mpv_anime_line_sharpen_enabled")
     private val frameRateMatchingKey = booleanPreferencesKey("frame_rate_matching")
     private val frameRateMatchingModeKey = stringPreferencesKey("frame_rate_matching_mode")
     private val resolutionMatchingEnabledKey = booleanPreferencesKey("resolution_matching_enabled")
@@ -751,6 +815,13 @@ class PlayerSettingsDataStore @Inject constructor(
     private val streamAutoPlaySelectedAddonsKey = stringSetPreferencesKey("stream_auto_play_selected_addons")
     private val streamAutoPlaySelectedPluginsKey = stringSetPreferencesKey("stream_auto_play_selected_plugins")
     private val streamAutoPlayRegexKey = stringPreferencesKey("stream_auto_play_regex")
+    private val streamListSortKey = stringPreferencesKey("stream_list_sort")
+    private val streamInstantOnlyKey = booleanPreferencesKey("stream_instant_only")
+    private val streamListFiltersKey = stringPreferencesKey("stream_list_filters")
+    private val streamRememberListChoicesKey = booleanPreferencesKey("stream_remember_list_choices")
+    private val playBestEnabledKey = booleanPreferencesKey("play_best_enabled")
+    private val streamQualityRulesKey = stringPreferencesKey("stream_quality_rules")
+    private val streamLowQualityGroupsKey = stringPreferencesKey("stream_low_quality_groups")
     private val postPlayRecommendationsEnabledKey = booleanPreferencesKey("post_play_recommendations_enabled")
     private val postPlayMovieThresholdPercentKey = intPreferencesKey("post_play_movie_threshold_percent")
     private val streamAutoPlayNextEpisodeEnabledKey = booleanPreferencesKey("stream_auto_play_next_episode_enabled")
@@ -817,6 +888,8 @@ class PlayerSettingsDataStore @Inject constructor(
     private val subtitleShadowEnabledKey = booleanPreferencesKey("subtitle_shadow_enabled")
     private val subtitleShadowOpacityKey = intPreferencesKey("subtitle_shadow_opacity")
     private val subtitleShadowSizeKey = intPreferencesKey("subtitle_shadow_size")
+    private val subtitleOverrideFileColorsKey = booleanPreferencesKey("subtitle_override_file_colors")
+    private val subtitleSecondStyleKey = stringPreferencesKey("subtitle_second_style")
 
     // Buffer settings keys
     private val minBufferMsKey = intPreferencesKey("min_buffer_ms")
@@ -1130,6 +1203,12 @@ class PlayerSettingsDataStore @Inject constructor(
                     ?.mapNotNull { runCatching { PlayerControlButton.valueOf(it) }.getOrNull() }
                     ?.toSet()
                     ?: PlayerControlButton.defaultHidden,
+                playerControlOrder = PlayerControlButton.normalizeOrder(
+                    prefs[playerControlOrderKey]
+                        ?.split(",")
+                        ?.mapNotNull { runCatching { PlayerControlButton.valueOf(it) }.getOrNull() }
+                        .orEmpty()
+                ),
                 seekPreviewEnabled = prefs[seekPreviewEnabledKey] ?: PlayerSettings.DEFAULT_SEEK_PREVIEW_ENABLED,
                 playbackIssueReportsEnabled = prefs[playbackIssueReportsEnabledKey] ?: false,
                 pauseOverlayEnabled = prefs[pauseOverlayEnabledKey] ?: true,
@@ -1155,6 +1234,8 @@ class PlayerSettingsDataStore @Inject constructor(
                 mpvHi10pGnextSoftwareFallbackEnabled =
                     prefs[mpvHi10pGnextSoftwareFallbackEnabledKey] ?: false,
                 mpvHardwareDecodeMode = parseMpvHardwareDecodeMode(prefs[mpvHardwareDecodeModeKey]),
+                mpvAnimeUpscalerEnabled = ANIME_4K_UPSCALER_ENABLED && (prefs[mpvAnimeUpscalerEnabledKey] ?: false),
+                mpvAnimeLineSharpenEnabled = ANIME_4K_UPSCALER_ENABLED && (prefs[mpvAnimeLineSharpenEnabledKey] ?: false),
                 frameRateMatchingMode = prefs[frameRateMatchingModeKey]?.let {
                     runCatching { FrameRateMatchingMode.valueOf(it) }.getOrNull()
                 } ?: if (prefs[frameRateMatchingKey] == true) FrameRateMatchingMode.START_STOP else FrameRateMatchingMode.OFF,
@@ -1168,6 +1249,17 @@ class PlayerSettingsDataStore @Inject constructor(
                 streamAutoPlaySelectedAddons = prefs[streamAutoPlaySelectedAddonsKey] ?: emptySet(),
                 streamAutoPlaySelectedPlugins = prefs[streamAutoPlaySelectedPluginsKey] ?: emptySet(),
                 streamAutoPlayRegex = prefs[streamAutoPlayRegexKey] ?: "",
+                streamListSort = prefs[streamListSortKey]?.let {
+                    runCatching { StreamListSort.valueOf(it) }.getOrNull()
+                } ?: StreamListSort.SOURCE_ORDER,
+                streamInstantOnly = prefs[streamInstantOnlyKey] ?: false,
+                streamListFilters = com.nuvio.tv.core.player.StreamListFilters.decode(prefs[streamListFiltersKey]),
+                streamRememberListChoices = prefs[streamRememberListChoicesKey] ?: true,
+                playBestEnabled = prefs[playBestEnabledKey] ?: true,
+                streamQualityRules = com.nuvio.tv.core.player.QualityRulesJson.decode(prefs[streamQualityRulesKey]),
+                streamLowQualityGroups = prefs[streamLowQualityGroupsKey]?.let {
+                    runCatching { com.nuvio.tv.core.player.LowQualityGroups.valueOf(it) }.getOrNull()
+                } ?: com.nuvio.tv.core.player.LowQualityGroups.PUSH_DOWN,
                 postPlayRecommendationsEnabled = prefs[postPlayRecommendationsEnabledKey] ?: true,
                 postPlayMovieThresholdPercent = (prefs[postPlayMovieThresholdPercentKey]
                     ?: PlayerSettings.DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT).coerceIn(
@@ -1292,9 +1384,11 @@ class PlayerSettingsDataStore @Inject constructor(
                         shadowOpacity = (prefs[subtitleShadowOpacityKey] ?: SubtitleStyleSettings.SHADOW_OPACITY_DEFAULT)
                             .coerceIn(0, 100),
                         shadowSize = (prefs[subtitleShadowSizeKey] ?: SubtitleStyleSettings.SHADOW_SIZE_DEFAULT)
-                            .coerceIn(SubtitleStyleSettings.SHADOW_SIZE_MIN, SubtitleStyleSettings.SHADOW_SIZE_MAX)
+                            .coerceIn(SubtitleStyleSettings.SHADOW_SIZE_MIN, SubtitleStyleSettings.SHADOW_SIZE_MAX),
+                        overrideFileColors = prefs[subtitleOverrideFileColorsKey] ?: false
                     )
                 },
+                secondSubtitleStyle = SecondSubtitleStyle.decode(prefs[subtitleSecondStyleKey]),
                 bufferSettings = BufferSettings(
                     minBufferMs = prefs[minBufferMsKey] ?: BufferSettings.DEFAULT_MIN_BUFFER_MS,
                     maxBufferMs = prefs[maxBufferMsKey] ?: BufferSettings.DEFAULT_MAX_BUFFER_MS,
@@ -1533,6 +1627,12 @@ class PlayerSettingsDataStore @Inject constructor(
         }
     }
 
+    suspend fun setPlayerControlOrder(order: List<PlayerControlButton>) {
+        store().edit { prefs ->
+            prefs[playerControlOrderKey] = PlayerControlButton.normalizeOrder(order).joinToString(",") { it.name }
+        }
+    }
+
     suspend fun setPlaybackIssueReportsEnabled(enabled: Boolean) {
         store().edit { prefs ->
             prefs[playbackIssueReportsEnabledKey] = enabled
@@ -1567,6 +1667,43 @@ class PlayerSettingsDataStore @Inject constructor(
     suspend fun setStreamAutoPlayMode(mode: StreamAutoPlayMode) {
         store().edit { prefs ->
             prefs[streamAutoPlayModeKey] = mode.name
+        }
+    }
+
+    suspend fun setStreamListSort(sort: StreamListSort) {
+        store().edit { prefs -> prefs[streamListSortKey] = sort.name }
+    }
+
+    suspend fun setPlayBestEnabled(enabled: Boolean) {
+        store().edit { prefs -> prefs[playBestEnabledKey] = enabled }
+    }
+
+    suspend fun setStreamInstantOnly(enabled: Boolean) {
+        store().edit { prefs -> prefs[streamInstantOnlyKey] = enabled }
+    }
+
+    suspend fun setStreamListFilters(filters: com.nuvio.tv.core.player.StreamListFilters) {
+        store().edit { prefs -> prefs[streamListFiltersKey] = filters.encode() }
+    }
+
+    suspend fun setStreamRememberListChoices(enabled: Boolean) {
+        store().edit { prefs -> prefs[streamRememberListChoicesKey] = enabled }
+    }
+
+    suspend fun setStreamQualityRules(rules: com.nuvio.tv.domain.model.DebridStreamPreferences) {
+        store().edit { prefs ->
+            prefs[streamQualityRulesKey] = com.nuvio.tv.core.player.QualityRulesJson.encode(rules)
+        }
+    }
+
+    suspend fun setStreamLowQualityGroups(value: com.nuvio.tv.core.player.LowQualityGroups) {
+        store().edit { prefs -> prefs[streamLowQualityGroupsKey] = value.name }
+    }
+
+    suspend fun resetStreamQualityRules() {
+        store().edit { prefs ->
+            prefs.remove(streamQualityRulesKey)
+            prefs.remove(streamLowQualityGroupsKey)
         }
     }
 
@@ -1844,6 +1981,18 @@ class PlayerSettingsDataStore @Inject constructor(
         }
     }
 
+    suspend fun setMpvAnimeUpscalerEnabled(enabled: Boolean) {
+        store().edit { prefs ->
+            prefs[mpvAnimeUpscalerEnabledKey] = enabled
+        }
+    }
+
+    suspend fun setMpvAnimeLineSharpenEnabled(enabled: Boolean) {
+        store().edit { prefs ->
+            prefs[mpvAnimeLineSharpenEnabledKey] = enabled
+        }
+    }
+
     suspend fun setMpvHi10pGnextSoftwareFallbackEnabled(enabled: Boolean) {
         store().edit { prefs ->
             prefs[mpvHi10pGnextSoftwareFallbackEnabledKey] = enabled
@@ -1937,6 +2086,10 @@ class PlayerSettingsDataStore @Inject constructor(
         store().edit { it[subtitleBackgroundRadiusKey] = radius.coerceIn(0, SubtitleStyleSettings.BACKGROUND_RADIUS_MAX) }
     }
     suspend fun setSubtitleShadowEnabled(enabled: Boolean) { store().edit { it[subtitleShadowEnabledKey] = enabled } }
+    suspend fun setSubtitleOverrideFileColors(enabled: Boolean) { store().edit { it[subtitleOverrideFileColorsKey] = enabled } }
+    suspend fun setSecondSubtitleStyle(style: SecondSubtitleStyle) {
+        store().edit { it[subtitleSecondStyleKey] = style.encode() }
+    }
     suspend fun setSubtitleShadowOpacity(opacity: Int) { store().edit { it[subtitleShadowOpacityKey] = opacity.coerceIn(0, 100) } }
     suspend fun setSubtitleShadowSize(size: Int) {
         store().edit {

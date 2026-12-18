@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nuvio.tv.R
+import com.nuvio.tv.youtube.OneTubeControl
 import com.nuvio.tv.youtube.YouTubeContentRegion
 import com.nuvio.tv.youtube.YouTubeSettings
 import com.nuvio.tv.youtube.YtTab
@@ -61,6 +62,8 @@ internal fun YouTubeSettingsContent(
     var autoplay by remember { mutableStateOf(YouTubeSettings.autoplayNext(context)) }
     var autoSubtitles by remember { mutableStateOf(YouTubeSettings.autoSubtitles(context)) }
     var videoPreviews by remember { mutableStateOf(YouTubeSettings.videoPreviews(context)) }
+    var seekPreview by remember { mutableStateOf(YouTubeSettings.seekPreviewEnabled(context)) }
+    var autoRefreshTabs by remember { mutableStateOf(YouTubeSettings.autoRefreshTabs(context)) }
     var sponsorAsk by remember { mutableStateOf(YouTubeSettings.sponsorAsk(context)) }
     var sponsorNotice by remember { mutableStateOf(YouTubeSettings.sponsorNotice(context)) }
     var deTitles by remember { mutableStateOf(YouTubeSettings.deArrowTitles(context)) }
@@ -82,6 +85,7 @@ internal fun YouTubeSettingsContent(
     var posterColumns by remember { mutableStateOf(YouTubeSettings.posterColumns(context)) }
     var clockOn by remember { mutableStateOf(YouTubeSettings.showClock(context)) }
     var continueWatchingHome by remember { mutableStateOf(YouTubeSettings.continueWatchingOnHome(context)) }
+    var hiddenControls by remember { mutableStateOf(YouTubeSettings.hiddenControls(context)) }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -163,6 +167,21 @@ internal fun YouTubeSettingsContent(
             )
         }
 
+        SettingsGroupCard(title = "OneTube player buttons") {
+            OneTubeControl.values().forEach { control ->
+                val shown = control !in hiddenControls
+                SettingsToggleRow(
+                    title = control.label,
+                    subtitle = "Show this button on the OneTube player's control bar",
+                    checked = shown,
+                    onToggle = {
+                        YouTubeSettings.setControlShown(context, control, shown = !shown)
+                        hiddenControls = YouTubeSettings.hiddenControls(context)
+                    }
+                )
+            }
+        }
+
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_playback)) {
             SettingsToggleRow(
                 title = "Vorschaubilder mit Ton",
@@ -171,6 +190,24 @@ internal fun YouTubeSettingsContent(
                 onToggle = {
                     videoPreviews = !videoPreviews
                     YouTubeSettings.setVideoPreviews(context, videoPreviews)
+                }
+            )
+            SettingsToggleRow(
+                title = com.nuvio.tv.core.ui.tr("Seek bar preview", "Vorschau beim Spulen"),
+                subtitle = com.nuvio.tv.core.ui.tr("Show a thumbnail above the seek bar while scrubbing a OneTube video", "Beim Spulen in OneTube-Videos ein Vorschaubild über der Zeitleiste zeigen"),
+                checked = seekPreview,
+                onToggle = {
+                    seekPreview = !seekPreview
+                    YouTubeSettings.setSeekPreviewEnabled(context, seekPreview)
+                }
+            )
+            SettingsToggleRow(
+                title = com.nuvio.tv.core.ui.tr("Auto-refresh tabs", "Reiter automatisch aktualisieren"),
+                subtitle = com.nuvio.tv.core.ui.tr("Reload a tab's feed after an hour. Turn off to keep what's loaded until you refresh it yourself", "Inhalte eines Reiters nach einer Stunde neu laden. Aus: Geladenes bleibt, bis du selbst aktualisierst"),
+                checked = autoRefreshTabs,
+                onToggle = {
+                    autoRefreshTabs = !autoRefreshTabs
+                    YouTubeSettings.setAutoRefreshTabs(context, autoRefreshTabs)
                 }
             )
             SettingsToggleRow(

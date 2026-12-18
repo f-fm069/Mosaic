@@ -13,9 +13,26 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Divider
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.nuvio.tv.core.curio.CurioReactions
+import com.nuvio.tv.core.curio.curioRatingOf
+import com.nuvio.tv.ui.screens.curio.MenuRateButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,6 +63,15 @@ import com.nuvio.tv.domain.model.isSeriesLikeType
 import com.nuvio.tv.domain.model.localizedMembershipTitle
 import com.nuvio.tv.domain.model.LibrarySourceMode
 import com.nuvio.tv.ui.components.NuvioDialog
+import androidx.compose.ui.platform.LocalContext
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.launch
+import com.nuvio.tv.core.curio.CurioStoreEntryPoint
+import com.nuvio.tv.core.curio.curioRatingKey
+import com.nuvio.tv.livetv.data.CustomChannelDef
+import com.nuvio.tv.livetv.ui.AddToChannelDialog
+import com.nuvio.tv.livetv.ui.metaMovieEntry
+import com.nuvio.tv.livetv.ui.metaSeasonOptions
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -62,7 +88,15 @@ fun PosterOptionsDialog(
     onToggleWatched: () -> Unit,
     /** Live TV fork: the Calendar's bell for a show ("Ring the bell…"), when offered. */
     bellLabel: String? = null,
-    onBell: () -> Unit = {}
+    onBell: () -> Unit = {},
+    /** Live TV fork: turn a series into a 24/7 channel ("Add as Live TV channel"), when offered. */
+    seriesChannelLabel: String? = null,
+    onSeriesChannel: () -> Unit = {},
+    seriesChannelPending: Boolean = false,
+    /** Curio ratings: Rate, opening Not for me, Like it and Love it. Offered for films and series. */
+    showRate: Boolean = false,
+    onRate: (com.nuvio.tv.core.curio.CurioReaction) -> Unit = {},
+    currentRating: com.nuvio.tv.core.curio.CurioReaction? = null,
 ) {
     val primaryFocusRequester = remember { FocusRequester() }
 
@@ -75,6 +109,10 @@ fun PosterOptionsDialog(
         title = title,
         subtitle = stringResource(R.string.home_poster_dialog_subtitle)
     ) {
+        if (showRate) {
+            MenuRateButton(currentRating = currentRating, onRate = onRate)
+        }
+
         Button(
             onClick = onDetails,
             modifier = Modifier
@@ -120,6 +158,20 @@ fun PosterOptionsDialog(
                 )
             ) {
                 Text(bellLabel)
+            }
+        }
+
+        if (seriesChannelLabel != null) {
+            Button(
+                onClick = onSeriesChannel,
+                enabled = !seriesChannelPending,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.colors(
+                    containerColor = NuvioTheme.colors.BackgroundCard,
+                    contentColor = NuvioTheme.colors.TextPrimary
+                )
+            ) {
+                Text(seriesChannelLabel)
             }
         }
 
@@ -247,10 +299,31 @@ fun PosterOptionsHost(
     calendarBell: Boolean = false
 ) {
     val target = state.target
+    // Lives as long as the host, not the dialog: the bell dismisses the dialog on tap, and a scope made
+    // inside the dialog would be cancelled before the save finished. Curio's ratings from the poster menu
+    // run here too, for the same reason.
+    val hostScope = rememberCoroutineScope()
+    // Curio ratings from the poster menu. The store is reached through its entry point, so callers need no change.
+    val context = LocalContext.current
+    val curioStore = remember(context) {
+        runCatching {
+            EntryPointAccessors.fromApplication(context.applicationContext, CurioStoreEntryPoint::class.java).curioStore()
+        }.getOrNull()
+    }
+    val curioReactions = remember(curioStore) { curioStore?.reactions ?: MutableStateFlow(CurioReactions()) }
+    val reactionsNow by curioReactions.collectAsState()
     if (target != null) {
+        val rateKey = curioRatingKey(target.apiType, state.originalItemId ?: target.id)
         val isSeries = isSeriesLikeType(target.apiType)
         val bell = if (calendarBell && isSeries) {
-            com.nuvio.tv.livetv.calendar.rememberShowBell(target.id, null, target.name, target.poster, target.background)
+            com.nuvio.tv.livetv.calendar.rememberShowBell(
+                id = target.id,
+                imdbId = null,
+                name = target.name,
+                poster = target.poster,
+                background = target.background,
+                scope = hostScope,
+            )
         } else null
         PosterOptionsDialog(
             title = target.name,
@@ -284,7 +357,26 @@ fun PosterOptionsHost(
             onBell = {
                 bell?.toggle?.invoke()
                 controller.dismiss()
-            }
+            },
+            // Add to a 24/7 channel (a series in the seasons picked, or the film itself): opens
+            // the channel card instead of toggling a one-series channel on the spot.
+            seriesChannelLabel = if (isSeries || target.apiType.equals("movie", ignoreCase = true)) {
+                when {
+                    state.seriesChannelPending -> context.getString(R.string.series_channel_adding)
+                    else -> context.getString(R.string.channel_add_to_menu)
+                }
+            } else null,
+            onSeriesChannel = { controller.openAddToChannel() },
+            seriesChannelPending = state.seriesChannelPending,
+            showRate = rateKey != null && curioStore != null,
+            // Rating keeps the menu open, so Rate shows the rating that was chosen, as on the Curio page.
+            currentRating = rateKey?.let { curioRatingOf(reactionsNow, it) },
+            onRate = { reaction ->
+                val store = curioStore
+                if (store != null && rateKey != null) {
+                    hostScope.launch { runCatching { store.react(rateKey, reaction) } }
+                }
+            },
         )
     }
 
@@ -307,6 +399,23 @@ fun PosterOptionsHost(
             onToggle = { key -> controller.toggleListMembership(key) },
             onSave = { controller.saveListPicker() },
             onDismiss = { controller.dismissListPicker() }
+        )
+    }
+
+    // Live TV fork: the "add to a 24/7 channel" card for this title, over the poster menu.
+    val addMeta = state.addChannelMeta
+    if (state.showAddToChannel && addMeta != null) {
+        var customDefs by remember(addMeta.id) { mutableStateOf<List<CustomChannelDef>>(emptyList()) }
+        LaunchedEffect(addMeta.id) { customDefs = controller.loadCustomChannels() }
+        AddToChannelDialog(
+            title = addMeta.name,
+            seasons = remember(addMeta.id) { metaSeasonOptions(addMeta) },
+            movie = remember(addMeta.id) { metaMovieEntry(addMeta) },
+            existingChannels = customDefs,
+            onDismiss = { controller.dismissAddToChannel() },
+            onConfirm = { targetId, newName, shuffle, entries ->
+                controller.addToCustomChannel(targetId, newName, shuffle, entries)
+            },
         )
     }
 

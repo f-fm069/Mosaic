@@ -8,6 +8,16 @@ import com.nuvio.tv.domain.model.ListMembershipSnapshot
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+fun interface LibraryMembershipLookup {
+    fun contains(itemId: String, itemType: String): Boolean
+}
+
+fun libraryMembershipLookupOf(entries: List<LibraryEntry>): LibraryMembershipLookup {
+    val keys = entries.mapTo(HashSet()) { entry -> entry.type.lowercase() to entry.id }
+    return LibraryMembershipLookup { itemId, itemType -> (itemType.lowercase() to itemId) in keys }
+}
 
 interface TrackingLibraryProvider {
     val listManager: TrackingListManager? get() = null
@@ -17,9 +27,15 @@ interface TrackingLibraryProvider {
     val isRefreshing: Flow<Boolean>
     val items: Flow<List<LibraryEntry>>
     val tabs: Flow<List<LibraryListTab>>
+    /**
+     * True when the library button only changes the watchlist (MDBList, Trakt). Then the button's
+     * checkmark follows the watchlist alone; other lists the title is on don't count.
+     */
+    val defaultToggleIsWatchlist: Boolean get() = false
 
     fun recognizesListKey(key: String): Boolean
     fun observeMembership(itemId: String, itemType: String): Flow<Set<String>>
+    fun observeMembershipLookup(): Flow<LibraryMembershipLookup> = items.map(::libraryMembershipLookupOf)
     fun toggledDefaultMembership(currentMembership: Map<String, Boolean>): Map<String, Boolean>
     suspend fun getMembershipSnapshot(item: LibraryEntryInput): ListMembershipSnapshot
     suspend fun membershipRemovalConfirmation(

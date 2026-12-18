@@ -44,11 +44,27 @@ object LiveTvPreload {
         runCatching { entry.profileMatchMirror().start() }
         // Mosaic: "Listen verwalten" upkeep (one-time move, and new lists hidden when asked).
         startListUpkeep(entry)
-        // Reading the saved channel list and guide is quick and only uses storage, so it starts
-        // almost straight away, as the app opens. Checking for updates (network, heavy) waits
-        // until the app has settled.
-        kotlinx.coroutines.delay(300)
+        // Opening straight on Live TV: nothing to wait for. Otherwise Home (the first screen) draws
+        // first, and the saved channel list and guide load after it, not during its loading: on a
+        // slow box that load took the CPU and memory Home needed (the app felt janky at start-up).
+        val startRoute = runCatching { StartPage.cachedRoute(context.applicationContext) }.getOrNull()
+        if (startRoute == com.nuvio.tv.ui.navigation.Screen.LiveTv.route) {
+            kotlinx.coroutines.delay(300)
+        } else {
+            // Shortly after Home draws, not long after: the load itself runs on the
+            // quiet threads and pauses for playback (see BackgroundWork), so there is
+            // no need to hold it back 10s — that only moved the jank into the first
+            // tab switch or first playback instead.
+            AppSettled.awaitDrawn(maxWaitMs = 30_000)
+            kotlinx.coroutines.delay(2_000)
+        }
         val prefs = entry.liveTvPreferences()
+        // Where you'd got to in recordings follows you between TVs and phones (account sync).
+        runCatching {
+            com.nuvio.tv.livetv.record.RecordingResume.startSync(
+                context.applicationContext, prefs.recordingWatched, prefs::editRecordingWatched
+            )
+        }
         val settings = prefs.settings.first()
         val playlists = prefs.playlists.first()
         if (!settings.showInSidebar || playlists.none { it.liveEnabled }) return
@@ -108,9 +124,7 @@ private fun clearOldBuffers(context: android.content.Context, before: Long) {
     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
         runCatching {
             val roots = listOf(java.io.File(context.cacheDir, "timeshift")) +
-                com.nuvio.tv.livetv.record.RecordingStorage.choices(context).mapNotNull { c ->
-                    c.dir.parentFile?.let { java.io.File(it, "timeshift") }
-                }
+                com.nuvio.tv.livetv.record.RecordingStorage.choices(context).map { it.timeshiftDir }
             roots.distinct().forEach { root ->
                 root.listFiles()?.forEach { f ->
                     val started = f.name.toLongOrNull() ?: 0L

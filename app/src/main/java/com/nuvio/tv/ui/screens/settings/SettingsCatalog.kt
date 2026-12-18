@@ -21,6 +21,9 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     SIDE_MENU(SettingsRailGroup.LOOK), // Live TV fork
     CONTENT_DISCOVERY(SettingsRailGroup.WATCH),
     PLAYBACK(SettingsRailGroup.WATCH),
+    REMOTE_BUTTONS(SettingsRailGroup.WATCH), // Live TV fork
+    /** Saved and downloaded titles: the library itself, and what a download keeps with it. */
+    LIBRARY(SettingsRailGroup.WATCH),
     LIVE_TV(SettingsRailGroup.WATCH), // Live TV fork
     ON_DEMAND(SettingsRailGroup.WATCH), // Live TV fork
     PLAYLISTS(SettingsRailGroup.WATCH), // Mosaic: playlists and TV guide sources
@@ -30,6 +33,7 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     SPORTS(SettingsRailGroup.WATCH), // Live TV fork
     YOUTUBE(SettingsRailGroup.WATCH), // YouTube fork
     CALENDAR(SettingsRailGroup.WATCH), // Live TV fork
+    CURIO(SettingsRailGroup.WATCH),
     VPN(SettingsRailGroup.WATCH),
     INTEGRATION(SettingsRailGroup.SERVICES),
     TRACKING(SettingsRailGroup.SERVICES),
@@ -55,7 +59,7 @@ private val MOSAIC_RAIL = listOf(
 
 /**
  * Mosaic: pages that hold several of the older pages as tabs. Darstellung = Aussehen, Layout, Menü;
- * Filme und Serien = Anbieter, TMDB; Erweitert = Inhalte und Entdecken, Integrationen, Kalender, VPN, System.
+ * Filme und Serien = Anbieter, TMDB; Erweitert = Inhalte und Entdecken, Integrationen, Fernbedienung, Kalender, VPN, System.
  */
 internal fun settingsTabChildren(category: SettingsCategory): List<SettingsCategory> = when (category) {
     SettingsCategory.APPEARANCE -> listOf(SettingsCategory.APPEARANCE, SettingsCategory.LAYOUT, SettingsCategory.SIDE_MENU)
@@ -63,6 +67,7 @@ internal fun settingsTabChildren(category: SettingsCategory): List<SettingsCateg
     SettingsCategory.ADVANCED -> listOf(
         SettingsCategory.CONTENT_DISCOVERY,
         SettingsCategory.INTEGRATION,
+        SettingsCategory.REMOTE_BUTTONS,
         SettingsCategory.CALENDAR,
         SettingsCategory.VPN,
         SettingsCategory.ADVANCED

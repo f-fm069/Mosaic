@@ -1,0 +1,307 @@
+package com.nuvio.tv.livetv.sync
+
+import android.content.Context
+import com.nuvio.tv.livetv.data.SyncManifest
+import io.mockk.every
+import io.mockk.mockk
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LiveTvDriveSyncProfileListsTest {
+    private val prefs = mockk<com.nuvio.tv.livetv.data.LiveTvPreferences>(relaxed = true)
+    private val sync by lazy {
+        val context = mockk<Context>(relaxed = true)
+        every { context.applicationContext } returns context
+        LiveTvDriveSync(context, prefs, mockk(relaxed = true))
+    }
+
+    @Test
+    fun `profile-specific playlist and guide lists are unioned independently`() {
+        val local = payload("playlists_p2" to listOf(source("two")))
+        val remote = payload(
+            "playlists_p2" to listOf(source("two"), source("remote-two")),
+            "epg_sources_p3" to listOf(source("three-guide"))
+        )
+
+        val merged = sync.merge(null, local, remote, localWinsWithoutBase = true, removedHere = emptySet())
+
+        assertEquals(setOf("two", "remote-two"), ids(merged, "playlists_p2"))
+        assertEquals(setOf("three-guide"), ids(merged, "epg_sources_p3"))
+    }
+
+    @Test
+    fun `removing a shared source on one profile does not remove it from another`() {
+        val base = payload(
+            "playlists" to listOf(source("shared-id")),
+            "playlists_p2" to listOf(source("shared-id"))
+        )
+        val local = payload("playlists" to listOf(source("shared-id")))
+        val remote = payload(
+            "playlists" to listOf(source("shared-id")),
+            "playlists_p2" to listOf(source("shared-id"))
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = setOf("2|shared-id"))
+
+        assertEquals(setOf("shared-id"), ids(merged, "playlists"))
+        assertEquals(emptySet<String>(), ids(merged, "playlists_p2"))
+    }
+
+    @Test
+    fun `profile deletion tombstones prune cloud sources without a merge base`() {
+        val local = payload("playlists" to listOf(source("shared-id")))
+        val remote = payload(
+            "playlists" to listOf(source("shared-id")),
+            "playlists_p2" to listOf(source("profile-two-source"))
+        )
+
+        val merged = sync.merge(
+            null,
+            local,
+            remote,
+            localWinsWithoutBase = true,
+            removedHere = setOf("2|profile-two-source")
+        )
+
+        assertEquals(setOf("shared-id"), ids(merged, "playlists"))
+        assertEquals(emptySet<String>(), ids(merged, "playlists_p2"))
+    }
+
+    @Test
+    fun `a profile with its own drive keeps the copy the main sync does not carry`() {
+        every { prefs.profilesWithOwnDriveSync } returns setOf(2)
+        val base = payload(
+            "playlists" to listOf(source("one")),
+            "playlists_p2" to listOf(source("two"))
+        )
+        val local = payload("playlists" to listOf(source("one")))
+        val remote = payload(
+            "playlists" to listOf(source("one")),
+            "playlists_p2" to listOf(source("two"))
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        assertEquals(setOf("two"), ids(merged, "playlists_p2"))
+    }
+
+    @Test
+    fun `the main merge does not claim another profile's key as deleted`() {
+        every { prefs.profilesWithOwnDriveSync } returns setOf(2)
+        val base = payload(
+            "playlists" to listOf(source("one")),
+            "playlists_p2" to listOf(source("two"))
+        )
+        val local = withManifest(payload("playlists" to listOf(source("one"))), keys = setOf("playlists"), fields = emptySet())
+        val remote = withManifest(payload("playlists" to listOf(source("one"))), keys = setOf("playlists"), fields = emptySet())
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        org.junit.Assert.assertFalse(merged.has("playlists_p2"))
+        val manifest = SyncManifest.parse(merged)
+        org.junit.Assert.assertTrue(manifest != null)
+        org.junit.Assert.assertFalse("playlists_p2" in manifest!!.keys)
+        org.junit.Assert.assertTrue("playlists" in manifest.keys)
+    }
+
+    @Test
+    fun `a sender that cannot write series fields does not clear them in a base merge`() {
+        val base = payload("playlists" to listOf(seriesSource("one", "base", series = true)))
+        val local = payload("playlists" to listOf(seriesSource("one", "base", series = true)))
+        val remote = withManifest(
+            payload("playlists" to listOf(seriesSource("one", "remote", series = false))),
+            keys = setOf("playlists"), fields = emptySet()
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        val row = mergedRow(merged, "one")
+        org.junit.Assert.assertEquals("remote", row.getString("name"))
+        org.junit.Assert.assertEquals("guide-a", row.getString("seriesEntries"))
+        org.junit.Assert.assertEquals("show-a", row.getString("seriesId"))
+    }
+
+    @Test
+    fun `a sender that can write series fields still clears them when they are gone`() {
+        val base = payload("playlists" to listOf(seriesSource("one", "base", series = true)))
+        val local = payload("playlists" to listOf(seriesSource("one", "local", series = true)))
+        val remote = withManifest(
+            payload("playlists" to listOf(seriesSource("one", "remote", series = false))),
+            keys = setOf("playlists"), fields = SyncManifest.PLAYLIST_FIELDS
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        val row = mergedRow(merged, "one")
+        org.junit.Assert.assertFalse(row.has("seriesEntries"))
+    }
+
+    @Test
+    fun `a merged copy claims only keys it actually carries`() {
+        val local = withManifest(payload("playlists" to listOf(source("one"))), keys = setOf("playlists", "favorites"), fields = emptySet())
+        val remote = withManifest(payload("playlists" to listOf(source("one"))), keys = setOf("playlists", "favorite_stubs"), fields = setOf("seriesEntries"))
+
+        val merged = sync.merge(null, local, remote, localWinsWithoutBase = true, removedHere = emptySet())
+
+        val manifest = SyncManifest.parse(merged)
+        org.junit.Assert.assertTrue(manifest != null)
+        // Neither favorites nor favorite_stubs is in the copy: claiming them would make every
+        // other device delete its own values.
+        org.junit.Assert.assertTrue("playlists" in manifest!!.keys)
+        org.junit.Assert.assertFalse("favorites" in manifest.keys)
+        org.junit.Assert.assertFalse("favorite_stubs" in manifest.keys)
+        org.junit.Assert.assertEquals(setOf("seriesEntries"), manifest.playlistFields)
+    }
+
+    @Test
+    fun `a blind remote does not drop a key only this device has`() {
+        val base = payload("playlists" to listOf(source("one")), "favorite_stubs" to listOf(source("KAYU")))
+        val local = withManifest(
+            payload("playlists" to listOf(source("one")), "favorite_stubs" to listOf(source("KAYU"))),
+            keys = setOf("playlists", "favorite_stubs"), fields = emptySet()
+        )
+        // An older build or a phone: no manifest, and its copy never carried favorite_stubs.
+        val remote = payload("playlists" to listOf(source("one")))
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        org.junit.Assert.assertTrue(merged.has("favorite_stubs"))
+        org.junit.Assert.assertTrue("favorite_stubs" in SyncManifest.parse(merged)!!.keys)
+    }
+
+    @Test
+    fun `a blind remote does not drop the playlists list`() {
+        val base = payload("playlists" to listOf(source("one")), "epg_sources" to listOf(source("guide")))
+        val local = withManifest(
+            payload("playlists" to listOf(source("one")), "epg_sources" to listOf(source("guide"))),
+            keys = setOf("playlists", "epg_sources"), fields = emptySet()
+        )
+        val remote = payload("epg_sources" to listOf(source("guide")))
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        org.junit.Assert.assertEquals(setOf("one"), ids(merged, "playlists"))
+    }
+
+    @Test
+    fun `a key the sender knowingly deleted is not resurrected`() {
+        val base = payload("playlists" to listOf(source("one")), "favorite_stubs" to listOf(source("KAYU")))
+        val local = payload("playlists" to listOf(source("one")), "favorite_stubs" to listOf(source("KAYU")))
+        val remote = withManifest(
+            payload("playlists" to listOf(source("one"))),
+            keys = setOf("playlists", "favorite_stubs"), fields = emptySet()
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        org.junit.Assert.assertFalse(merged.has("favorite_stubs"))
+        org.junit.Assert.assertTrue("favorite_stubs" in SyncManifest.parse(merged)!!.keys)
+    }
+
+    @Test
+    fun `recording watched spots merge per recording, newest change wins`() {
+        fun watchedOf(vararg entries: Pair<String, String>): Pair<String, JSONObject> {
+            val o = JSONObject()
+            entries.forEach { o.put(it.first, it.second) }
+            return "recording_watched" to JSONObject().put("t", "str").put("v", o.toString())
+        }
+        val base = JSONObject().put(watchedOf("a" to "100,1000,10", "b" to "W,10").first, watchedOf("a" to "100,1000,10", "b" to "W,10").second)
+        val local = JSONObject().put(watchedOf("a" to "200,1000,20", "b" to "W,10").first, watchedOf("a" to "200,1000,20", "b" to "W,10").second)
+        val remote = JSONObject().put(watchedOf("a" to "150,1000,15", "b" to "W,30").first, watchedOf("a" to "150,1000,15", "b" to "W,30").second)
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        val spots = JSONObject(merged.getJSONObject("recording_watched").getString("v"))
+        org.junit.Assert.assertEquals("200,1000,20", spots.getString("a"))
+        org.junit.Assert.assertEquals("W,30", spots.getString("b"))
+    }
+
+    @Test
+    fun `a sender claiming group order but carrying none does not reset it`() {
+        fun orderOf(vararg ids: String): Pair<String, JSONObject> =
+            "group_order" to JSONObject().put("t", "str").put("v", JSONArray(ids.toList()).toString())
+        fun orderIn(data: JSONObject): List<String> =
+            JSONArray(data.getJSONObject("group_order").getString("v")).let { a ->
+                (0 until a.length()).map { a.getString(it) }
+            }
+        val base = JSONObject().put(orderOf("a", "b", "c").first, orderOf("a", "b", "c").second)
+        val local = JSONObject().put(orderOf("a", "b", "c").first, orderOf("a", "b", "c").second)
+        // The other TV never set an order of its own, but its build claims the key.
+        val remote = withManifest(
+            JSONObject().put("playlists", JSONObject().put("t", "str").put("v", "[]")),
+            keys = setOf("playlists", "group_order"), fields = emptySet()
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        assertEquals(listOf("a", "b", "c"), orderIn(merged))
+    }
+
+    @Test
+    fun `a local group reorder wins and keeps the other side's additions after it`() {
+        fun orderOf(vararg ids: String): Pair<String, JSONObject> =
+            "group_order" to JSONObject().put("t", "str").put("v", JSONArray(ids.toList()).toString())
+        fun orderIn(data: JSONObject): List<String> =
+            JSONArray(data.getJSONObject("group_order").getString("v")).let { a ->
+                (0 until a.length()).map { a.getString(it) }
+            }
+        val base = JSONObject().put(orderOf("a", "b", "c").first, orderOf("a", "b", "c").second)
+        val local = JSONObject().put(orderOf("c", "a", "b").first, orderOf("c", "a", "b").second)
+        val remote = withManifest(
+            JSONObject()
+                .put(orderOf("a", "b", "c", "d").first, orderOf("a", "b", "c", "d").second),
+            keys = setOf("group_order"), fields = emptySet()
+        )
+
+        val merged = sync.merge(base, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        assertEquals(listOf("c", "a", "b", "d"), orderIn(merged))
+    }
+
+    @Test
+    fun `a first sync keeps the losing side's group order when the winner has none`() {
+        fun orderOf(vararg ids: String): Pair<String, JSONObject> =
+            "group_order_p2" to JSONObject().put("t", "str").put("v", JSONArray(ids.toList()).toString())
+        val local = JSONObject().put(orderOf("a", "b").first, orderOf("a", "b").second)
+        val remote = payload("playlists" to listOf(source("one")))
+
+        val merged = sync.merge(null, local, remote, localWinsWithoutBase = false, removedHere = emptySet())
+
+        val order = JSONArray(merged.getJSONObject("group_order_p2").getString("v"))
+        assertEquals(listOf("a", "b"), (0 until order.length()).map { order.getString(it) })
+    }
+
+    private fun source(id: String) = JSONObject().put("id", id).put("name", id)
+
+    private fun seriesSource(id: String, name: String, series: Boolean): JSONObject =
+        JSONObject().put("id", id).put("name", name).apply {
+            if (series) {
+                put("seriesId", "show-a")
+                put("seriesType", "channel")
+                put("seriesPoster", "https://example.invalid/poster.png")
+                put("seriesAnchorMs", 123L)
+                put("seriesEntries", "guide-a")
+            }
+        }
+
+    private fun withManifest(data: JSONObject, keys: Set<String>, fields: Set<String>): JSONObject =
+        data.put(SyncManifest.KEY, SyncManifest.entry(keys, fields))
+
+    private fun mergedRow(data: JSONObject, id: String): JSONObject {
+        val arr = JSONArray(data.getJSONObject("playlists").getString("v"))
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.first { it.getString("id") == id }
+    }
+
+    private fun payload(vararg lists: Pair<String, List<JSONObject>>): JSONObject = JSONObject().apply {
+        lists.forEach { (key, sources) ->
+            put(key, JSONObject().put("t", "str").put("v", JSONArray(sources).toString()))
+        }
+    }
+
+    private fun ids(data: JSONObject, key: String): Set<String> =
+        data.optJSONObject(key)?.optString("v")?.let(::JSONArray)?.let { array ->
+            (0 until array.length()).mapTo(LinkedHashSet()) { array.getJSONObject(it).getString("id") }
+        }.orEmpty()
+}
