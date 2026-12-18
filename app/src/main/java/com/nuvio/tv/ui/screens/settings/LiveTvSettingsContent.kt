@@ -786,6 +786,22 @@ internal fun LiveTvSettingsContent(
                         ) { viewModel.cloudSync.importFromDrive() }
                     },
                     onSyncNow = { viewModel.cloudSync.syncNow() },
+                    onRecoverPlaylists = {
+                        recoverState = PlaylistRecoveryState.Loading
+                        pageScope.launch {
+                            recoverState = viewModel.cloudSync.recoverablePlaylists().fold(
+                                onSuccess = { list ->
+                                    if (list.isEmpty()) PlaylistRecoveryState.Empty
+                                    else PlaylistRecoveryState.Found(list)
+                                },
+                                onFailure = {
+                                    PlaylistRecoveryState.Error(
+                                        it.message ?: context.getString(R.string.iptv_settings_recover_playlists_failed)
+                                    )
+                                }
+                            )
+                        }
+                    },
                     onRestorePrevious = {
                         confirm(
                             context.getString(R.string.iptv_settings_restore_the_earlier_copy),
