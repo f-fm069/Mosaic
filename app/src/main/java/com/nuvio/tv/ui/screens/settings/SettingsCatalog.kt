@@ -59,7 +59,7 @@ private val MOSAIC_RAIL = listOf(
 
 /**
  * Mosaic: pages that hold several of the older pages as tabs. Darstellung = Aussehen, Layout, Menü;
- * Filme und Serien = Anbieter, TMDB; Erweitert = Inhalte und Entdecken, Integrationen, Fernbedienung, Kalender, VPN, System.
+ * Filme und Serien = Anbieter, TMDB; Erweitert = Inhalte und Entdecken, Integrationen, Kalender, VPN, System.
  */
 internal fun settingsTabChildren(category: SettingsCategory): List<SettingsCategory> = when (category) {
     SettingsCategory.APPEARANCE -> listOf(SettingsCategory.APPEARANCE, SettingsCategory.LAYOUT, SettingsCategory.SIDE_MENU)
@@ -67,7 +67,6 @@ internal fun settingsTabChildren(category: SettingsCategory): List<SettingsCateg
     SettingsCategory.ADVANCED -> listOf(
         SettingsCategory.CONTENT_DISCOVERY,
         SettingsCategory.INTEGRATION,
-        SettingsCategory.REMOTE_BUTTONS,
         SettingsCategory.CALENDAR,
         SettingsCategory.VPN,
         SettingsCategory.ADVANCED
@@ -120,6 +119,8 @@ internal fun visibleSettingsCategories(
         SettingsCategory.EXPERIENCE -> false
         // Mosaic: the former "Sender" page now sits in Live TV.
         SettingsCategory.CHANNELS -> false
+        // Mosaic: no remote-button page (its Android helper service is not shipped).
+        SettingsCategory.REMOTE_BUTTONS -> false
         else -> true
     }
 })
