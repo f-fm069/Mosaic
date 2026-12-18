@@ -183,13 +183,15 @@ gradle.taskGraph.whenReady {
     if (buildingRelease) {
         val missing = missingReleaseKeys()
         if (missing.isNotEmpty()) {
-            throw GradleException(
-                "Refusing to build a release without: ${missing.joinToString(", ")}.\n" +
-                    "Put them in local.properties (or the environment, which CI uses). " +
-                    "Shipping without them silently disables those integrations."
+            // Mosaic: built without Nuvio's own service keys on purpose (no Nuvio account, the
+            // TMDB key comes from the user). Those integrations stay off; the build goes on.
+            logger.warn(
+                "Mosaic: building a release without: ${missing.joinToString(", ")}. " +
+                    "Those integrations stay off."
             )
+        } else {
+            logger.lifecycle("Release keys: all ${requiredReleaseKeys.size} present.")
         }
-        logger.lifecycle("Release keys: all ${requiredReleaseKeys.size} present.")
     }
 }
 
