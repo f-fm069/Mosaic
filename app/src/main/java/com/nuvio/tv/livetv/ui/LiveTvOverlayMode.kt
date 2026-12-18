@@ -443,11 +443,11 @@ private fun OverlayModeContent(
             when (level) {
                 OverlayLevel.GROUPS -> {
                     GroupsPanel(groups, groupRows, groupIndex, headingAt, settings.showGroupCounts, playlistNames, collapsed)
-                    ChannelsPanel(ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: "Channels",
+                    ChannelsPanel(ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_overlay_channels, "Channels"),
                         channels, chIndex, focused = false, playingRow, programs, now, user.favorites, settings.showChannelNumbers, settings.showChannelLogos)
                 }
                 OverlayLevel.CHANNELS -> {
-                    ChannelsPanel(ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: "Channels",
+                    ChannelsPanel(ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_overlay_channels, "Channels"),
                         channels, chIndex, focused = true, playingRow, programs, now, user.favorites, settings.showChannelNumbers, settings.showChannelLogos)
                     if (settings.overlayShowDetails) settledChannel?.let { SchedulePreview(it, programs[it.key].orEmpty(), now, use24h) }
                 }
@@ -541,7 +541,7 @@ private fun OverlayModeContent(
                     onFindInNuvio(p, ch)
                 }
                 MenuItem(
-                    if (user.reminders.any { it.channelKey == ch.key && it.startMs == p.startMs }) "Cancel reminder" else "Remind me"
+                    if (user.reminders.any { it.channelKey == ch.key && it.startMs == p.startMs }) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_cancel_reminder, "Cancel reminder") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_remind_me, "Remind me")
                 ) {
                     viewModel.toggleReminder(ch, p)
                     futurePrompt = null
@@ -557,7 +557,7 @@ private fun OverlayModeContent(
                     viewModel.preview(ch)
                     onClose()
                 }
-                MenuItem("Close") { futurePrompt = null; activity++ }
+                MenuItem(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.action_close, "Close")) { futurePrompt = null; activity++ }
             }
         }
         LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
@@ -571,14 +571,14 @@ private fun OverlayModeContent(
         val onNow = now >= p.startMs && now < p.stopMs
         val recordingNow = recordingsList.any { it.channelKey == ch.key && it.isRecording }
         val recordLabel = when {
-            onNow && recordingNow -> "Stop recording"
-            schedulesList.any { it.channel.key == ch.key && it.startMs == p.startMs } -> "Cancel recording"
-            p.stopMs <= now -> if (CatchupUrlBuilder.isAvailable(ch, p, now)) "Save to Recordings" else null
-            else -> "Record"
+            onNow && recordingNow -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_stop_recording, "Stop recording")
+            schedulesList.any { it.channel.key == ch.key && it.startMs == p.startMs } -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_cancel_recording, "Cancel recording")
+            p.stopMs <= now -> if (CatchupUrlBuilder.isAvailable(ch, p, now)) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_save_to_recordings, "Save to Recordings") else null
+            else -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_record, "Record")
         }
         val seriesLabel = if (p.stopMs <= now) null else {
             val n = com.nuvio.tv.livetv.data.LiveTvRepository.normalize(titleMarks(p.title).title)
-            if (seriesList.any { !it.matchKeyword && it.channel.key == ch.key && it.norm == n }) "Stop recording series" else "Record series"
+            if (seriesList.any { !it.matchKeyword && it.channel.key == ch.key && it.norm == n }) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_stop_recording_series, "Stop recording series") else "Record series"
         }
         LiveDialog(onDismiss = { recordMenu = null; activity++ }, width = 460.dp) {
             LiveText(titleMarks(p.title).title, size = osp(20f), weight = FontWeight.Bold, maxLines = 2)
@@ -608,7 +608,7 @@ private fun OverlayModeContent(
                     infoMenu = ch to p
                     activity++
                 }
-                MenuItem("Close", if (recordLabel == null && seriesLabel == null) Modifier.focusRequester(first) else Modifier) {
+                MenuItem(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.action_close, "Close"), if (recordLabel == null && seriesLabel == null) Modifier.focusRequester(first) else Modifier) {
                     recordMenu = null
                     activity++
                 }
@@ -667,7 +667,7 @@ private fun OverlayModeContent(
                 )
                 Spacer(Modifier.height(16.dp))
                 LiveFocusRow(modifier = Modifier.focusRequester(close), onClick = back) { f ->
-                    LiveText("Close", color = focusedTextColor(f))
+                    LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.action_close, "Close"), color = focusedTextColor(f))
                 }
             }
         }
@@ -796,12 +796,12 @@ private fun ChannelsPanel(
                             LiveText(ch.name, color = colors.text, size = osp(15f), modifier = Modifier.weight(1f, fill = false), marquee = isFocused && i == restingIndex)
                             if (ch.catchup != null) {
                                 Spacer(Modifier.width(4.dp))
-                                Icon(androidx.compose.material.icons.Icons.Default.History, contentDescription = "Catch-up", tint = if (onSolid) Color.White else NuvioTheme.colors.TextSecondary, modifier = Modifier.size(odp(13f)))
+                                Icon(androidx.compose.material.icons.Icons.Default.History, contentDescription = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_catch_up, "Catch-up"), tint = if (onSolid) Color.White else NuvioTheme.colors.TextSecondary, modifier = Modifier.size(odp(13f)))
                             }
                             if (ch.key in favorites) LiveText("  ★", color = if (onSolid) Color.White else NuvioTheme.colors.Rating, size = osp(12f))
                         }
                         LiveText(
-                            p?.title?.let { titleMarks(it).title } ?: "No program information",
+                            p?.title?.let { titleMarks(it).title } ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_no_program_information, "No program information"),
                             color = when {
                                 p == null -> if (onSolid) Color.White.copy(alpha = 0.8f) else NuvioTheme.colors.TextTertiary
                                 else -> accent
@@ -820,7 +820,7 @@ private fun ChannelsPanel(
                         }
                     }
                     if (ch.key == playingKey) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Playing", tint = accent, modifier = Modifier.size(odp(20f)))
+                        Icon(Icons.Default.PlayArrow, contentDescription = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_overlay_playing, "Playing"), tint = accent, modifier = Modifier.size(odp(20f)))
                     }
                 }
             }
@@ -882,7 +882,7 @@ private fun GroupsPanel(
                     ) {
                         LiveText(if (isCollapsed) "▸" else "▾", color = colors.text, size = osp(13f), modifier = Modifier.width(18.dp))
                         LiveText(
-                            (playlistNames[src] ?: "Playlist").uppercase(),
+                            (playlistNames[src] ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_playlist, "Playlist")).uppercase(),
                             color = colors.text, size = osp(12f), weight = FontWeight.Bold,
                             modifier = Modifier.weight(1f), marquee = focused
                         )
@@ -944,7 +944,7 @@ private fun SchedulePreview(channel: LiveChannel, list: List<EpgProgram>, now: L
         }
         Spacer(Modifier.height(8.dp))
         if (shown.isEmpty()) {
-            LiveText("No program information", color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(18.dp))
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_no_program_information, "No program information"), color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(18.dp))
         }
         shown.forEach { p ->
             val live = now >= p.startMs && now < p.stopMs
@@ -963,7 +963,7 @@ private fun SchedulePreview(channel: LiveChannel, list: List<EpgProgram>, now: L
                 if (live) {
                     Spacer(Modifier.width(6.dp))
                     LiveText(
-                        "LIVE",
+                        com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_tag_live, "LIVE"),
                         modifier = Modifier
                             .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
                             .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -1050,7 +1050,7 @@ private fun SchedulePanel(
                             if (live) {
                                 Spacer(Modifier.width(6.dp))
                                 LiveText(
-                                    "LIVE",
+                                    com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_tag_live, "LIVE"),
                                     modifier = Modifier
                                         .border(1.dp, colors.text.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
                                         .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -1265,7 +1265,7 @@ private fun BackupFlyoutContent(
         PanelHeader {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    LiveText("Backups", size = osp(17f), weight = FontWeight.SemiBold)
+                    LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_overlay_backups, "Backups"), size = osp(17f), weight = FontWeight.SemiBold)
                     if (gameTitle.isNotBlank() && gameChannels.isNotEmpty()) LiveText(
                         androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.livetv_backups_also_showing, gameTitle),
                         color = NuvioTheme.colors.TextSecondary, size = osp(11f), maxLines = 1
@@ -1378,7 +1378,7 @@ private fun FlyoutRow(
             LiveText(
                 listOfNotNull(
                     from.takeIf { it.isNotBlank() }, ch.group.takeIf { it.isNotBlank() },
-                    if (ch.key == playingKey) "Watching" else null,
+                    if (ch.key == playingKey) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_watching, "Watching") else null,
                     if (sameChannel) androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.livetv_backups_same_channel) else null
                 ).joinToString(" · "),
                 color = dim, size = osp(12f), maxLines = 1,
@@ -1398,7 +1398,7 @@ private fun FlyoutRow(
                     )
                 }
             } else LiveText(
-                p?.title?.let { titleMarks(it).title } ?: "No program information",
+                p?.title?.let { titleMarks(it).title } ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_no_program_information, "No program information"),
                 color = if (p == null) (if (onSolid) Color.White.copy(alpha = 0.8f) else NuvioTheme.colors.TextTertiary) else accent,
                 size = osp(13f),
                 marquee = isFocused && resting
@@ -1414,7 +1414,7 @@ private fun FlyoutRow(
             }
         }
         if (ch.key == playingKey) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Playing", tint = accent, modifier = Modifier.size(odp(20f)))
+            Icon(Icons.Default.PlayArrow, contentDescription = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_overlay_playing, "Playing"), tint = accent, modifier = Modifier.size(odp(20f)))
         }
     }
 }

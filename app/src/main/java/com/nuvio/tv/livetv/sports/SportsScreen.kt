@@ -587,7 +587,7 @@ fun SportsScreen(
             else -> false
         }
     }
-    com.nuvio.tv.livetv.ui.FrameMeter("Sports")
+    com.nuvio.tv.livetv.ui.FrameMeter(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_title, "Sports"))
     // A finished game's replays are looked for as soon as its card is highlighted.
     DisposableEffect(viewModel) {
         val warm: (SportsEvent) -> Unit = { hubFocus.value = it.id; viewModel.repo.warmGame(it) }
@@ -649,9 +649,9 @@ fun SportsScreen(
                     videoSlot = videoSlot,
                     header = {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 2.dp)) {
-                            LiveText("‹  " + (opened?.title ?: "Sports"), color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                            LiveText("‹  " + (opened?.title ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_title, "Sports")), color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
                             Spacer(Modifier.width(10.dp))
-                            LiveText("Tables", size = 22.sp, weight = FontWeight.Black)
+                            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_tables, "Tables"), size = 22.sp, weight = FontWeight.Black)
                         }
                     },
                     request = tableReq,
@@ -700,7 +700,7 @@ fun SportsScreen(
                 onTable = { tableReq = TableRequest(opened.leagueId, opened.sides.map { it.team.id }.toSet()) },
                 onOpenGame = ::openGame,
                 onQuickWatch = ::quickWatch,
-                backLabel = fromLabel ?: "Sports",
+                backLabel = fromLabel ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_title, "Sports"),
                 others = remember(known, opened.id, opened.startMs) {
                     val day = java.util.Calendar.getInstance().apply {
                         timeInMillis = opened.startMs
@@ -904,8 +904,8 @@ private fun VideoLayer(
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(20.dp)) {
                 LiveText("▶", color = SportsLook.Dim, size = 26.sp)
                 Spacer(Modifier.height(6.dp))
-                LiveText("Pick a game to watch here", color = Color.White, size = 14.sp, weight = FontWeight.Bold)
-                LiveText("Hold OK on a game, or open it and pick a channel", color = SportsLook.Dim, size = 11.sp)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_pick_game, "Pick a game to watch here"), color = Color.White, size = 14.sp, weight = FontWeight.Bold)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_hold_ok, "Hold OK on a game, or open it and pick a channel"), color = SportsLook.Dim, size = 11.sp)
             }
         }
     }
@@ -1234,18 +1234,18 @@ private fun SportsHub(
         // each showing its name only while it has the highlight.
         Row(m.keepFocusWhileHeld(vertical = false).onFocusChanged { onTopBarFocus(it.hasFocus) }, verticalAlignment = Alignment.CenterVertically) {
             LazyRow(Modifier.weight(1f), state = topBarState, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically, contentPadding = PaddingValues(horizontal = 4.dp, vertical = SportsSpace.RowPad)) {
-                item(key = CHIP_MINE) { FilterIcon("", "My Sports", effectiveChip == CHIP_MINE, Modifier.focusRequester(firstChip).then(on(CHIP_MINE)), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.StarOutline) { pickChip(CHIP_MINE) } }
+                item(key = CHIP_MINE) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_my_sports, "My Sports"), effectiveChip == CHIP_MINE, Modifier.focusRequester(firstChip).then(on(CHIP_MINE)), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.StarOutline) { pickChip(CHIP_MINE) } }
                 // Everything on, day by day (live games first), with how many are on now.
                 item(key = CHIP_ALL) {
                     FilterIcon(
-                        "", "All Events", effectiveChip == CHIP_ALL, on(CHIP_ALL), withLabel = true, labelPadding = labelPadding,
+                        "", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_all_events, "All Events"), effectiveChip == CHIP_ALL, on(CHIP_ALL), withLabel = true, labelPadding = labelPadding,
                         vector = Icons.Outlined.Event, badge = sections.liveCount
                     ) { pickChip(CHIP_ALL) }
                 }
                 // Your leagues' tables.
-                item(key = CHIP_TABLES) { FilterIcon("", "Tables", effectiveChip == CHIP_TABLES, on(CHIP_TABLES), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.EmojiEvents) { pickChip(CHIP_TABLES) } }
+                item(key = CHIP_TABLES) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_tables, "Tables"), effectiveChip == CHIP_TABLES, on(CHIP_TABLES), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.EmojiEvents) { pickChip(CHIP_TABLES) } }
                 // Each league's own channel (NFL Network, NBA TV…).
-                item(key = CHIP_NETWORKS) { FilterIcon("", "League Networks", effectiveChip == CHIP_NETWORKS, on(CHIP_NETWORKS), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.SettingsInputAntenna) { pickChip(CHIP_NETWORKS) } }
+                item(key = CHIP_NETWORKS) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_league_networks, "League Networks"), effectiveChip == CHIP_NETWORKS, on(CHIP_NETWORKS), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.SettingsInputAntenna) { pickChip(CHIP_NETWORKS) } }
                 // Sports you follow: My Teams for that sport only.
                 if (followedSports.size > 1) {
                     item(key = "sep1") { ChipGap() }
@@ -1259,7 +1259,7 @@ private fun SportsHub(
                 }
                 FilterIcon("", "Multiview", false, labelPadding = labelPadding, vector = Icons.Outlined.GridView, labelOnFocus = true, onClick = onOpenMultiview)
                 if (rowsPage) {
-                    FilterIcon("", "Follow Teams & Leagues", false, labelPadding = labelPadding, vector = Icons.Outlined.Edit, labelOnFocus = true, onClick = onPick)
+                    FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow_teams, "Follow Teams & Leagues"), false, labelPadding = labelPadding, vector = Icons.Outlined.Edit, labelOnFocus = true, onClick = onPick)
                 }
             }
         }
@@ -1586,13 +1586,13 @@ private fun GameList(
         }
         if (!hasChannels) item(key = "nochannels") {
             LiveText(
-                "Add a playlist in Live TV settings to watch games from here. Scores and times still show.",
+                com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_add_playlist, "Add a playlist in Live TV settings to watch games from here. Scores and times still show."),
                 color = SportsLook.Dim, size = 12.sp, modifier = Modifier.padding(vertical = 4.dp)
             )
         }
         if (notice != null && !loading) item(key = "next_day_note") { NextMatchDayNote(notice.first, notice.second) }
         if (loading) {
-            item(key = "ph_label") { SectionHeader("LIVE NOW", live = true, bottom = 0.dp) }
+            item(key = "ph_label") { SectionHeader(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_live_now, "LIVE NOW"), live = true, bottom = 0.dp) }
             items(3, key = { "ph_$it" }) { PlaceholderCard() }
             return@LazyColumn
         }
@@ -1622,14 +1622,14 @@ private fun GameList(
             }
         }
         if (sections.live.isNotEmpty()) {
-            item(key = "live_label") { SectionHeader("LIVE NOW", live = true, count = sections.live.size, bottom = 0.dp) }
+            item(key = "live_label") { SectionHeader(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_live_now, "LIVE NOW"), live = true, count = sections.live.size, bottom = 0.dp) }
             cardRows("live_", sections.live)
         }
         if (sections.upcoming.isNotEmpty()) {
             // A league's week: a heading per day ("SATURDAY 24 OCT"); a day: one heading.
             val groups: List<Pair<String, List<SportsEvent>>> =
                 if (byDate) sections.upcoming.groupBy { dayWord(it.startMs, now) }.toList()
-                else listOf((if (day == 0) "COMING UP" else if (day > 0) "SCHEDULE" else "DIDN'T START") to sections.upcoming)
+                else listOf((if (day == 0) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_coming_up, "COMING UP") else if (day > 0) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_schedule, "SCHEDULE") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_didnt_start, "DIDN'T START")) to sections.upcoming)
             groups.forEach { (label, groupList) ->
             item(key = "up_label_$label") { SectionHeader(label.uppercase(), count = groupList.size, bottom = 0.dp) }
             groupList.chunked(columns).forEachIndexed { ri, row ->
@@ -1657,11 +1657,11 @@ private fun GameList(
             }
         }
         if (sections.weekLong.isNotEmpty()) {
-            item(key = "week_label") { SectionHeader("THIS WEEK", count = sections.weekLong.size, bottom = 0.dp) }
+            item(key = "week_label") { SectionHeader(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_this_week, "THIS WEEK"), count = sections.weekLong.size, bottom = 0.dp) }
             cardRows("week_", sections.weekLong)
         }
         if (sections.finished.isNotEmpty()) {
-            item(key = "done_label") { SectionHeader(if (day < 0 || byDate) com.nuvio.tv.core.ui.tr("RESULTS", "ERGEBNISSE") else com.nuvio.tv.core.ui.tr("FINISHED", "BEENDET"), count = sections.finished.size, bottom = 0.dp) }
+            item(key = "done_label") { SectionHeader(if (day < 0 || byDate) com.nuvio.tv.core.ui.tr(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_results, "RESULTS"), "ERGEBNISSE") else com.nuvio.tv.core.ui.tr("FINISHED", "BEENDET"), count = sections.finished.size, bottom = 0.dp) }
             cardRows("done_", sections.finished)
         }
         val hasContent = sections.live.isNotEmpty() || sections.upcoming.isNotEmpty() || sections.finished.isNotEmpty() || sections.weekLong.isNotEmpty()
@@ -1720,11 +1720,11 @@ private fun LeaguesPicker(settings: SportsSettings, followed: Set<String>, onTog
         LiveText("Remove leagues you never want to see. They stay gone until you add them back. Leagues you follow always show. OK turns a league on or off, and opens or closes a sport.", color = SportsLook.Dim, size = 12.sp)
         Spacer(Modifier.height(8.dp))
         LiveTextField(
-            value = query, onValueChange = { query = it }, hint = "Search leagues", focusRequester = field,
+            value = query, onValueChange = { query = it }, hint = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_search_leagues, "Search leagues"), focusRequester = field,
             onDone = { keyboard?.hide(); runCatching { first.requestFocus() } }
         )
         Spacer(Modifier.height(8.dp))
-        if (searching && shown.isEmpty()) LiveText("No leagues match that search.", color = SportsLook.Dim, size = 12.sp)
+        if (searching && shown.isEmpty()) LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_no_league_match, "No leagues match that search."), color = SportsLook.Dim, size = 12.sp)
         LazyColumn(Modifier.heightIn(max = 360.dp).keepFocusWhileHeld(horizontal = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             shown.forEachIndexed { gi, (sport, list) ->
                 val isOpen = searching || sport in open
@@ -1745,8 +1745,8 @@ private fun LeaguesPicker(settings: SportsSettings, followed: Set<String>, onTog
                         SportsMenuRow(
                             label = (if (on) "✓   " else "      ") + l.name,
                             detail = when {
-                                mine -> "Following"
-                                l.guideOnly -> "From your guide"
+                                mine -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_following, "Following")
+                                l.guideOnly -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_from_guide, "From your guide")
                                 else -> null
                             },
                             modifier = Modifier.padding(start = 22.dp),
@@ -1781,9 +1781,9 @@ private fun NowPlayingPanel(
         Box(Modifier.fillMaxWidth().sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(14.dp)) {
             LiveText(
                 if (playingKey == null) {
-                    if (settings.tapOpensGameInfo) "Hold OK on a game to watch it here while you browse. OK opens the game info."
+                    if (settings.tapOpensGameInfo) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_watch_here_help, "Hold OK on a game to watch it here while you browse. OK opens the game info.")
                     else "OK on a game to watch it here while you browse. Hold OK opens the game info."
-                } else "Playing a channel that isn't showing a game from this page.",
+                } else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_playing_other, "Playing a channel that isn't showing a game from this page."),
                 color = SportsLook.Dim, size = 12.sp, maxLines = 3
             )
         }
@@ -1795,9 +1795,9 @@ private fun NowPlayingPanel(
     val sport = SportsCatalog.league(ev.leagueId)?.sport ?: Sport.OTHER
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f).sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(horizontal = 11.dp, vertical = 9.dp)) {
-            LiveText("LATEST SCORING", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_latest_scoring, "LATEST SCORING"), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
             Spacer(Modifier.height(4.dp))
-            if (plays.isEmpty()) LiveText(if (settings.hideScores) "Scores are hidden" else "No scoring yet", color = SportsLook.Dim, size = 10.sp)
+            if (plays.isEmpty()) LiveText(if (settings.hideScores) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_scores_hidden, "Scores are hidden") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_no_scoring, "No scoring yet"), color = SportsLook.Dim, size = 10.sp)
             plays.takeLast(2).reversed().forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OneLine(listOfNotNull(p.clock, p.teamAbbr, p.text).joinToString(" · "), Color.White, 10.sp, modifier = Modifier.weight(1f))
@@ -1808,7 +1808,7 @@ private fun NowPlayingPanel(
             }
         }
         Column(Modifier.width(132.dp).sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(horizontal = 11.dp, vertical = 9.dp)) {
-            LiveText("WATCHING ON", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_watching_on, "WATCHING ON"), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
             Spacer(Modifier.height(4.dp))
             OneLine(match?.channel?.name.orEmpty(), Color.White, 11.sp, FontWeight.ExtraBold)
             match?.quality?.let { LiveText(it, color = NuvioTheme.colors.Secondary, size = 9.sp, weight = FontWeight.Black) }
@@ -1888,7 +1888,7 @@ private fun EmptyDay(chip: String, loading: Boolean, anyToday: Boolean, followsE
             size = 17.sp, weight = FontWeight.Bold, maxLines = 2
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (chip != CHIP_ALL && anyToday) SportsAction("See Everything", onClick = onShowAll)
+            if (chip != CHIP_ALL && anyToday) SportsAction(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_see_everything, "See Everything"), onClick = onShowAll)
             if (chip == CHIP_MINE) SportsAction("✎  Follow Teams & Leagues", onClick = onPick)
         }
     }
@@ -1934,7 +1934,7 @@ private fun GamePage(
     onOpenGame: (SportsEvent) -> Unit,
     onQuickWatch: (SportsEvent) -> Unit,
     /** Where Back goes, shown at the top ("‹  Calendar"). */
-    backLabel: String = "Sports",
+    backLabel: String = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_title, "Sports"),
     onClose: () -> Unit,
     /** The day's other games, for the row across the top (the open one too). */
     others: List<SportsEvent> = emptyList(),
@@ -2369,8 +2369,8 @@ private fun GamePage(
                         )
                     }
                 }
-                matching -> LiveText("Looking through your channels…", color = SportsLook.Dim, size = 12.sp)
-                !hasChannels -> LiveText("Add a playlist in Live TV settings to watch from here.", color = SportsLook.Dim, size = 12.sp)
+                matching -> LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_looking_channels, "Looking through your channels…"), color = SportsLook.Dim, size = 12.sp)
+                !hasChannels -> LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_add_playlist_short, "Add a playlist in Live TV settings to watch from here."), color = SportsLook.Dim, size = 12.sp)
                 // Too far off to have been looked for yet: say when it will be.
                 ev.startMs - System.currentTimeMillis() > SportsMatcher.AHEAD_MS -> LiveText(
                     "Your channels are checked for this game from " +
@@ -2410,7 +2410,7 @@ private fun GamePage(
                     val on = follows.reminders.any { it.eventId == ev.id }
                     SportsAction(if (on) "🔔  Reminder set" else "🔔  Remind me", modifier = m, selected = on, onClick = {
                         viewModel.repo.toggleReminder(ev)
-                        LiveTvNotice.show(if (on) "Reminder cancelled" else "We'll remind you before it starts")
+                        LiveTvNotice.show(if (on) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_reminder_cancelled, "Reminder cancelled") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_reminder_before, "We'll remind you before it starts"))
                     })
                 }
                 // With a reminder: switch to the game by itself just before it starts.
@@ -2419,7 +2419,7 @@ private fun GamePage(
                         val auto = follows.reminders.firstOrNull { it.eventId == ev.id }?.autoSwitch ?: settings.autoSwitch
                         SportsAction(if (auto) "⏩  Auto-switch on" else "⏩  Auto-switch", selected = auto, onClick = {
                             viewModel.repo.setAutoSwitch(ev, !auto)
-                            LiveTvNotice.show(if (auto) "It'll ask before switching" else "It'll switch to the game a minute before it starts")
+                            LiveTvNotice.show(if (auto) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_ask_before_switch, "It'll ask before switching") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_switch_minute, "It'll switch to the game a minute before it starts"))
                         })
                     }
                 }
@@ -2433,7 +2433,7 @@ private fun GamePage(
                     val on = follows.alertGames.any { it.eventId == ev.id }
                     SportsAction(if (on) "📣  Score alerts on" else "📣  Score alerts", modifier = m, selected = on, onClick = {
                         viewModel.repo.toggleGameAlerts(ev)
-                        LiveTvNotice.show(if (on) "Score alerts off for this game" else "You'll see this game's scores and the final result wherever you are")
+                        LiveTvNotice.show(if (on) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_score_alerts_off, "Score alerts off for this game") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_score_alerts_wherever, "You'll see this game's scores and the final result wherever you are"))
                     })
                 }
             }
@@ -2442,8 +2442,8 @@ private fun GamePage(
                 val m = f()
                 item {
                     val rec = isRecording(ev)
-                    SportsAction(if (rec) "Recording set" else "Record", modifier = m, selected = rec, dot = Color(0xFFE53935), onClick = {
-                        if (rec) { viewModel.cancelRecording(ev); LiveTvNotice.show("Recording cancelled") } else askRecord = true
+                    SportsAction(if (rec) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_recording_set, "Recording set") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_record, "Record"), modifier = m, selected = rec, dot = Color(0xFFE53935), onClick = {
+                        if (rec) { viewModel.cancelRecording(ev); LiveTvNotice.show(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_recording_cancelled, "Recording cancelled")) } else askRecord = true
                     })
                 }
             }
@@ -2454,7 +2454,7 @@ private fun GamePage(
                     val pinned = SportsLive.pins.collectAsStateWithLifecycle().value.contains(ev.id)
                     SportsAction(if (pinned) "📌  Pinned" else "📌  Pin score", modifier = m, selected = pinned, onClick = {
                         val now = SportsLive.togglePin(ev.id)
-                        LiveTvNotice.show(if (now) "Score pinned to the corner while you watch" else "Score unpinned")
+                        LiveTvNotice.show(if (now) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_pinned_while_watch, "Score pinned to the corner while you watch") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_score_unpinned, "Score unpinned"))
                     })
                 }
             }
@@ -2471,7 +2471,7 @@ private fun GamePage(
                 }
             }
             val m = f()
-            item { SportsAction("Fix channel", modifier = m, onClick = onFix) }
+            item { SportsAction(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_fix_channel_action, "Fix channel"), modifier = m, onClick = onFix) }
         }
     }
     val details: @Composable (Boolean) -> Unit = { detailsFocused ->
@@ -2493,11 +2493,11 @@ private fun GamePage(
                         // A race's finishing order (running order while it's on), a golf leaderboard.
                         LiveText(
                             when {
-                                sport == Sport.TENNIS -> "MATCHES"
-                                sport == Sport.FIGHTING -> if (ev.state == GameState.PRE) "FIGHT CARD" else "RESULTS"
-                                sport == Sport.GOLF -> if (ev.state == GameState.LIVE) "LEADERBOARD" else "FINAL LEADERBOARD"
-                                ev.state == GameState.LIVE -> "RUNNING ORDER"
-                                else -> "RESULTS"
+                                sport == Sport.TENNIS -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_matches, "MATCHES")
+                                sport == Sport.FIGHTING -> if (ev.state == GameState.PRE) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_fight_card, "FIGHT CARD") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_results, "RESULTS")
+                                sport == Sport.GOLF -> if (ev.state == GameState.LIVE) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_leaderboard, "LEADERBOARD") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_final_leaderboard, "FINAL LEADERBOARD")
+                                ev.state == GameState.LIVE -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_running_order, "RUNNING ORDER")
+                                else -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_results, "RESULTS")
                             },
                             color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black
                         )
@@ -2507,7 +2507,7 @@ private fun GamePage(
                         ev.standings.forEach { st -> StandingRow(st, posWidth) }
                     }
                     plays.isNotEmpty() -> {
-                        LiveText("LATEST SCORING", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
+                        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_latest_scoring, "LATEST SCORING"), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black)
                         Spacer(Modifier.height(2.dp))
                         plays.takeLast(4).reversed().forEach { p -> PlayRow(p, sport, sides) }
                     }
@@ -2519,7 +2519,7 @@ private fun GamePage(
                         if (ev.broadcasts.isNotEmpty()) LiveText("On TV: " + ev.broadcasts.joinToString(", "), color = SportsLook.Dim, size = 12.sp)
                     }
                     ev.state == GameState.LIVE && !ev.hasScore -> LiveText(
-                        "No live score for this event. The time bar runs from the start time.",
+                        com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_no_live_score, "No live score for this event. The time bar runs from the start time."),
                         color = SportsLook.Dim, size = 12.sp, maxLines = 2
                     )
                     else -> LiveText(ev.note ?: ev.subtitle ?: league?.name.orEmpty(), color = SportsLook.Dim, size = 12.sp, maxLines = 3)
@@ -2974,7 +2974,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
                     onDismiss()
                 }
             }
-            SportsMenuRow("Just this game", firstMod()) {
+            SportsMenuRow(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_just_this_game, "Just this game"), firstMod()) {
                 viewModel.repo.pickChannel(ev, pick.key)
                 LiveTvNotice.show("Gespeichert: ${ev.title} auf ${pick.name}")
                 onDismiss()
@@ -3015,7 +3015,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
         }
     }
     SportsDialog(onDismiss = onDismiss, width = 560.dp, header = { GameHeaderBands(ev, hideScores) }) {
-        LiveText("Fix the channel", size = 18.sp, weight = FontWeight.Bold)
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_fix_channel, "Fix the channel"), size = 18.sp, weight = FontWeight.Bold)
         LiveText(searchMessage ?: "Search your channels and TV guide for this game, or pick a channel by name.", color = SportsLook.Dim, size = 12.sp, maxLines = 2)
         Spacer(Modifier.height(8.dp))
         SportsMenuRow(if (searching) "Finding channels…" else "Find Channels", Modifier.focusRequester(first)) {
@@ -3026,7 +3026,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             items(matches.filter { it.channel.sourceId != SportsAddonSource.SOURCE_ID }, key = { it.channel.key }) { m ->
                 ChannelLine(
                     channel = m.channel,
-                    detail = "Not this channel",
+                    detail = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_not_this_channel, "Not this channel"),
                     onClick = {
                         viewModel.repo.blockChannel(ev, m.channel.key)
                         LiveTvNotice.show("${m.channel.name} won't be used for this game")
@@ -3035,8 +3035,8 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             }
         }
         Spacer(Modifier.height(6.dp))
-        SportsMenuRow("Pick the right channel…") { picking = true }
-        SportsMenuRow("Done") { onDismiss() }
+        SportsMenuRow(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_pick_right_channel, "Pick the right channel…")) { picking = true }
+        SportsMenuRow(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_settings_group_tags_done, "Done")) { onDismiss() }
     }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
 }
@@ -3158,7 +3158,7 @@ internal fun ChannelPickerDialog(
         Spacer(Modifier.height(10.dp))
         // ✓ on the keyboard: down to the channels found (no need to press Back first).
         LiveTextField(
-            value = q, onValueChange = { q = it; focusResultsFor = null }, hint = "Type part of the channel's name", focusRequester = field,
+            value = q, onValueChange = { q = it; focusResultsFor = null }, hint = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_channel_name_hint, "Type part of the channel's name"), focusRequester = field,
             onDone = {
                 keyboard?.hide()
                 if (list.isNotEmpty()) runCatching { firstResult.requestFocus() }
@@ -3167,7 +3167,7 @@ internal fun ChannelPickerDialog(
         )
         Spacer(Modifier.height(8.dp))
         if (q.trim().length >= 2 && list.isEmpty() && !searching) {
-            LiveText("No channel names match.", color = SportsLook.Dim, size = 12.sp)
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_no_channel_names, "No channel names match."), color = SportsLook.Dim, size = 12.sp)
         }
         LazyColumn(Modifier.heightIn(max = 330.dp).keepFocusWhileHeld(horizontal = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             itemsIndexed(list, key = { _, ch -> ch.key }) { i, ch ->

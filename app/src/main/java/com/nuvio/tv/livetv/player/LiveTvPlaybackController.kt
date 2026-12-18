@@ -2207,7 +2207,7 @@ class LiveTvPlaybackController @Inject constructor(
                 com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up auf ${ch.name} fror immer wieder ein; nach 3 Versuchen beendet")
                 catchupRestarts = 0
                 p.stop()
-                _state.value = _state.value.copy(error = "The provider stopped sending this show. Try again, or skip to another point", isBuffering = false)
+                _state.value = _state.value.copy(error = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_provider_stopped, "The provider stopped sending this show. Try again, or skip to another point"), isBuffering = false)
                 return
             }
             catchupRestarts++

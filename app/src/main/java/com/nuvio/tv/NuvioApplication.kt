@@ -118,6 +118,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         MemoryBudget.init(this)
         com.nuvio.tv.core.tmdb.TmdbKey.init(this)
         com.nuvio.tv.core.ui.MosaicEffects.init(this)
+        com.nuvio.tv.core.ui.MosaicStrings.init(this)
         com.nuvio.tv.data.local.BadStreamLinks.init(this)
         com.nuvio.tv.core.player.StreamThroughputStore.init(this)
         com.nuvio.tv.core.player.PlaybackDeviceSupport.init(this)

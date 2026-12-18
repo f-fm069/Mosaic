@@ -109,16 +109,16 @@ internal object BarPart {
 
     /** In the order the toggles show, with what each is called there. */
     val ALL: List<Triple<String, String, String?>> = listOf(
-        Triple(POSTER, "Poster", null),
-        Triple(CHANNEL, "Channel name & logo", null),
-        Triple(GROUP, "Group name", "On the bar and in the backups lists"),
-        Triple(TAGS, "Tags", "Live, quality, sound, catch-up"),
-        Triple(DESCRIPTION, "Description", null),
-        Triple(PROGRESS, "Progress bar", "Always shown while paused"),
-        Triple(CLOCK, "Clock", null),
-        Triple(NEXT, "Up next", null),
-        Triple(RECENT, "Quick channels tab", "The tab under the bar (▼ opens it)"),
-        Triple(BELL, "Bell", "Follow the show, or put the movie on your Calendar")
+        Triple(POSTER, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_poster, "Poster"), null),
+        Triple(CHANNEL, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_channel, "Channel name & logo"), null),
+        Triple(GROUP, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_group, "Group name"), com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_group_hint, "On the bar and in the backups lists")),
+        Triple(TAGS, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_tags, "Tags"), com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_tags_hint, "Live, quality, sound, catch-up")),
+        Triple(DESCRIPTION, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_description, "Description"), null),
+        Triple(PROGRESS, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_progress, "Progress bar"), com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_progress_hint, "Always shown while paused")),
+        Triple(CLOCK, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_clock, "Clock"), null),
+        Triple(NEXT, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_next, "Up next"), null),
+        Triple(RECENT, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_recent, "Quick channels tab"), com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_recent_hint, "The tab under the bar (▼ opens it)")),
+        Triple(BELL, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_bell, "Bell"), com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_part_bell_hint, "Follow the show, or put the movie on your Calendar"))
     )
 
     fun parse(raw: String): Set<String> = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -353,8 +353,8 @@ internal fun LiveTvPlayerPanel(
                             if (showTags) {
                                 when (mode) {
                                     PanelMode.LIVE -> LiveTag("● LIVE", LIVE_RED, Color.White)
-                                    PanelMode.CATCHUP -> LiveTag("CATCH-UP", accent, colors.OnSecondary)
-                                    PanelMode.SHIFT -> LiveTag(timeline?.status?.uppercase() ?: "PAUSED LIVE", Color.White.copy(alpha = 0.22f), Color.White)
+                                    PanelMode.CATCHUP -> LiveTag(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_tag_catchup, "CATCH-UP"), accent, colors.OnSecondary)
+                                    PanelMode.SHIFT -> LiveTag(timeline?.status?.uppercase() ?: com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_paused_live, "PAUSED LIVE"), Color.White.copy(alpha = 0.22f), Color.White)
                                 }
                                 // The score first, so a long line of chips can't push it off the bar.
                                 if (mode == PanelMode.LIVE) com.nuvio.tv.livetv.sports.SportsScoreTag(channel.key)
@@ -362,7 +362,7 @@ internal fun LiveTvPlayerPanel(
                                 if (marks.isNew && mode == PanelMode.LIVE) { Spacer(Modifier.width(6.dp)); GlassChip("NEW") }
                                 resolution?.let { Spacer(Modifier.width(6.dp)); GlassChip(it.uppercase()) }
                                 audioBadge?.let { Spacer(Modifier.width(6.dp)); GlassChip(it) }
-                                if (catchupAvailable && mode == PanelMode.LIVE) { Spacer(Modifier.width(6.dp)); GlassChip("CATCH-UP") }
+                                if (catchupAvailable && mode == PanelMode.LIVE) { Spacer(Modifier.width(6.dp)); GlassChip(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_tag_catchup, "CATCH-UP")) }
                             }
                         }
                         Spacer(Modifier.height(4.dp))
@@ -454,7 +454,7 @@ internal fun LiveTvPlayerPanel(
                         if (showNext) {
                             if (showClock) Spacer(Modifier.height(4.dp))
                             LiveText(
-                                "UP NEXT" + (nextTime?.let { " · " + it.substringBefore(" –") } ?: ""),
+                                com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_up_next, "UP NEXT") + (nextTime?.let { " · " + it.substringBefore(" –") } ?: ""),
                                 size = 10.sp, weight = FontWeight.Bold, color = colors.TextTertiary
                             )
                             LiveText(nextTitle!!, size = 13.sp, weight = FontWeight.Bold, color = colors.TextPrimary, maxLines = 2)
@@ -492,7 +492,7 @@ private fun GlassChip(text: String) {
 
 /** A named entry beside the normal playback controls, with the same bar highlight. */
 @Composable
-private fun MultiviewButton(focused: Boolean, onClick: () -> Unit) = PillButton(Icons.Default.GridView, "Multiview", focused, onClick)
+private fun MultiviewButton(focused: Boolean, onClick: () -> Unit) = PillButton(Icons.Default.GridView, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gg_multiview, "Multiview"), focused, onClick)
 
 /** A small pill with an icon and a word (Game, Multiview): white when highlighted. */
 @Composable
@@ -724,12 +724,12 @@ private fun RowHeader(lists: List<PanelRowTab>, selected: PanelRowTab, pillsFocu
         }
         Spacer(Modifier.width(10.dp))
         val games = selected.kind == PanelRowTab.Kind.GAMES
-        val keys = if (pillsFocused) listOf("◀ ▶" to "switch list", "▼" to if (games) "games" else "channels", "BACK" to "close row")
+        val keys = if (pillsFocused) listOf("◀ ▶" to com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_switch_list, "switch list"), "▼" to if (games) "games" else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_channels, "channels"), "BACK" to "close row")
         else listOfNotNull(
-            if (lists.size > 1) "▲" to "pick a list" else null,
-            if (lists.size > 1) "▼" to "next list" else null,
-            "◀ ▶" to if (games) "games" else "channels",
-            "OK" to if (games) "game info or pick a channel" else "watch",
+            if (lists.size > 1) "▲" to com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_pick_list, "pick a list") else null,
+            if (lists.size > 1) "▼" to com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_next_list, "next list") else null,
+            "◀ ▶" to if (games) "games" else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_channels, "channels"),
+            "OK" to if (games) "game info or pick a channel" else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_watch, "watch"),
             "BACK" to "close row"
         )
         keys.forEach { (k, what) ->
@@ -773,12 +773,12 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
             RecentTile(focused = f, width = 64.dp) {
                 Icon(Icons.Default.GridView, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("TV Guide", size = 10.sp, weight = FontWeight.SemiBold, color = fg)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_tv_guide, "TV Guide"), size = 10.sp, weight = FontWeight.SemiBold, color = fg)
             }
         }
         if (recent.isEmpty()) item(key = "empty") {
             Box(Modifier.height(TILE_H).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                LiveText("No channels here yet", size = 11.sp, color = colors.TextTertiary)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_no_channels_yet, "No channels here yet"), size = 11.sp, color = colors.TextTertiary)
             }
         }
         recent.forEachIndexed { i, r ->
@@ -811,7 +811,7 @@ private fun RecentRow(recent: List<PanelRecent>, focus: Int?, showClear: Boolean
             RecentTile(focused = f, width = 64.dp) {
                 Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("Clear", size = 10.sp, weight = FontWeight.SemiBold, color = fg)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_clear, "Clear"), size = 10.sp, weight = FontWeight.SemiBold, color = fg)
             }
         }
     }
@@ -851,7 +851,7 @@ private fun GamesRow(games: List<PanelGame>, focus: Int?, hideScores: Boolean, u
             RecentTile(focused = f, width = 64.dp) {
                 Icon(Icons.Default.GridView, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.height(3.dp))
-                LiveText("TV Guide", size = 10.sp, weight = FontWeight.SemiBold, color = fg)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_panel_tv_guide, "TV Guide"), size = 10.sp, weight = FontWeight.SemiBold, color = fg)
             }
         }
         games.forEachIndexed { i, g ->

@@ -250,7 +250,7 @@ fun LiveTvPlayerScreen(
         PanelRowLists.parse(settings).filter { it.on }.mapNotNull { l ->
             when (l.id) {
                 PanelRowLists.RECENT -> PanelRowTab(l.id, "Recently Watched", PanelRowTab.Kind.RECENT)
-                PanelRowLists.FAVORITES -> PanelRowTab(l.id, "Favorites", PanelRowTab.Kind.FAVORITES)
+                PanelRowLists.FAVORITES -> PanelRowTab(l.id, com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_favorites, "Favorites"), PanelRowTab.Kind.FAVORITES)
                 else -> ui.groups.firstOrNull { it.id == l.id && !it.special && !it.locked }
                     ?.let { PanelRowTab(it.id, it.title, PanelRowTab.Kind.GROUP) }
             }
@@ -993,7 +993,7 @@ fun LiveTvPlayerScreen(
                             hasClear && rf >= lastTile -> {
                                 viewModel.clearRecent()
                                 recentFocus = 0
-                                toast = "Recently watched cleared"
+                                toast = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_recent_cleared, "Recently watched cleared")
                             }
                             else -> rowChannels.getOrNull(rf - 1)?.let { ch ->
                                 closeFull()
@@ -1084,7 +1084,7 @@ fun LiveTvPlayerScreen(
                                 }
                                 PanelControl.CC -> {
                                     captionsOn = viewModel.playback.toggleCaptions()
-                                    toast = if (captionsOn) "Captions on" else if (viewModel.playback.subtitleTracks().isEmpty()) "No captions on this channel" else "Captions off"
+                                    toast = if (captionsOn) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_captions_on, "Captions on") else if (viewModel.playback.subtitleTracks().isEmpty()) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_no_captions, "No captions on this channel") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_captions_off, "Captions off")
                                 }
                                 PanelControl.AUDIO -> openGear("audio")
                                 PanelControl.SIZE -> openGear("size")
@@ -1093,7 +1093,7 @@ fun LiveTvPlayerScreen(
                                 PanelControl.GAME -> openGamePanel(null)
                                 PanelControl.PIN -> pinGame?.let { g ->
                                     val pinned = com.nuvio.tv.livetv.sports.SportsLive.togglePin(g.id)
-                                    com.nuvio.tv.livetv.record.LiveTvNotice.show(if (pinned) "Score pinned to the corner" else "Score unpinned")
+                                    com.nuvio.tv.livetv.record.LiveTvNotice.show(if (pinned) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_score_pinned, "Score pinned to the corner") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_score_unpinned, "Score unpinned"))
                                 }
                                 PanelControl.BACKUPS -> dialog = PlayerDialog.BACKUPS
                                 PanelControl.SPORTS -> openMultiview()
@@ -1195,7 +1195,7 @@ fun LiveTvPlayerScreen(
                                         closeFull()
                                         bannerVisible = false
                                         dialog = PlayerDialog.BACKUP_FLYOUT
-                                    } else toast = "No backup channels for this channel"
+                                    } else toast = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_no_backups, "No backup channels for this channel")
                                 } else {
                                     lastRightTapAt = tapAt
                                     showBanner()
@@ -1209,7 +1209,7 @@ fun LiveTvPlayerScreen(
                                     browseKey = null
                                     viewModel.preview(prev)
                                     showBanner()
-                                } else toast = "No previous channel yet"
+                                } else toast = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_no_previous, "No previous channel yet")
                             }
                             else -> Unit
                         }
@@ -1258,16 +1258,16 @@ fun LiveTvPlayerScreen(
         val slowLoading = rememberDelayedTrue(playback.isBuffering, 1_200)
         val recStarting by viewModel.playback.recordingStarting.collectAsStateWithLifecycle()
         val centerMessage = when {
-            current == null -> "Nothing playing"
+            current == null -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_nothing_playing, "Nothing playing")
             playback.error != null -> null // shown with its reason below
-            recStarting -> "Starting the recording…"
-            else -> if (slowLoading) "Loading…" else null
+            recStarting -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_starting_recording, "Starting the recording…")
+            else -> if (slowLoading) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_loading, "Loading…") else null
         }
         // A problem: what's happening, and why underneath (wrapped, so it isn't cut off).
         playback.error?.let { reason ->
             PlayerStatusMessage(
                 title = if (playingRecording) "Couldn't play this recording · press OK to try again"
-                    else if (playback.reconnectAttempt > 8) "Stream unavailable · press OK to retry"
+                    else if (playback.reconnectAttempt > 8) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_stream_unavailable, "Stream unavailable · press OK to retry")
                     else "Reconnecting… (attempt ${playback.reconnectAttempt})",
                 detail = reason,
                 modifier = Modifier.align(Alignment.Center)
@@ -1716,7 +1716,7 @@ fun LiveTvPlayerScreen(
                 LiveText(titleMarks(n.title).title, size = 20.sp, weight = FontWeight.Bold, color = Color.White)
                 LiveText(n.episode, size = 15.sp, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(6.dp))
-                LiveText("OK to play now · Back to stop", size = 12.sp, color = Color.White.copy(alpha = 0.6f))
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_ok_play_back_stop, "OK to play now · Back to stop"), size = 12.sp, color = Color.White.copy(alpha = 0.6f))
             }
         }
         toast?.let {
@@ -1840,10 +1840,10 @@ fun LiveTvPlayerScreen(
             val canRestart = !archive && viewModel.canWatchFromStart(ch)
             val shifting = shiftStartedAt != null || (ownTimeline && viewModel.playback.ownTimelineNow()?.live == true && viewModel.playback.shiftIsBehind())
             val timeAction = when {
-                playingRecording -> "Stop watching"
-                archive -> "Back to live"
+                playingRecording -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_stop_watching, "Stop watching")
+                archive -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_back_to_live, "Back to live")
                 canRestart -> viewModel.restartLabel(ch)
-                shifting -> "Go live"
+                shifting -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_go_live, "Go live")
                 else -> null
             }
             GearPanel(
@@ -1862,7 +1862,7 @@ fun LiveTvPlayerScreen(
                 },
                 onPickSleep = { minutes ->
                     viewModel.setSleepTimer(minutes)
-                    toast = if (minutes == null) "Sleep timer off" else "Sleep timer: $minutes min"
+                    toast = if (minutes == null) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_sleep_off, "Sleep timer off") else "Sleep timer: $minutes min"
                     dialog = PlayerDialog.NONE
                     scope.launch { delay(60); runCatching { rootFocus.requestFocus() } }
                 },
@@ -1927,7 +1927,7 @@ fun LiveTvPlayerScreen(
                     dialog = PlayerDialog.NONE
                     viewModel.previousChannel()?.let { viewModel.preview(it) }
                 },
-                bell = liveBell?.let { b -> Triple(if (b.isMovie) "Calendar" else "Bell", if (b.isMovie) (if (b.on) "On it" else "Add") else b.value, b.toggle) },
+                bell = liveBell?.let { b -> Triple(if (b.isMovie) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_calendar, "Calendar") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_bell, "Bell"), if (b.isMovie) (if (b.on) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_on_it, "On it") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_add, "Add")) else b.value, b.toggle) },
                 onSearch = viewModel.currentProgram(ch.key)
                     ?.let { p ->
                         {
@@ -1959,7 +1959,7 @@ fun LiveTvPlayerScreen(
             onDismiss = { dialog = PlayerDialog.NONE }
         )
         PlayerDialog.SUBTITLES -> TrackDialog(
-            title = "Subtitles",
+            title = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_subtitles, "Subtitles"),
             options = viewModel.playback.subtitleTracks(),
             allowOff = true,
             more = viewModel.playback.moreCaptionTracks(),
@@ -1983,7 +1983,7 @@ fun LiveTvPlayerScreen(
         PlayerDialog.SLEEP -> SleepTimerDialog(
             onPick = { minutes ->
                 viewModel.setSleepTimer(minutes)
-                toast = if (minutes == null) "Sleep timer off" else "Sleep timer: $minutes min"
+                toast = if (minutes == null) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_sleep_off, "Sleep timer off") else "Sleep timer: $minutes min"
                 dialog = PlayerDialog.NONE
                 scope.launch { delay(60); runCatching { rootFocus.requestFocus() } }
             },
@@ -2091,7 +2091,7 @@ private fun TrackDialog(
         LiveText(title, size = 20.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         if (options.isEmpty() && !allowOff) {
-            LiveText("No tracks available", color = NuvioTheme.colors.TextSecondary)
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_no_tracks, "No tracks available"), color = NuvioTheme.colors.TextSecondary)
         }
         note?.let {
             LiveText(it, color = NuvioTheme.colors.TextSecondary)
@@ -2101,7 +2101,7 @@ private fun TrackDialog(
             if (allowOff) {
                 item {
                     LiveFocusRow(modifier = Modifier.fillMaxWidth().focusRequester(first), onClick = { onPick(null) }) { f ->
-                        LiveText("Off", color = focusedTextColor(f))
+                        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_off, "Off"), color = focusedTextColor(f))
                     }
                 }
             }
@@ -2119,7 +2119,7 @@ private fun TrackDialog(
                 item {
                     LiveFocusRow(modifier = Modifier.fillMaxWidth(), onClick = { showMore = !showMore }) { f ->
                         LiveText(
-                            (if (showMore) "▾  " else "▸  ") + "More caption tracks",
+                            (if (showMore) "▾  " else "▸  ") + com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_more_captions, "More caption tracks"),
                             color = focusedTextColor(f).copy(alpha = 0.85f)
                         )
                     }
@@ -2184,7 +2184,7 @@ private fun BackupChannelsDialog(
         ?: all.firstOrNull { it.key != playingKey }?.key ?: all.first().key
     // A small flyout above the button (a centered panel if the button's spot isn't known yet).
     LiveDialog(onDismiss = onDismiss, width = 260.dp, anchor = anchor, minWidth = 240.dp, corner = 12.dp, pad = 10.dp) {
-        LiveText("Backups", size = 13.sp, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_overlay_backups, "Backups"), size = 13.sp, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
         if (gameTitle.isNotBlank() && gameChannels.isNotEmpty()) LiveText(
             androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.livetv_backups_also_showing, gameTitle),
             size = 10.sp, color = colors.TextSecondary, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp)
@@ -2217,7 +2217,7 @@ private fun BackupChannelsDialog(
                                 }
                                 if (playing) {
                                     Spacer(Modifier.width(6.dp))
-                                    LiveText("Watching", size = 9.sp, color = focusedTextColor(f))
+                                    LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_watching, "Watching"), size = 9.sp, color = focusedTextColor(f))
                                 }
                                 if (ch.key in sameKeys) {
                                     Spacer(Modifier.width(6.dp))
@@ -2273,7 +2273,7 @@ private fun ScreenSizeDialog(
 ) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 420.dp) {
-        LiveText("Screen size", size = 20.sp, weight = FontWeight.Bold)
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_screen_size, "Screen size"), size = 20.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             com.nuvio.tv.ui.screens.player.AspectMode.entries
@@ -2313,7 +2313,7 @@ private fun StreamInfoDialog(
     val rows = streamInfoRows(player, channel, shape, captions)
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 520.dp) {
-        LiveText("Stream info", size = 20.sp, weight = FontWeight.Bold)
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_stream_info, "Stream info"), size = 20.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         rows.forEach { (k, value) ->
             Row(modifier = Modifier.padding(vertical = 3.dp)) {
@@ -2322,7 +2322,7 @@ private fun StreamInfoDialog(
             }
         }
         Spacer(Modifier.height(12.dp))
-        MenuItem("Close", Modifier.focusRequester(first), onDismiss)
+        MenuItem(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.action_close, "Close"), Modifier.focusRequester(first), onDismiss)
     }
     LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
 }
@@ -2354,15 +2354,15 @@ private fun streamInfoRows(
                 add("Shape" to "${pic.ratioText(aspect)}$note")
             }
             if (f.frameRate > 0f) add("Frame rate" to "%.2f fps".format(f.frameRate).replace(".00", ""))
-            add("Video" to listOfNotNull(f.sampleMimeType?.substringAfter('/'), f.codecs).joinToString(" · ").ifBlank { "Unknown" })
+            add("Video" to listOfNotNull(f.sampleMimeType?.substringAfter('/'), f.codecs).joinToString(" · ").ifBlank { com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_unknown, "Unknown") })
             val br = if (f.bitrate > 0) f.bitrate else f.averageBitrate
             if (br > 0) add("Video bitrate" to "%.1f Mbps".format(br / 1_000_000f))
-        } ?: add("Video" to "Not known yet")
+        } ?: add("Video" to com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_not_known_yet, "Not known yet"))
         a?.let { f ->
             add(
                 "Audio" to listOfNotNull(
                     f.sampleMimeType?.substringAfter('/'),
-                    f.channelCount.takeIf { it > 0 }?.let { c -> when (c) { 1 -> "mono"; 2 -> "stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> "$c ch" } },
+                    f.channelCount.takeIf { it > 0 }?.let { c -> when (c) { 1 -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_mono, "mono"); 2 -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_stereo, "stereo"); 6 -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_surround_51, "5.1"); 8 -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_surround_71, "7.1"); else -> "$c ch" } },
                     f.sampleRate.takeIf { it > 0 }?.let { r -> "${r / 1000} kHz" },
                     f.language
                 ).joinToString(" · ")
@@ -2376,7 +2376,7 @@ private fun streamInfoRows(
 
 private fun qualityName(height: Int): String? = when {
     height >= 1800 -> "4K"
-    height >= 1000 -> "Full HD"
+    height >= 1000 -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_player_full_hd, "Full HD")
     height >= 700 -> "HD"
     height > 0 -> "SD"
     else -> null
@@ -2386,11 +2386,11 @@ private fun qualityName(height: Int): String? = when {
 private fun SleepTimerDialog(onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 380.dp) {
-        LiveText("Sleep timer", size = 20.sp, weight = FontWeight.Bold)
-        LiveText("Stops playback after", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_sleep_timer, "Sleep timer"), size = 20.sp, weight = FontWeight.Bold)
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_sleep_hint, "Stops playback after"), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            MenuItem("Off", Modifier.focusRequester(first)) { onPick(null) }
+            MenuItem(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_gear_off, "Off"), Modifier.focusRequester(first)) { onPick(null) }
             listOf(15, 30, 45, 60, 90, 120).forEach { m ->
                 MenuItem(if (m < 60) "$m minutes" else if (m == 60) "1 hour" else "${m / 60.0} hours".replace(".0 ", " ")) { onPick(m) }
             }

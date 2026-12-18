@@ -3857,12 +3857,12 @@
     <string name="youtube_continue_watching_video">YouTube video</string>
     <string name="youtube_continue_unavailable">Couldn\'t open this YouTube video right now.</string>
     <string name="youtube_settings_continue_watching_on_home">Continue watching on Home</string>
-    <string name="youtube_settings_continue_watching_on_home_desc">Show videos you started on the YouTube page in their own row on Nuvio\'s Home screen.</string>
-    <string name="iptv_transfer_generate_title">Move this profile to another Nuvio account</string>
+    <string name="youtube_settings_continue_watching_on_home_desc">Show videos you started on the YouTube page in their own row on Mosaic\'s Home screen.</string>
+    <string name="iptv_transfer_generate_title">Move this profile to another Mosaic account</string>
     <string name="iptv_transfer_generate_desc">Create a one-time code to move this profile\'s Live TV setup. The code expires after 15 minutes.</string>
     <string name="iptv_transfer_generate_action">Generate code</string>
     <string name="iptv_transfer_redeem_title">Move Live TV setup to this account</string>
-    <string name="iptv_transfer_redeem_desc">Enter a one-time code from a secondary profile on another Nuvio account.</string>
+    <string name="iptv_transfer_redeem_desc">Enter a one-time code from a secondary profile on another Mosaic account.</string>
     <string name="iptv_transfer_redeem_action">Redeem code</string>
     <string name="iptv_transfer_code_title">One-time transfer code</string>
     <string name="iptv_transfer_code_display">%1$s\n\nEnter this code on the receiving account within 15 minutes. It moves only Live TV setup.</string>
@@ -4024,7 +4024,7 @@
     <string name="music_search_listening">Listening…</string>
     <string name="music_search_voice_no_catch">Didn\'t catch that. Press Voice and try again.</string>
     <string name="music_search_voice_failed">Voice search isn\'t working right now. Type with the keyboard or your phone.</string>
-    <string name="music_search_voice_mic_denied">Allow the microphone for Nuvio to use voice search.</string>
+    <string name="music_search_voice_mic_denied">Allow the microphone for Mosaic to use voice search.</string>
     <string name="music_search_dictate_hint">Hold the mic button on your remote and speak, then press OK.</string>
     <string name="music_home_pinned">Pinned</string>
     <string name="music_home_pinned_sub">Hold OK on anything to pin it here</string>

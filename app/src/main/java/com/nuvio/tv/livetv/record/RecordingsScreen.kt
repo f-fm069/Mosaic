@@ -590,7 +590,7 @@ fun RecordingsScreen(
         val ruleDetail = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_rule_detail, r.channel.name)
             else (if (r.newOnly) "Only airings the guide marks as NEW on " else "Every episode on ") + r.channel.name +
                 " (repeats of episodes already recorded are skipped). Stopping it also cancels the airings it set that haven't started; what's recorded is kept."
-        val stopLabel = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_stop) else "Stop Recording Series"
+        val stopLabel = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_stop) else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_rec_stop_series, "Stop Recording Series")
         val keepLabel = if (r.matchKeyword) recContext.getString(R.string.iptv_keyword_recording_keep) else "Episodes to Keep"
         // Backup channels: the same channel in other playlists, for when catch-up fails here.
         var backupCopies by remember(r.id) { mutableStateOf<List<SeriesBackupCopy>?>(null) }

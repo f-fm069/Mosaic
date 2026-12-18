@@ -477,8 +477,8 @@
     <string name="advanced_section_dv_diagnostics" translatable="false">DV Diagnostics</string>
     <string name="advanced_fast_horizontal_navigation">التنقل الأفقي السريع</string>
     <string name="advanced_fast_horizontal_navigation_subtitle">زيادة سرعة تكرار أزرار الاتجاهات (D-pad) في الصفوف مع إبقاء تقييد التكرار مفعّلًا.</string>
-    <string name="advanced_nuvio_focus_scroll">تمرير التركيز في Nuvio</string>
-    <string name="advanced_nuvio_focus_scroll_subtitle">استخدام حركة تمرير التركيز وموضعه المخصّصَين في Nuvio في جميع واجهات التطبيق.</string>
+    <string name="advanced_nuvio_focus_scroll">تمرير التركيز في Mosaic</string>
+    <string name="advanced_nuvio_focus_scroll_subtitle">استخدام حركة تمرير التركيز وموضعه المخصّصَين في Mosaic في جميع واجهات التطبيق.</string>
     <string name="advanced_rgb565">فك ترميز صور RGB565</string>
     <string name="advanced_rgb565_subtitle">استخدام ألوان 16 بت تستهلك ذاكرة أقل للصور غير الشفافة المؤهلة. تغيير هذا الخيار يعيد تشغيل التطبيق.</string>
     <string name="advanced_hardware_bitmaps">فك ترميز الصور بالعتاد</string>
@@ -523,10 +523,10 @@
     <string name="supporters_contributors_title">الداعمون والمساهمون</string>
     <string name="supporters_contributors_subtitle">داعمو Mosaic والمساهمون في تطويره للتلفاز والهاتف.</string>
     <string name="supporters_contributors_supporters_copy">يساعد الداعمون والمتبرعون على استمرار المشروع وتمويل بنيته التحتية وإتاحة تطوير ميزات طموحة.</string>
-    <string name="supporters_contributors_donate_copy">سيبقى Nuvio مجانيًا ومفتوح المصدر، وإذا أردت دعم المشروع يمكنك المساهمة في تغطية تكاليف التطوير والبنية التحتية.</string>
-    <string name="supporters_contributors_donate_button">ادعم Nuvio</string>
-    <string name="supporters_contributors_qr_title">امسح لدعم Nuvio</string>
-    <string name="supporters_contributors_qr_subtitle">افتح الرابط على هاتفك لدعم Nuvio.</string>
+    <string name="supporters_contributors_donate_copy">سيبقى Mosaic مجانيًا ومفتوح المصدر، وإذا أردت دعم المشروع يمكنك المساهمة في تغطية تكاليف التطوير والبنية التحتية.</string>
+    <string name="supporters_contributors_donate_button">ادعم Mosaic</string>
+    <string name="supporters_contributors_qr_title">امسح لدعم Mosaic</string>
+    <string name="supporters_contributors_qr_subtitle">افتح الرابط على هاتفك لدعم Mosaic.</string>
     <string name="supporters_contributors_qr_hint">وجه كاميرتك نحو رمز QR أو استخدم الزر أدناه.</string>
     <string name="supporters_contributors_back_button">العودة إلى التفاصيل</string>
     <string name="supporters_tab">الداعمون</string>
@@ -611,9 +611,9 @@
     <string name="autoplay_fallback_next_source_blocked_by_engine_switch">عطّل التبديل التلقائي للمحرك عند خطأ البدء لاستخدام هذا الخيار.</string>
     <string name="player_error_source_startup_timeout">لم يبدأ المصدر خلال %1$d ثانية.</string>
     <string name="playback_release_decoder_on_background">تحرير فك الترميز في الخلفية</string>
-    <string name="playback_release_decoder_on_background_sub">تحرير فك ترميز الفيديو عند انتقال Nuvio إلى الخلفية. فعّل هذا الخيار إذا فشل التشغيل بسبب خطأ في فك الترميز بعد العودة إلى التطبيق. يُعاد تحميل المشغّل عند العودة، وكذلك بعد شاشة التوقف.</string>
-    <string name="playback_engine_exoplayer_desc">أفضل توافق مع ميزات Nuvio الحالية.</string>
-    <string name="playback_engine_mvplayer_desc">يستخدم libmpv مع عناصر تحكم Nuvio (OSD). تجريبي.</string>
+    <string name="playback_release_decoder_on_background_sub">تحرير فك ترميز الفيديو عند انتقال Mosaic إلى الخلفية. فعّل هذا الخيار إذا فشل التشغيل بسبب خطأ في فك الترميز بعد العودة إلى التطبيق. يُعاد تحميل المشغّل عند العودة، وكذلك بعد شاشة التوقف.</string>
+    <string name="playback_engine_exoplayer_desc">أفضل توافق مع ميزات Mosaic الحالية.</string>
+    <string name="playback_engine_mvplayer_desc">يستخدم libmpv مع عناصر تحكم Mosaic (OSD). تجريبي.</string>
     <string name="playback_section_subtitles">الترجمة</string>
     <string name="playback_section_subtitles_desc">اللغة والمظهر ووضع العرض.</string>
     <string name="playback_afr_off">معطّل</string>
@@ -1322,7 +1322,7 @@
     <string name="trakt_stat_watched_hours">ساعات المشاهدة</string>
     <string name="trakt_disconnect">قطع الاتصال</string>
     <string name="trakt_disconnect_title">قطع اتصال Trakt؟</string>
-    <string name="trakt_disconnect_subtitle">سيُفصَل حساب Trakt عن Nuvio.</string>
+    <string name="trakt_disconnect_subtitle">سيُفصَل حساب Trakt عن Mosaic.</string>
     <string name="trakt_login">تسجيل الدخول</string>
     <string name="trakt_retry">إعادة المحاولة</string>
     <string name="trakt_back">رجوع</string>
@@ -1455,7 +1455,7 @@
     <string name="profile_pin_overlay_set_support">يلزم إدخال رمز PIN قبل فتح هذا الملف الشخصي.</string>
     <string name="profile_pin_overlay_confirm_support">أعد إدخال الأرقام الأربعة نفسها لإنهاء الإعداد.</string>
     <string name="profile_pin_overlay_mismatch">رموز PIN غير متطابقة. أدخل رمزًا جديدًا مرة أخرى.</string>
-    <string name="profile_pin_overlay_forgot_hint">نسيت رمز PIN؟ أعد تعيينه من حسابك على موقع Nuvio.</string>
+    <string name="profile_pin_overlay_forgot_hint">نسيت رمز PIN؟ أعد تعيينه من حسابك على موقع Mosaic.</string>
     <string name="profile_pin_overlay_back_hint">اضغط زر الرجوع للإلغاء</string>
 
 
@@ -1475,7 +1475,7 @@
     <string name="addon_installing">جارٍ التثبيت</string>
     <string name="addon_install_btn">تثبيت</string>
     <string name="addon_install_success">تم تثبيت %1$s</string>
-    <string name="addon_tracking_consent_body">%1$s إضافة تتبّع. سيرسل Nuvio إليها نشاطك: ما تشغّله وتوقفه مؤقتًا وتنهيه مع موضع التشغيل، وما تضيفه إلى مكتبتك أو تزيله منها، وما تعلّمه كمُشاهَد أو غير مُشاهَد. تنتقل هذه البيانات خارج نطاق Nuvio، وتخضع لمعالجة مطوّر الإضافة والخدمة التي تتصل بها.</string>
+    <string name="addon_tracking_consent_body">%1$s إضافة تتبّع. سيرسل Mosaic إليها نشاطك: ما تشغّله وتوقفه مؤقتًا وتنهيه مع موضع التشغيل، وما تضيفه إلى مكتبتك أو تزيله منها، وما تعلّمه كمُشاهَد أو غير مُشاهَد. تنتقل هذه البيانات خارج نطاق Mosaic، وتخضع لمعالجة مطوّر الإضافة والخدمة التي تتصل بها.</string>
     <string name="addon_tracking_consent_cancel">إلغاء</string>
     <string name="addon_tracking_consent_checkbox">أوافق على مشاركة نشاط مشاهدتي ومكتبتي مع هذه الإضافة</string>
     <string name="addon_tracking_consent_checked">محدَّد</string>
@@ -2035,7 +2035,7 @@
     <string name="update_unknown_sources">اسمح بتثبيت التطبيقات من مصادر غير معروفة للمتابعة.</string>
     <!-- AccountScreen -->
     <string name="account_title">الحساب</string>
-    <string name="account_sign_in_description">سجّل دخولك لمزامنة مكتبتك وتقدّم مشاهدتك وإضافاتك وملحقاتك عبر أجهزتك. تعتمد مزامنة المكتبة على Nuvio Sync عند عدم اتصال Trakt، بينما يمكن مزامنة تقدّم المشاهدة عبر Trakt أو Nuvio Sync.</string>
+    <string name="account_sign_in_description">سجّل دخولك لمزامنة مكتبتك وتقدّم مشاهدتك وإضافاتك وملحقاتك عبر أجهزتك. تعتمد مزامنة المكتبة على Mosaic Sync عند عدم اتصال Trakt، بينما يمكن مزامنة تقدّم المشاهدة عبر Trakt أو Mosaic Sync.</string>
     <string name="account_sync_code_title">رمز المزامنة</string>
     <string name="account_sync_code_description">المزامنة عبر الأجهزة دون إنشاء حساب.</string>
     <string name="account_linked_devices">الأجهزة المرتبطة (%1$d)</string>
@@ -2798,7 +2798,7 @@
     <string name="appearance_settings_style">نمط الإعدادات</string>
     <string name="appearance_settings_style_subtitle">اختر طريقة عرض شاشات الإعدادات</string>
     <string name="appearance_launcher_artwork">صورة التطبيق في المشغّل</string>
-    <string name="appearance_launcher_artwork_subtitle">اختر شكل ظهور Nuvio على الشاشة الرئيسية للتلفاز</string>
+    <string name="appearance_launcher_artwork_subtitle">اختر شكل ظهور Mosaic على الشاشة الرئيسية للتلفاز</string>
     <string name="ambient_mode_title">الوضع المحيطي</string>
     <string name="ambient_mode_subtitle">عرض صور من قوائمك عندما لا يُستخدم التلفاز</string>
     <string name="ambient_mode_enabled_subtitle">ملء الشاشة بالخلفيات بعد فترة من عدم استخدام جهاز التحكم</string>
@@ -2818,7 +2818,7 @@
     <string name="appearance_app_icon_picker_title">اختر أيقونة التطبيق والبانر</string>
     <string name="appearance_app_icon_picker_subtitle">كل نمط يشمل أيقونة مربعة مطابقة وبانرًا للتلفاز</string>
     <string name="appearance_app_icon_confirmation_title">تغيير أيقونة التطبيق؟</string>
-    <string name="appearance_app_icon_confirmation_message">عند التبديل إلى %1$s سيُغلق Nuvio. وقد يحتاج بانر التلفاز إلى إعادة تشغيل الجهاز قبل تحديثه. اضغط زر موافق للمتابعة.</string>
+    <string name="appearance_app_icon_confirmation_message">عند التبديل إلى %1$s سيُغلق Mosaic. وقد يحتاج بانر التلفاز إلى إعادة تشغيل الجهاز قبل تحديثه. اضغط زر موافق للمتابعة.</string>
     <string name="appearance_app_icon_change_failed">تعذّر تغيير الأيقونة والبانر. حاول مرة أخرى.</string>
     <string name="appearance_app_icon_original">الأصلي</string>
     <string name="appearance_app_icon_arctic_blue">أزرق قطبي</string>
@@ -3169,10 +3169,10 @@
     <string name="simkl_status_waiting">بانتظار موافقة Simkl\u2026</string>
     <string name="simkl_sync_info_action">كيف تعمل المزامنة</string>
     <string name="simkl_sync_info_activity">يتحقق كل تحديث أولًا مما إذا كان Simkl يبلغ عن تغييرات وينزل التحديثات فقط. هذا يتبع قواعد واجهة Simkl البرمجية ويقلل استهلاك البيانات غير الضروري ويساعد في إبقاء الخدمة مستقرة.</string>
-    <string name="simkl_sync_info_description">يتحقق Nuvio تلقائيًا من Simkl مرة كل %1$d دقيقة على الأكثر. وقد تتأخر التغييرات التي تُجرى عبر تطبيق آخر أو موقع Simkl بالمدة نفسها قبل أن تظهر.</string>
+    <string name="simkl_sync_info_description">يتحقق Mosaic تلقائيًا من Simkl مرة كل %1$d دقيقة على الأكثر. وقد تتأخر التغييرات التي تُجرى عبر تطبيق آخر أو موقع Simkl بالمدة نفسها قبل أن تظهر.</string>
     <string name="simkl_sync_info_docs">قراءة دليل مزامنة Simkl</string>
     <string name="simkl_sync_info_library_statuses">المسلسلات المدرجة في قائمة متوقف مؤقتًا أو قائمة متروك في Simkl تُخفى من متابعة المشاهدة، وتبقى مخفية ما دامت في أيٍّ من القائمتين.</string>
-    <string name="simkl_sync_info_manual">التغييرات التي تجريها في Nuvio تُرسل إلى Simkl فورًا. واستخدم مزامنة الآن إذا أردت أن يتحقق Nuvio من التغييرات الواردة من Simkl في وقت أقرب.</string>
+    <string name="simkl_sync_info_manual">التغييرات التي تجريها في Mosaic تُرسل إلى Simkl فورًا. واستخدم مزامنة الآن إذا أردت أن يتحقق Mosaic من التغييرات الواردة من Simkl في وقت أقرب.</string>
     <string name="simkl_sync_info_title">كيف تعمل مزامنة Simkl</string>
     <string name="simkl_sync_now">مزامنة الآن</string>
     <string name="simkl_user_fallback">مستخدم Simkl</string>
@@ -3360,8 +3360,8 @@
     <string name="licenses_attributions_haze_body">يُستخدم لتأثيرات تمويه الخلفية. من إنشاء Chris Banes. مرخّص بموجب رخصة Apache، الإصدار 2.0.</string>
     <string name="advanced_section_startup">بدء التشغيل والخروج</string>
     <string name="advanced_section_network_tests">اختبارات الشبكة</string>
-    <string name="supporter_membership_title">عضوية داعم Nuvio</string>
-    <string name="supporter_membership_description">دعم Nuvio يساعد في تغطية البنية التحتية والتطوير المستمر مع بقاء التجربة الأساسية مجانية للجميع.</string>
+    <string name="supporter_membership_title">عضوية داعم Mosaic</string>
+    <string name="supporter_membership_description">دعم Mosaic يساعد في تغطية البنية التحتية والتطوير المستمر مع بقاء التجربة الأساسية مجانية للجميع.</string>
     <string name="supporter_membership_view">عرض العضوية</string>
     <string name="supporter_membership_manage">إدارة العضوية</string>
     <string name="supporter_membership_refresh">تحديث</string>

@@ -165,14 +165,14 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                 SportsAction("‹  Sports", onClick = onClose)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    LiveText("Follow Teams & Leagues", size = 26.sp, weight = FontWeight.Black)
+                    LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow_teams, "Follow Teams & Leagues"), size = 26.sp, weight = FontWeight.Black)
                     LiveText(
                         "Teams: their games, reminders and scoring alerts. Leagues: their schedule on My Sports.",
                         color = colors.TextSecondary, size = 13.sp
                     )
                 }
                 SportsAction(
-                    text = if (query.isBlank()) "Search teams and leagues" else query,
+                    text = if (query.isBlank()) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_search_hint, "Search teams and leagues") else query,
                     modifier = Modifier.width(280.dp).focusRequester(searchReq),
                     onClick = { showSearch = true }
                 )
@@ -183,9 +183,9 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
             }
             if (showSearch) {
                 com.nuvio.tv.livetv.ui.TextInputDialog(
-                    title = "Search teams and leagues",
+                    title = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_search_hint, "Search teams and leagues"),
                     initial = query,
-                    hint = "Search teams and leagues",
+                    hint = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_search_hint, "Search teams and leagues"),
                     confirmLabel = "Search",
                     onDismiss = { showSearch = false },
                     onConfirm = { text -> query = text; showSearch = false }
@@ -329,7 +329,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                                     "or follow a name to catch shows that mention a driver or fighter.",
                                 color = colors.TextSecondary, size = 13.sp, maxLines = 4
                             )
-                            teams == null -> LiveText("Getting the teams…", color = colors.TextSecondary, size = 13.sp)
+                            teams == null -> LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_getting_teams, "Getting the teams…"), color = colors.TextSecondary, size = 13.sp)
                             league.national && teams.orEmpty().isNotEmpty() -> Column(Modifier.weight(1f)) {
                                 LiveText(
                                     if (league.women) "Countries: follow one to see all its games, from friendlies and the Nations League to the Euros and the World Cup."
@@ -348,7 +348,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                                 Spacer(Modifier.height(8.dp))
                                 TeamGrid(teams.orEmpty(), follows, viewModel, showLeague = false, modifier = Modifier.weight(1f))
                             }
-                            teams.orEmpty().isEmpty() -> LiveText("Couldn't get this league's teams. Try again in a little while.", color = colors.TextSecondary, size = 13.sp)
+                            teams.orEmpty().isEmpty() -> LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_teams_failed, "Couldn't get this league's teams. Try again in a little while."), color = colors.TextSecondary, size = 13.sp)
                             else -> TeamGrid(teams.orEmpty(), follows, viewModel, showLeague = false, modifier = Modifier.weight(1f))
                         }
                     }
@@ -363,10 +363,10 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
         onDismiss = { showExclusions = false })
     if (askWord) {
         TextInputDialog(
-            title = "Follow a name",
+            title = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow_name, "Follow a name"),
             initial = "",
-            hint = "A player, driver, fighter or team",
-            confirmLabel = "Follow",
+            hint = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_person_hint, "A player, driver, fighter or team"),
+            confirmLabel = com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow, "Follow"),
             onDismiss = { askWord = false },
             onConfirm = { w ->
                 askWord = false
@@ -493,7 +493,7 @@ private fun FollowingBar(follows: SportsFollows, viewModel: SportsViewModel, fir
             LiveText("FOLLOWING · ${entries.size}", color = colors.TextTertiary, size = 10.sp, weight = FontWeight.ExtraBold)
             Spacer(Modifier.width(10.dp))
             if (entries.isEmpty()) {
-                LiveText("Nothing yet: pick a team below.", color = colors.TextSecondary, size = 12.sp)
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_nothing_pick_team, "Nothing yet: pick a team below."), color = colors.TextSecondary, size = 12.sp)
             } else {
                 LazyRow(Modifier.weight(1f).keepFocusWhileHeld(vertical = false), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(entries.size, key = { entries[it].key }) { i ->
@@ -509,7 +509,7 @@ private fun FollowingBar(follows: SportsFollows, viewModel: SportsViewModel, fir
             }
         }
         if (entries.isNotEmpty()) {
-            LiveText("OK on one to stop following it", color = colors.TextTertiary, size = 10.sp, modifier = Modifier.padding(start = 12.dp, top = 3.dp))
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_ok_stop_following, "OK on one to stop following it"), color = colors.TextTertiary, size = 10.sp, modifier = Modifier.padding(start = 12.dp, top = 3.dp))
         }
     }
 }
@@ -720,14 +720,14 @@ private fun ArrangeDialog(follows: SportsFollows, viewModel: SportsViewModel, on
     }
     LaunchedEffect(Unit) { delay(90); keys.firstOrNull()?.let { runCatching { req("down#$it").requestFocus() } } }
     SportsDialog(onDismiss = onDismiss, width = 620.dp) {
-        LiveText("Arrange My Sports", size = 18.sp, weight = FontWeight.Bold)
+        LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_arrange_my_sports, "Arrange My Sports"), size = 18.sp, weight = FontWeight.Bold)
         LiveText(
             "The order of the rows on My Sports. Live & Upcoming always comes first.",
             color = SportsLook.Dim, size = 12.sp, maxLines = 2
         )
         Spacer(Modifier.height(10.dp))
         if (keys.isEmpty()) {
-            LiveText("Follow some teams or leagues first.", color = SportsLook.Dim, size = 13.sp)
+            LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow_first, "Follow some teams or leagues first."), color = SportsLook.Dim, size = 13.sp)
         }
         LazyColumn(state = listState, modifier = Modifier.heightIn(max = 340.dp).keepFocusWhileHeld(horizontal = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(keys.size, key = { keys[it] }) { i ->
