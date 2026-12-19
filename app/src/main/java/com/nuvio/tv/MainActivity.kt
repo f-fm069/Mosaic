@@ -3333,6 +3333,12 @@ private fun navigateToDrawerRoute(
             // Settings opens on top of the section it came from, so Back returns to that section.
             navController.navigate(targetRoute) { launchSingleTop = true }
         } else {
+            // Mosaic: Settings (e.g. "Listen verwalten") sits on top of the section it was opened
+            // from. Leaving it via the menu closes it first, so that section isn't saved (and later
+            // restored) with Settings still on top of it.
+            if (navController.currentDestination?.route == Screen.Settings.route) {
+                navController.popBackStack()
+            }
             navController.navigate(targetRoute) {
                 popUpTo(navController.graph.startDestinationId) {
                     saveState = true
