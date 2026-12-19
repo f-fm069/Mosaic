@@ -142,7 +142,7 @@ data class Standings(
             g.parent == null && g.short != null -> g.short
             else -> shortGroupName(g.name)
         }
-        return ordinal(r.pos) + " in " + where
+        return if (java.util.Locale.getDefault().language == "de") "${r.pos}. in der $where" else ordinal(r.pos) + " in " + where
     }
 
     /**

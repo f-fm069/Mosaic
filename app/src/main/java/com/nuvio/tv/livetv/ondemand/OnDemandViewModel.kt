@@ -374,12 +374,12 @@ class OnDemandViewModel @Inject constructor(
         // Adult titles never open Nuvio's details page (which would put them in Continue watching).
         if (repository.isAdult(item)) return OnDemandTarget.Provider(item)
         val type = if (item.kind == VodKind.SERIES) "series" else "movie"
-        // The catalog search and the TMDB id lookup run at the same time, and neither may hold
-        // the screen up for long: past a few seconds we open with whatever we have.
+        // The catalog search and the TMDB id lookup run at the same time. Mosaic: they get more time
+        // (8 s) so more titles open Nuvio's big details page; only without a match the provider's window opens.
         val (hit, imdb) = kotlinx.coroutines.coroutineScope {
-            val idJob = async { kotlinx.coroutines.withTimeoutOrNull(3_000) { imdbFor(item) } }
+            val idJob = async { kotlinx.coroutines.withTimeoutOrNull(8_000) { imdbFor(item) } }
             val hitJob = async {
-                kotlinx.coroutines.withTimeoutOrNull(4_000) { matchAny(item, urgent = true) }
+                kotlinx.coroutines.withTimeoutOrNull(8_000) { matchAny(item, urgent = true) }
             }
             hitJob.await() to idJob.await()
         }

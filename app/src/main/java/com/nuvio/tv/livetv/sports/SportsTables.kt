@@ -231,7 +231,7 @@ internal fun TablesPage(
     // beside it.
     Box(Modifier.fillMaxSize()) {
         if (videoOn) {
-            Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+            Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
                 header()
                 Spacer(Modifier.height(SportsSpace.RowGap))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -251,7 +251,7 @@ internal fun TablesPage(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+            Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
                 header()
                 Spacer(Modifier.height(SportsSpace.RowGap))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -266,7 +266,7 @@ internal fun TablesPage(
         LiveText(
             "OK on a team: its card  ·  ◀ ▶ on the leagues: another table",
             color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 8.dp)
         )
     }
 }
@@ -398,7 +398,7 @@ private fun TableView(
             Spacer(Modifier.width(POS_W))
             LiveText(if (table.kind == StandingsKind.RACING) "DRIVER" else "TEAM", color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, modifier = Modifier.weight(1f).padding(start = 30.dp))
             columns.forEach { c ->
-                LiveText(c.label, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, align = TextAlign.End, modifier = Modifier.width(cellWidth(c.key)))
+                LiveText(columnLabelDe(c.label), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, align = TextAlign.End, modifier = Modifier.width(cellWidth(c.key)))
             }
             if (showForm) LiveText(stringResource(R.string.iptv_sports_last_5), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, align = TextAlign.End, modifier = Modifier.width(FORM_W + 8.dp))
         }

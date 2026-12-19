@@ -285,7 +285,7 @@ internal fun SportsBadge(text: String, background: Color, color: Color, modifier
  * Same height as the other badges (the border takes the place of some padding).
  */
 @Composable
-internal fun PlayingBadge(color: Color = NuvioTheme.colors.Secondary, text: String = "▶ PLAYING", modifier: Modifier = Modifier) {
+internal fun PlayingBadge(color: Color = NuvioTheme.colors.Secondary, text: String = com.nuvio.tv.core.ui.tr("▶ PLAYING", "▶ LÄUFT"), modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(5.dp)
     LiveText(
         text,
@@ -416,8 +416,8 @@ internal fun StateBadge(ev: SportsEvent, playing: Boolean, use24h: Boolean) {
     when {
         playing -> PlayingBadge()
         ev.state == GameState.LIVE -> SportsBadge("● LIVE", SportsLook.Live, Color.White)
-        ev.state == GameState.POST -> SportsBadge("FINAL", Color.White.copy(alpha = 0.12f), Color.White)
-        ev.state == GameState.OFF -> SportsBadge((ev.status ?: "POSTPONED").uppercase(), Color(0x33FF8A80), Color(0xFFFF8A80))
+        ev.state == GameState.POST -> SportsBadge(com.nuvio.tv.core.ui.tr("FINAL", "ENDE"), Color.White.copy(alpha = 0.12f), Color.White)
+        ev.state == GameState.OFF -> SportsBadge((ev.status ?: com.nuvio.tv.core.ui.tr("POSTPONED", "VERSCHOBEN")).uppercase(), Color(0x33FF8A80), Color(0xFFFF8A80))
         // Set to record: the start time, and REC under it.
         isRecording(ev) -> Column(horizontalAlignment = Alignment.End) {
             SportsBadge(startLabel(ev, use24h), Color.White.copy(alpha = 0.10f), Color.White)
@@ -1083,7 +1083,7 @@ internal fun SportsChannelRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LiveText(name, modifier = Modifier.weight(1f, fill = false), color = ink, size = 13.sp, weight = FontWeight.ExtraBold, maxLines = 1)
                     when {
-                        starting && !playing -> { Spacer(Modifier.width(7.dp)); PlayingBadge(accent, text = "STARTING…") }
+                        starting && !playing -> { Spacer(Modifier.width(7.dp)); PlayingBadge(accent, text = com.nuvio.tv.core.ui.tr("STARTING…", "STARTET…")) }
                         playing -> { Spacer(Modifier.width(7.dp)); PlayingBadge(accent) }
                         // The guide line already says whether it's on: the badge only flags a guess.
                         m.sure && withGuide -> Unit
@@ -1345,4 +1345,21 @@ internal fun Modifier.keepFocusWhileHeld(horizontal: Boolean = true, vertical: B
             }
         }
         .focusGroup()
+}
+
+
+/** Mosaic: German short headers for standings columns (P, W, D, L, GD, PTS…); other labels unchanged. */
+internal fun columnLabelDe(label: String): String {
+    if (java.util.Locale.getDefault().language != "de") return label
+    return when (label.uppercase()) {
+        "P", "GP", "MP" -> "Sp."
+        "W" -> "S"
+        "D" -> "U"
+        "L" -> "N"
+        "GD" -> "TD"
+        "PTS" -> "Pkt."
+        "GF" -> "T"
+        "GA" -> "GT"
+        else -> label
+    }
 }

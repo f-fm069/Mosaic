@@ -1406,6 +1406,7 @@ private fun LiveTvGuideScreenBody(
                 },
                 onRecordings = onOpenRecordings,
                 onMultiview = onOpenMultiview,
+                onPreviewOpen = { returnToPlaying() },
                 playlistName = if (settings.showPlaylistInInfo) headerChannel?.sourceId?.let { playlistNames[it] } else null,
                 settings = settings,
                 now = now,
@@ -1424,7 +1425,7 @@ private fun LiveTvGuideScreenBody(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(start = 56.dp)
+                    .padding(start = 24.dp)
             ) {
                 // As wide as the longest group name needs, up to the full width (190dp) and never
                 // below a small minimum. Based on every group, so it doesn't move while browsing.
@@ -3066,12 +3067,14 @@ private fun GuideHeader(
     onGearDown: () -> Unit = {},
     /** Opens Recordings (the ● beside the ⚙). */
     onRecordings: () -> Unit = {},
-    onMultiview: () -> Unit = {}
+    onMultiview: () -> Unit = {},
+    /** Mosaic: OK on the preview window opens what plays there in full screen. */
+    onPreviewOpen: () -> Unit = {}
 ) {
     if (!settings.showProgramDetails && !showPreview) {
         Row(
             // Info panel and preview both off: just a slim bar with the clock.
-            modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 24.dp, top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_settings_live_tv, "Live TV"), size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -3099,7 +3102,7 @@ private fun GuideHeader(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (small) 116.dp else 176.dp)
-            .padding(start = 56.dp, end = 24.dp, top = if (small) 12.dp else 20.dp, bottom = if (small) 4.dp else 6.dp)
+            .padding(start = 24.dp, end = 24.dp, top = if (small) 12.dp else 20.dp, bottom = if (small) 4.dp else 6.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(if (small) 16.dp else 20.dp))
             .padding(horizontal = 18.dp, vertical = if (small) 8.dp else 14.dp),
@@ -3243,16 +3246,32 @@ private fun GuideHeader(
         }
         // Preview only (info panel off): keep it at the right, as usual.
         if (showPreview) {
+            // Mosaic: the preview can be selected (Right from the ⚙); OK opens it in full screen.
+            var previewFocused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(liveCorner()))
-                    .background(Color.Black)
+                    .background(if (previewFocused) Color.White else Color.Black)
+                    .onFocusChanged { previewFocused = it.isFocused }
+                    .onPreviewKeyEvent { e ->
+                        if (e.key == Key.DirectionDown) {
+                            if (e.type == KeyEventType.KeyDown) onGearDown()
+                            true
+                        } else false
+                    }
+                    .clickable(
+                        interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        enabled = playingKey != null,
+                        onClick = onPreviewOpen
+                    )
             ) {
                 // The video itself is drawn by the guide, over this spot (one view for the
                 // preview and full screen); this just reports where the preview window is.
-                Box(Modifier.fillMaxSize().onGloballyPositioned { onPreviewBounds(it.boundsInRoot()) })
+                // Mosaic: 3 dp inside, so the white frame of a selected preview stays visible.
+                Box(Modifier.fillMaxSize().padding(3.dp).onGloballyPositioned { onPreviewBounds(it.boundsInRoot()) })
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onPreviewBounds(null) } }
                 val overlay = when {
                     playingKey == null -> com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_press_ok_preview, "Press OK on a channel to preview")

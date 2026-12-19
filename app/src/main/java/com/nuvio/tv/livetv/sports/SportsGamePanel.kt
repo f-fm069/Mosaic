@@ -140,7 +140,7 @@ internal fun LiveGamePanel(
     val catchingUp = extras == null && held != null
     val extrasTabs = gameExtrasTabs(game, extras ?: held, settings, inPanel = true)
     val tabs = buildList {
-        if (!settings.hideScores && live != null) add(PanelTab(GamePanelTab.TABLE, "Live table") { LiveTableView(live, game.leagueId) })
+        if (!settings.hideScores && live != null) add(PanelTab(GamePanelTab.TABLE, com.nuvio.tv.core.ui.tr("Live table", "Live-Tabelle")) { LiveTableView(live, game.leagueId) })
         val moments = extras?.moments.orEmpty()
         val incidents = extras?.incidents.orEmpty()
         if (!settings.hideScores && (moments.isNotEmpty() || incidents.isNotEmpty() || plays.isNotEmpty()))
@@ -310,7 +310,7 @@ private fun LiveTableView(t: LiveTable, leagueId: String) {
             if (t.liveGames > 0) "If every game ended now · ${t.title}" else t.title,
             color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f)
         )
-        if (t.liveGames > 0) LiveText("▲▼ places moved", color = SportsLook.Dim, size = 11.sp)
+        if (t.liveGames > 0) LiveText(com.nuvio.tv.core.ui.tr("▲▼ places moved", "▲▼ Plätze verändert"), color = SportsLook.Dim, size = 11.sp)
     }
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -318,7 +318,7 @@ private fun LiveTableView(t: LiveTable, leagueId: String) {
         Spacer(Modifier.width(18.dp))
         LiveText("TEAM", color = SportsLook.Dim, size = 10.sp, weight = FontWeight.Black, modifier = Modifier.weight(1f))
         listOf("P", "GD", "PTS").forEach {
-            LiveText(it, color = SportsLook.Dim, size = 10.sp, weight = FontWeight.Black, modifier = Modifier.width(38.dp), align = TextAlign.End)
+            LiveText(columnLabelDe(it), color = SportsLook.Dim, size = 10.sp, weight = FontWeight.Black, modifier = Modifier.width(38.dp), align = TextAlign.End)
         }
     }
     Spacer(Modifier.height(2.dp))
@@ -568,7 +568,7 @@ internal fun GoalPopup(ev: SportsEvent, team: TeamInfo, table: LiveTable?, modif
                 LiveText("Live table: ${row.name}$move", color = Color.White, size = 12.sp, weight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
             }
-            LiveText(if (table != null) "OK · Live table" else "OK · Game info", color = NuvioTheme.colors.Secondary, size = 11.sp, weight = FontWeight.Black)
+            LiveText(if (table != null) com.nuvio.tv.core.ui.tr("OK · Live table", "OK · Live-Tabelle") else com.nuvio.tv.core.ui.tr("OK · Game info", "OK · Spielinfo"), color = NuvioTheme.colors.Secondary, size = 11.sp, weight = FontWeight.Black)
         }
     }
 }

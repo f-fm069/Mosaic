@@ -112,10 +112,10 @@ internal fun HubIdlePanel(
     Column(modifier) {
         if (ev == null) {
             Column(Modifier.fillMaxWidth().sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(16.dp)) {
-                LiveText("Pick a game to see it here", color = Color.White, size = 14.sp, weight = FontWeight.Bold)
+                LiveText(com.nuvio.tv.core.ui.tr("Pick a game to see it here", "Wähle ein Spiel, um es hier zu sehen"), color = Color.White, size = 14.sp, weight = FontWeight.Bold)
                 LiveText(
-                    if (settings.tapOpensGameInfo) "Hold OK on a game to watch it here while you browse. OK opens its game stats."
-                    else "OK on a game to watch it here while you browse. Hold OK opens its game stats.",
+                    if (settings.tapOpensGameInfo) com.nuvio.tv.core.ui.tr("Hold OK on a game to watch it here while you browse. OK opens its game stats.", "OK auf einem Spiel halten, um es hier zu sehen, während du stöberst. OK öffnet die Spielstatistik.")
+                    else com.nuvio.tv.core.ui.tr("OK on a game to watch it here while you browse. Hold OK opens its game stats.", "OK auf einem Spiel, um es hier zu sehen, während du stöberst. OK halten öffnet die Spielstatistik."),
                     color = SportsLook.Dim, size = 11.sp,
                 )
             }
@@ -131,13 +131,13 @@ internal fun HubIdlePanel(
         Spacer(Modifier.height(6.dp))
         LiveText(
             when {
-                !hasChannels -> "Add a playlist in Live TV settings to watch games here"
-                ms.isEmpty() && ev.state == GameState.POST -> "Finished  ·  OK: results, highlights and replays"
-                ms.isEmpty() -> "Not found on your channels yet  ·  OK: game page"
-                ms.size == 1 -> if (settings.tapOpensGameInfo) "On ${ms[0].channel.name}  ·  Hold OK to watch it here  ·  OK: game stats"
-                    else "On ${ms[0].channel.name}  ·  OK to watch it here  ·  Hold OK: game stats"
-                else -> if (settings.tapOpensGameInfo) "On ${ms.size} of your channels  ·  Hold OK to watch it here  ·  OK: game stats"
-                    else "On ${ms.size} of your channels  ·  OK to watch it here  ·  Hold OK: game stats"
+                !hasChannels -> com.nuvio.tv.core.ui.tr("Add a playlist in Live TV settings to watch games here", "Füge in den Live-TV-Optionen eine Playlist hinzu, um hier Spiele zu sehen")
+                ms.isEmpty() && ev.state == GameState.POST -> com.nuvio.tv.core.ui.tr("Finished  ·  OK: results, highlights and replays", "Beendet  ·  OK: Ergebnisse, Highlights und Wiederholungen")
+                ms.isEmpty() -> com.nuvio.tv.core.ui.tr("Not found on your channels yet  ·  OK: game page", "Noch auf keinem deiner Sender gefunden  ·  OK: Spielseite")
+                ms.size == 1 -> if (settings.tapOpensGameInfo) com.nuvio.tv.core.ui.tr("On ${ms[0].channel.name}  ·  Hold OK to watch it here  ·  OK: game stats", "Auf ${ms[0].channel.name}  ·  OK halten: hier ansehen  ·  OK: Spielstatistik")
+                    else com.nuvio.tv.core.ui.tr("On ${ms[0].channel.name}  ·  OK to watch it here  ·  Hold OK: game stats", "Auf ${ms[0].channel.name}  ·  OK: hier ansehen  ·  OK halten: Spielstatistik")
+                else -> if (settings.tapOpensGameInfo) com.nuvio.tv.core.ui.tr("On ${ms.size} of your channels  ·  Hold OK to watch it here  ·  OK: game stats", "Auf ${ms.size} deiner Sender  ·  OK halten: hier ansehen  ·  OK: Spielstatistik")
+                    else com.nuvio.tv.core.ui.tr("On ${ms.size} of your channels  ·  OK to watch it here  ·  Hold OK: game stats", "Auf ${ms.size} deiner Sender  ·  OK: hier ansehen  ·  OK halten: Spielstatistik")
             },
             color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold, maxLines = 1,
             modifier = Modifier.padding(start = 4.dp)
@@ -250,19 +250,19 @@ private fun MiniTable(table: Standings, marked: Set<String>, league: League?, mo
         Column {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)) {
                 LiveText(
-                    (league?.name ?: "League") + if (table.kind == StandingsKind.RACING) " standings" else " table",
+                    if (java.util.Locale.getDefault().language == "de") ((league?.name ?: "Liga") + (if (table.kind == StandingsKind.RACING) "-Wertung" else "-Tabelle")) else ((league?.name ?: "League") + (if (table.kind == StandingsKind.RACING) " standings" else " table")),
                     color = Color.White, size = 13.sp, weight = FontWeight.Black
                 )
             }
             Row(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(POS_W))
                 LiveText(
-                    if (table.kind == StandingsKind.RACING) "DRIVER" else "TEAM",
+                    if (table.kind == StandingsKind.RACING) com.nuvio.tv.core.ui.tr("DRIVER", "FAHRER") else com.nuvio.tv.core.ui.tr("TEAM", "TEAM"),
                     color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black,
                     modifier = Modifier.weight(1f).padding(start = 28.dp)
                 )
                 columns.forEach { c ->
-                    LiveText(c.label, color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, align = TextAlign.End, modifier = Modifier.width(cellWidth(c.key)))
+                    LiveText(columnLabelDe(c.label), color = SportsLook.Dim, size = 9.sp, weight = FontWeight.Black, align = TextAlign.End, modifier = Modifier.width(cellWidth(c.key)))
                 }
                 Spacer(Modifier.width(8.dp))
             }

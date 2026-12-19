@@ -1244,8 +1244,7 @@ private fun SportsHub(
                 }
                 // Your leagues' tables.
                 item(key = CHIP_TABLES) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_tables, "Tables"), effectiveChip == CHIP_TABLES, on(CHIP_TABLES), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.EmojiEvents) { pickChip(CHIP_TABLES) } }
-                // Each league's own channel (NFL Network, NBA TV…).
-                item(key = CHIP_NETWORKS) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_league_networks, "League Networks"), effectiveChip == CHIP_NETWORKS, on(CHIP_NETWORKS), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.SettingsInputAntenna) { pickChip(CHIP_NETWORKS) } }
+                // Mosaic: no "Liga-Sender" page (league channels like NFL Network are rare in German playlists).
                 // Sports you follow: My Teams for that sport only.
                 if (followedSports.size > 1) {
                     item(key = "sep1") { ChipGap() }
@@ -1397,7 +1396,7 @@ private fun SportsHub(
             LiveText(
                 sportsOkHint(videoOn, settings.tapOpensGameInfo, throughRow = true),
                 color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 8.dp)
             )
             statusLine()
         }
@@ -1408,7 +1407,7 @@ private fun SportsHub(
     if (videoOn) {
         // The same top bar as every Sports page, then the list with the video window beside it.
         // Stops above the hint line at the bottom, so no game sits behind it.
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
             SportsHubHeader(now, use24h, filters)
             Spacer(Modifier.height(SportsSpace.RowGap))
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -1442,7 +1441,7 @@ private fun SportsHub(
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
             SportsHubHeader(now, use24h, filters)
             Spacer(Modifier.height(SportsSpace.RowGap))
             dayBar(Modifier.fillMaxWidth())
@@ -1454,7 +1453,7 @@ private fun SportsHub(
     LiveText(
         sportsOkHint(videoOn, settings.tapOpensGameInfo, throughRow = false),
         color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-        modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 8.dp)
     )
     statusLine()
     if (leaguesOpen) {
@@ -1489,9 +1488,11 @@ internal fun SportsScoresToggle(
 
 /** The bottom-left OK hint, following the tap/hold swap (and whether the video window is on). */
 private fun sportsOkHint(videoOn: Boolean, tapOpensInfo: Boolean, throughRow: Boolean): String {
-    val watch = "watch it" + if (videoOn) " in the window" else ""
-    val base = if (tapOpensInfo) "OK: game info  ·  Hold OK: $watch" else "OK: $watch  ·  Hold OK: game info"
-    return if (throughRow) "$base  ·  ◀ ▶ through a row" else base
+    val watch = if (videoOn) com.nuvio.tv.core.ui.tr("watch it in the window", "im Fenster ansehen") else com.nuvio.tv.core.ui.tr("watch it", "ansehen")
+    val info = com.nuvio.tv.core.ui.tr("game info", "Spielinfo")
+    val hold = com.nuvio.tv.core.ui.tr("Hold OK", "OK halten")
+    val base = if (tapOpensInfo) "OK: $info  ·  $hold: $watch" else "OK: $watch  ·  $hold: $info"
+    return if (throughRow) "$base  ·  ◀ ▶ " + com.nuvio.tv.core.ui.tr("through a row", "durch die Zeile") else base
 }
 
 /** The top bar of every Sports page: the pages and buttons ([filters]), then the time. */
@@ -2582,7 +2583,7 @@ private fun GamePage(
     // Something playing: the two teams' colours wash across the top of the page and fade into it.
     Box(Modifier.fillMaxSize()) {
     if (showVideo && sides.size == 2) TeamColourWash(sides, Modifier.fillMaxWidth().height(TEAM_WASH_HEIGHT))
-    Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 14.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 28.dp, top = 14.dp)) {
         if (others.size > 1) {
             GamesStrip(others, ev.id, settings.hideScores, use24h, openReq = stripReq,
                 onOpen = { game -> leaveGame { onOpenFromStrip(game) } })

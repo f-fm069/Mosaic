@@ -239,7 +239,7 @@ internal fun MyTeamsRows(
     }
 
     // Stops above the hint line at the bottom, so it never sits over a row.
-    Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
         header()
         // 12dp under the top bar, the same as every Sports page (the bar keeps 2dp of its own).
         Spacer(Modifier.height(SportsSpace.RowGap + SportsSpace.RowPad))
@@ -411,8 +411,8 @@ private fun RowHeader(row: SportsRow, follows: SportsFollows, place: String? = n
         LiveText(
             when (row.kind) {
                 SportsRow.Kind.UPCOMING -> com.nuvio.tv.core.ui.tr("Everything you follow, soonest first", "Alles, dem du folgst, das Nächste zuerst")
-                SportsRow.Kind.LEAGUE -> if (ahead == 1) "1 game ahead" else "$ahead games ahead"
-                else -> if (ahead == 1) "1 game ahead" else "$ahead games ahead"
+                SportsRow.Kind.LEAGUE -> if (ahead == 1) com.nuvio.tv.core.ui.tr("1 game ahead", "1 kommendes Spiel") else com.nuvio.tv.core.ui.tr("$ahead games ahead", "$ahead kommende Spiele")
+                else -> if (ahead == 1) com.nuvio.tv.core.ui.tr("1 game ahead", "1 kommendes Spiel") else com.nuvio.tv.core.ui.tr("$ahead games ahead", "$ahead kommende Spiele")
             },
             color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold
         )
@@ -727,5 +727,5 @@ internal fun ChipGap(width: Dp = 2.dp) {
 private fun gameName(ev: SportsEvent): String {
     val sport = SportsCatalog.league(ev.leagueId)?.sport ?: Sport.OTHER
     val sides = ev.ordered(sport)
-    return if (sides.size == 2) sides.joinToString(if (sport.homeFirst) " v " else " at ") { it.team.name } else ev.title
+    return if (sides.size == 2) sides.joinToString(if (sport.homeFirst) com.nuvio.tv.core.ui.tr(" v ", " – ") else com.nuvio.tv.core.ui.tr(" at ", " @ ")) { it.team.name } else ev.title
 }

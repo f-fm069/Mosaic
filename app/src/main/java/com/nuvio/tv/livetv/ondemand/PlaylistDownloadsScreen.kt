@@ -178,7 +178,7 @@ internal fun PlaylistDownloadsScreen(
                 // While a show's folder is open the page underneath can't take the highlight.
                 .focusProperties { enter = { if (openShow != null) FocusRequester.Cancel else FocusRequester.Default } }
                 .focusGroup()
-                .padding(start = 56.dp, end = 48.dp, top = 32.dp)
+                .padding(start = 24.dp, end = 48.dp, top = 32.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LiveText(stringResource(R.string.iptv_od_downloads), size = 30.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -724,7 +724,7 @@ private fun DownloadShowPage(
             // The highlight stays in the folder (the page underneath sits in the same places).
             .focusProperties { exit = { FocusRequester.Cancel } }
             .focusGroup()
-            .padding(start = 56.dp, end = 48.dp, top = 32.dp),
+            .padding(start = 24.dp, end = 48.dp, top = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(40.dp)
     ) {
         Column(Modifier.width(280.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -243,7 +243,7 @@ internal fun RecordedShowPage(
     Box(Modifier.fillMaxSize().guideBackdrop(backdrop)) {
         com.nuvio.tv.livetv.ui.ThemeGlow(backdrop, Modifier.fillMaxWidth().height(260.dp))
         Row(
-            Modifier.fillMaxSize().padding(start = 56.dp, end = 48.dp, top = 32.dp),
+            Modifier.fillMaxSize().padding(start = 24.dp, end = 48.dp, top = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(40.dp)
         ) {
             // Scrolls when every button is there (Mark All as Watched and Move All to…), so none

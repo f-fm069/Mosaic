@@ -420,7 +420,7 @@ fun CalendarScreen(
             }
             // ---------------------------------------------------------------- where you are: tabs, view, refresh
             Row(
-                Modifier.padding(start = 56.dp, end = 32.dp, bottom = 2.dp),
+                Modifier.padding(start = 24.dp, end = 32.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {

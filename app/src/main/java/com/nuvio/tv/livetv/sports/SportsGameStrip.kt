@@ -616,7 +616,7 @@ private fun StripStreamCard(
             ChannelLogo(match.channel.logo, backup = match.channel.logoBackup, size = 24.dp)
             LiveText(game.event.title, Modifier.weight(1f), size = 10.sp,
                 color = NuvioTheme.colors.TextSecondary)
-            if (playing) PlayingBadge(accent, "PLAYING")
+            if (playing) PlayingBadge(accent, com.nuvio.tv.core.ui.tr("PLAYING", "LÄUFT"))
             else if (best) SportsBadge("BEST MATCH", MultiviewNeutralTag, NuvioTheme.colors.TextPrimary)
         }
         LiveText(match.channel.name, size = 13.sp, maxLines = 2, weight = FontWeight.ExtraBold)

@@ -846,7 +846,12 @@ class OnDemandRepository @Inject constructor(
                 v.year?.toString()
             ).joinToString(" · ")
             Version(v, label, detail)
-        }.sortedByDescending { qualityRank(it.label) }
+        }.sortedWith(
+            // Mosaic: the copy you opened first, then others from the same list, then by quality.
+            compareByDescending<Version> { it.item.uid == item.uid }
+                .thenByDescending { it.item.playlistId == item.playlistId && it.item.categoryId == item.categoryId }
+                .thenByDescending { qualityRank(it.label) }
+        )
     }
 
     private fun qualityOf(name: String): String? {

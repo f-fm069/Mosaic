@@ -668,6 +668,16 @@ fun OnDemandHomeScreen(
             onDismiss = { showManage = false }
         )
     }
+    // Mosaic: while a title is being looked up (up to a few seconds), say so.
+    if (opening) {
+        Box(Modifier.fillMaxSize().padding(bottom = 40.dp), contentAlignment = Alignment.BottomCenter) {
+            LiveText(
+                com.nuvio.tv.core.ui.tr("Opening…", "Wird geöffnet…"),
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.75f)).padding(horizontal = 18.dp, vertical = 8.dp),
+                color = Color.White, size = 14.sp, weight = FontWeight.Bold
+            )
+        }
+    }
     com.nuvio.tv.ui.components.posteroptions.PosterOptionsHost(
         state = optionsState,
         controller = posterOptions.controller,

@@ -284,7 +284,7 @@ internal fun GameChannelsDialog(
     }
     SportsDialog(onDismiss = onDismiss, width = 600.dp) {
         LiveText(
-            if (sides.size == 2) sides.joinToString(" v ") { it.team.name } else ev.title,
+            if (sides.size == 2) sides.joinToString(com.nuvio.tv.core.ui.tr(" v ", " – ")) { it.team.name } else ev.title,
             size = 18.sp, weight = FontWeight.Bold
         )
         LiveText(

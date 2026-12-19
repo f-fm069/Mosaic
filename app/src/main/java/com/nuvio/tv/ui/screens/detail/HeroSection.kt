@@ -725,7 +725,7 @@ private fun MetaInfoRow(
             .take(MAX_VISIBLE_HERO_GENRES)
             .joinToString(" • ") { localizedGenreLabel(context, it) }
     }
-    val runtimeText = remember(meta.runtime) { meta.runtime?.let { formatRuntime(it) } }
+    val runtimeText = remember(meta.runtime) { meta.runtime?.let { formatRuntime(it) }?.let { runtimeInAppLanguage(it) } }
     val yearText = remember(meta.releaseInfo, meta.released, meta.type, showFullReleaseDate) {
         if (showFullReleaseDate && meta.type == ContentType.MOVIE) {
             meta.released
@@ -966,9 +966,27 @@ private fun normalizeCountryLabel(raw: String): String {
             if (code.matches(Regex("[A-Za-z]{2}"))) {
                 Locale("", code).getDisplayCountry(displayLocale).takeIf { it.isNotBlank() } ?: code
             } else {
-                code
+                // Mosaic: English country names from the metadata ("United States") in the app's language.
+                englishCountryCode(code)?.let { Locale("", it).getDisplayCountry(displayLocale).takeIf { n -> n.isNotBlank() } } ?: code
             }
         }
+}
+
+private fun englishCountryCode(name: String): String? {
+    val n = name.trim().lowercase(Locale.ROOT)
+    if (n.isEmpty()) return null
+    when (n) {
+        "united states of america", "usa" -> return "US"
+        "uk" -> return "GB"
+        "south korea", "korea" -> return "KR"
+    }
+    return Locale.getISOCountries().firstOrNull { Locale("", it).getDisplayCountry(Locale.ENGLISH).lowercase(Locale.ROOT) == n }
+}
+
+/** Mosaic: "1h 56m" as "1 Std. 56 Min." when the app is in German. */
+private fun runtimeInAppLanguage(text: String): String {
+    if (Locale.getDefault().language != "de") return text
+    return text.replace(Regex("""(\d+)h"""), "$1 Std.").replace(Regex("""(\d+)m\b"""), "$1 Min.")
 }
 
 private fun isSelectKey(keyCode: Int): Boolean {

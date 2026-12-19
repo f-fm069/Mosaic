@@ -299,7 +299,7 @@ internal fun LeagueNetworksPage(
     // The top bar across the page (like My Sports), then the list with the video window beside it.
     Box(Modifier.fillMaxSize()) {
         if (videoOn) {
-            Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+            Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
                 header()
                 Spacer(Modifier.height(SportsSpace.RowGap))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -324,7 +324,7 @@ internal fun LeagueNetworksPage(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+            Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
                 header()
                 Spacer(Modifier.height(SportsSpace.RowGap))
                 LiveText(
@@ -337,7 +337,7 @@ internal fun LeagueNetworksPage(
         LiveText(
             if (videoOn) "OK: play here, OK again: full screen  ·  Hold OK: other copies, pick a channel" else "OK: watch  ·  Hold OK: other copies, pick a channel",
             color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 8.dp)
         )
     }
 }

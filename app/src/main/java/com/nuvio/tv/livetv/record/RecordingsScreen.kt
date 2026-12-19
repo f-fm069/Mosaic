@@ -347,7 +347,7 @@ fun RecordingsScreen(
                 .fillMaxSize()
                 // While a folder is open on top, nothing underneath can take the highlight.
                 .then(if (openShow != null) Modifier.focusProperties { canFocus = false } else Modifier)
-                .padding(start = 56.dp, end = 48.dp, top = 32.dp)
+                .padding(start = 24.dp, end = 48.dp, top = 32.dp)
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 LiveText(stringResource(R.string.iptv_guide_recordings), size = 30.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
