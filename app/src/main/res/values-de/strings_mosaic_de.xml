@@ -1180,10 +1180,10 @@
     <string name="autosync_thorough_title">Gründliche Suche bei der automatischen Synchronisierung</string>
     <string name="autosync_thorough_description">Vor dem Synchronisieren weitere Untertitel und eingebettete Spuren auf eine genauere Übereinstimmung vergleichen. Wenn aus, wird früher die erste starke Übereinstimmung verwendet. Es werden nur sichere Übereinstimmungen angewendet.</string>
     <string name="autosync_label_synced">Automatisch synchronisiert</string>
-    <string name="autosync_status_title">Status der automatischen Synchronisierung</string>
+    <string name="autosync_status_title">Untertitel-Synchronisierung</string>
     <string name="autosync_status_synced">Synchronisiert</string>
     <string name="autosync_status_not_needed">Nicht nötig</string>
-    <string name="autosync_status_in_progress">In Arbeit</string>
+    <string name="autosync_status_in_progress">Läuft…</string>
     <string name="autosync_status_no_fit">Passt möglicherweise nicht</string>
     <string name="autosync_status_no_reference">Keine eingebetteten Untertitel</string>
     <string name="autosync_status_failed">Fehlgeschlagen</string>

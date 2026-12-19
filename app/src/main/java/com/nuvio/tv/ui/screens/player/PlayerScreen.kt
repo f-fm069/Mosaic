@@ -711,7 +711,7 @@ fun PlayerScreen(
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     // Re-create the MediaSession so media controls work in foreground.
-                    // Don't auto-resume playback â€” let the user press play.
+                    // Don't auto-resume playback — let the user press play.
                     viewModel.resumeForLifecycle()
                 }
                 else -> {}
@@ -1777,7 +1777,7 @@ fun PlayerScreen(
                 .then(playerControlsDim)
         )
 
-        // Buffering indicator â€” isolated in its own composable scope so that
+        // Buffering indicator — isolated in its own composable scope so that
         // isBuffering state changes only recompose this small subtree instead
         // of the entire PlayerScreen.
         PlayerBufferingIndicator(
@@ -2204,7 +2204,7 @@ fun PlayerScreen(
                 },
                 onOpenSyncByLine = {
                     subtitleDelayFocusTarget = SubtitleDelayFocusTarget.SLIDER
-                    // Card onClick already runs on confirm KEY_UP â€” no trailing release
+                    // Card onClick already runs on confirm KEY_UP — no trailing release
                     // to swallow. KEY_DOWN open (SYNC_LINE branch above) sets the flag.
                     viewModel.onEvent(PlayerEvent.OnShowSubtitleTimingDialog)
                 }
@@ -3579,7 +3579,7 @@ private fun PlayerControlsOverlay(
                         }
                         if (videoMeta.isNotEmpty()) {
                             Text(
-                                text = videoMeta.joinToString("  â€¢  "),
+                                text = videoMeta.joinToString("  •  "),
                                 modifier = Modifier.reportRightEdge("videoMeta", titleRights),
                                 style = MaterialTheme.typography.bodySmall.copy(shadow = overlayShadow),
                                 color = Color.White,
@@ -3600,7 +3600,7 @@ private fun PlayerControlsOverlay(
                             ?.takeIf { it.isNotBlank() }
                             ?.localizeEpisodeTitle(appContext)
                         val episodeInfo = if (localizedEpisodeTitle != null) {
-                            "$seasonEpisodeCode â€¢ $localizedEpisodeTitle"
+                            "$seasonEpisodeCode • $localizedEpisodeTitle"
                         } else {
                             seasonEpisodeCode
                         }
@@ -3765,7 +3765,7 @@ private fun PlayerControlsOverlay(
             }
 
             if (!isLivePlayback || youtubeLive) {
-                // Progress bar â€” always LTR regardless of locale
+                // Progress bar — always LTR regardless of locale
                 DisposableEffect(Unit) {
                     onDispose { progressBarClearancePx = 0f }
                 }
@@ -3818,7 +3818,7 @@ private fun PlayerControlsOverlay(
                 else -> null
             }
 
-            // Control buttons row â€” always LTR regardless of locale
+            // Control buttons row — always LTR regardless of locale
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -4031,7 +4031,7 @@ private fun PlayerControlsOverlay(
                                     )
                                 }
                                 // Issue reporting is the generic report button at the row's
-                                // end â€” a second bug button here only duplicated it. Chapters
+                                // end — a second bug button here only duplicated it. Chapters
                                 // live under the play bar (see the progress-bar host).
                             } else {
                                 ControlButton(
@@ -5573,7 +5573,7 @@ private fun SpeedSelectionDialog(
 
 /**
  * The aspect button's fine adjustment (hold the aspect button): a frosted cross-pad over the
- * picture. Each arrow trims its own edge further â€” the edge travels toward and past the screen
+ * picture. Each arrow trims its own edge further — the edge travels toward and past the screen
  * edge, cropping that side away; the opposite direction pulls it back.
  */
 @Composable
@@ -5926,7 +5926,7 @@ private fun formatSubtitleDelay(delayMs: Int): String {
 /**
  * Buffering indicator extracted into its own composable to isolate
  * recomposition scope. When [isBuffering] toggles, only this subtree
- * is recomposed â€” the rest of [PlayerScreen] is skipped by Compose.
+ * is recomposed — the rest of [PlayerScreen] is skipped by Compose.
  */
 @Composable
 private fun PlayerBufferingIndicator(

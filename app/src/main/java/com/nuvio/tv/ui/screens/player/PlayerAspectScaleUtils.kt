@@ -231,7 +231,7 @@ internal data class AspectTransform(
 )
 
 /**
- * The transform for [crop]: each kept edge sits where its trim puts it in player coordinates â€”
+ * The transform for [crop]: each kept edge sits where its trim puts it in player coordinates —
  * the top edge [AspectCrop.top] of the picture height above the fit rectangle's top (so a trim
  * walks it up, past the player's top edge, and off-screen; a negative trim walks it down into
  * the picture), and likewise for the other edges. The scale then stretches the kept rectangle
