@@ -3917,6 +3917,7 @@ private fun GroupColumn(
     /** Height of a group tile: the same as a channel tile, so the two lists line up. */
     tileHeight: Dp = 32.dp
 ) {
+    val openMainMenu = com.nuvio.tv.LocalOpenSidebar.current
     var focusedGroupId by remember { mutableStateOf<String?>(null) }
     // The row (group id, or "header:<playlist>") that has focus, and whether Search has it.
     var focusedKey by remember { mutableStateOf<String?>(null) }
@@ -4062,6 +4063,8 @@ private fun GroupColumn(
             // Nuvio's menu, as before). Mosaic: with a single playlist there is no playlist column,
             // so Left goes straight to the menu from any group, as on the other pages.
             .leftJumpsToTop(
+                // Mosaic: at the edge, Left opens the main menu (Live TV used to need Back for that).
+                onEdge = openMainMenu,
                 atTop = { !playlistsAvailable || searchFocused || (!hasSearch && focusedKey == rowKeys.firstOrNull()) },
                 toTop = {
                     stepScope.launch {

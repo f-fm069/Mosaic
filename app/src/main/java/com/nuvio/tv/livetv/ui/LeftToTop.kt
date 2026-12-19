@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
  * jump doesn't carry on into the menu: that takes a fresh press.
  */
 @Composable
-internal fun Modifier.leftJumpsToTop(atTop: () -> Boolean, toTop: () -> Unit): Modifier {
+internal fun Modifier.leftJumpsToTop(atTop: () -> Boolean, toTop: () -> Unit, onEdge: (() -> Unit)? = null): Modifier {
     val focusManager = LocalFocusManager.current
     // The press that made the jump (its repeats while held are swallowed).
     val jumpPress = remember { longArrayOf(-1L) }
@@ -33,7 +33,7 @@ internal fun Modifier.leftJumpsToTop(atTop: () -> Boolean, toTop: () -> Unit): M
         if (down == jumpPress[0]) return@onKeyEvent true
         when {
             focusManager.moveFocus(FocusDirection.Left) -> true
-            atTop() -> false
+            atTop() -> if (onEdge != null) { jumpPress[0] = down; onEdge(); true } else false
             else -> { jumpPress[0] = down; toTop(); true }
         }
     }
