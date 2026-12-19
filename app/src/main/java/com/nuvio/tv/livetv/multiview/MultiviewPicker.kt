@@ -731,7 +731,7 @@ internal fun MultiviewChannelPicker(
                             if (gameAt.isEmpty()) {
                                 Column(Modifier.padding(18.dp)) {
                                     if (loadingGames) {
-                                        LiveText("Loading games…", size = 15.sp, weight = FontWeight.SemiBold)
+                                        LiveText(com.nuvio.tv.core.ui.tr("Loading games…", "Spiele werden geladen…"), size = 15.sp, weight = FontWeight.SemiBold)
                                         LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_mv_loading_games_help, "Fetching today's games and finding their channels. The first time can take a moment."),
                                             size = 12.sp, color = NuvioTheme.colors.TextSecondary, maxLines = 4)
                                     } else {
@@ -883,7 +883,7 @@ private fun PickerStreamRow(
                 color = NuvioTheme.colors.TextSecondary, size = 11.sp
             )
         }
-        if (playing) com.nuvio.tv.livetv.sports.PlayingBadge(text = "PLAYING")
+        if (playing) com.nuvio.tv.livetv.sports.PlayingBadge(text = com.nuvio.tv.core.ui.tr("PLAYING", "LÄUFT"))
         else if (best) SportsBadge(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_mv_best_match, "BEST MATCH"), MultiviewNeutralTag, NuvioTheme.colors.TextPrimary)
     }
 }

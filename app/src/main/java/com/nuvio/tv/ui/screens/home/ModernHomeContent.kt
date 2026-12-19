@@ -739,7 +739,7 @@ fun ModernHomeContent(
             }
     ) {
             val posterCardCornerRadius = remember(uiState.posterCardCornerRadiusDp) { uiState.posterCardCornerRadiusDp.dp }
-            val rowHorizontalPadding = 52.dp
+            val rowHorizontalPadding = 24.dp // Mosaic: same gap to the menu as Filme/Serien (was 52)
 
             val activeCarouselItemState = remember(carouselRows, rowByKey) {
                 derivedStateOf {

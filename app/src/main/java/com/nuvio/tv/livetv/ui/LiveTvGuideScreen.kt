@@ -2312,12 +2312,12 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Copy channels to a group", size = 15.sp, weight = FontWeight.Bold)
+                LiveText(com.nuvio.tv.core.ui.tr("Copy channels to a group", "Sender in eine Gruppe kopieren"), size = 15.sp, weight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 LiveText("${copyPicked.size} of ${copyPickChannels.size} picked", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
-                LiveText("OK: pick or unpick", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
-                LiveText("Left: pick none", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
-                LiveText("Right: pick all", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
+                LiveText(com.nuvio.tv.core.ui.tr("OK: pick or unpick", "OK: auswählen oder abwählen"), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
+                LiveText(com.nuvio.tv.core.ui.tr("Left: pick none", "Links: keine auswählen"), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
+                LiveText(com.nuvio.tv.core.ui.tr("Right: pick all", "Rechts: alle auswählen"), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText(if (copyPicked.isEmpty()) "Back: cancel" else "Back: choose the group", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
             }
         }
@@ -2329,7 +2329,7 @@ private fun LiveTvGuideScreenBody(
                     .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                LiveText("Pick favorites", size = 15.sp, weight = FontWeight.Bold)
+                LiveText(com.nuvio.tv.core.ui.tr("Pick favorites", "Favoriten auswählen"), size = 15.sp, weight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 LiveText("${favoritesChannels.count { it.key in pendingFavorites }} of ${favoritesChannels.size} picked", color = NuvioTheme.colors.TextSecondary, size = 13.sp)
                 LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_ok_star, "OK: add or remove ★"), color = NuvioTheme.colors.TextSecondary, size = 13.sp)
@@ -4054,9 +4054,10 @@ private fun GroupColumn(
                 } else false
             }
             // Left from a group further down: back up to Search at the top (one more Left opens
-            // Nuvio's menu, as before).
+            // Nuvio's menu, as before). Mosaic: with a single playlist there is no playlist column,
+            // so Left goes straight to the menu from any group, as on the other pages.
             .leftJumpsToTop(
-                atTop = { searchFocused || (!hasSearch && focusedKey == rowKeys.firstOrNull()) },
+                atTop = { !playlistsAvailable || searchFocused || (!hasSearch && focusedKey == rowKeys.firstOrNull()) },
                 toTop = {
                     stepScope.launch {
                         runCatching { listState.scrollToItem(0) }
@@ -5223,7 +5224,7 @@ private fun ProgramInfoDialog(
                     LiveText(if (b.on) (if (b.isMovie) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_on_calendar, "On your Calendar") else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_bell_on, "Bell on")) else com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_bell, "Bell"), color = focusedTextColor(f))
                 }
             }
-            LiveFocusRow(onClick = onDismiss) { f -> LiveText("Close", color = focusedTextColor(f)) }
+            LiveFocusRow(onClick = onDismiss) { f -> LiveText(com.nuvio.tv.core.ui.tr("Close", "Schließen"), color = focusedTextColor(f)) }
         }
       }
     }
@@ -5248,11 +5249,11 @@ internal fun SearchDialog(initial: String, onDismiss: () -> Unit, onSearch: (Str
     LiveDialog(onDismiss = onDismiss) {
         LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.nav_search, "Search"), size = 20.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        LiveTextField(value = text, onValueChange = { text = it }, hint = "Channel, number or show", focusRequester = fieldFocus, onDone = { onSearch(text) })
+        LiveTextField(value = text, onValueChange = { text = it }, hint = com.nuvio.tv.core.ui.tr("Channel, number or show", "Sender, Nummer oder Sendung"), focusRequester = fieldFocus, onDone = { onSearch(text) })
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LiveFocusRow(onClick = { onSearch(text) }) { f -> LiveText("Channels", color = focusedTextColor(f)) }
-            LiveFocusRow(onClick = { if (text.trim().length >= 2) onShows(text.trim()) }) { f -> LiveText("Shows in the guide", color = focusedTextColor(f)) }
+            LiveFocusRow(onClick = { onSearch(text) }) { f -> LiveText(com.nuvio.tv.core.ui.tr("Channels", "Sender"), color = focusedTextColor(f)) }
+            LiveFocusRow(onClick = { if (text.trim().length >= 2) onShows(text.trim()) }) { f -> LiveText(com.nuvio.tv.core.ui.tr("Shows in the guide", "Sendungen im Programmführer"), color = focusedTextColor(f)) }
             LiveFocusRow(onClick = onDismiss) { f -> LiveText(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.action_cancel), color = focusedTextColor(f)) }
         }
     }
@@ -5285,7 +5286,7 @@ private fun GuideShowResults(
         val list = results
         when {
             list == null -> LiveText("Searching the guide\u2026", color = NuvioTheme.colors.TextSecondary)
-            list.isEmpty() -> LiveText("Nothing in the guide by that name", color = NuvioTheme.colors.TextSecondary)
+            list.isEmpty() -> LiveText(com.nuvio.tv.core.ui.tr("Nothing in the guide by that name", "Nichts mit diesem Namen im Programmführer"), color = NuvioTheme.colors.TextSecondary)
             else -> androidx.compose.foundation.lazy.LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)

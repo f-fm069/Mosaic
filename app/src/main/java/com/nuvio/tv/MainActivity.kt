@@ -1373,9 +1373,20 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                     val vodPlaylist = remember { liveTvPreferences.playlists }
                         .collectAsState(initial = emptyList()).value
                         .any { it.importVod && it.xtreamServer.isNotBlank() }
-                    val onDemandHasMovies = remember { onDemandRepository.hasMovies }.collectAsState().value || vodPlaylist
-                    val onDemandHasSeries = remember { onDemandRepository.hasSeries }.collectAsState().value || vodPlaylist
-                    val onDemandInSidebar = (onDemandHasContent || vodPlaylist) && liveTvSettingsNow.onDemandEnabled && liveTvSettingsNow.onDemandInSidebar
+                    // Mosaic: remember whether Movies/Series were there last time, so the menu has them
+                    // from the first frame and nothing moves while the lists load (M3U playlists too).
+                    val menuMemory = remember { context.getSharedPreferences("mosaic_menu", Context.MODE_PRIVATE) }
+                    val hadMovies = remember { menuMemory.getBoolean("had_movies", false) }
+                    val hadSeries = remember { menuMemory.getBoolean("had_series", false) }
+                    val liveHasMovies = remember { onDemandRepository.hasMovies }.collectAsState().value
+                    val liveHasSeries = remember { onDemandRepository.hasSeries }.collectAsState().value
+                    androidx.compose.runtime.LaunchedEffect(liveHasMovies, liveHasSeries) {
+                        if (liveHasMovies || liveHasSeries) menuMemory.edit()
+                            .putBoolean("had_movies", liveHasMovies).putBoolean("had_series", liveHasSeries).apply()
+                    }
+                    val onDemandHasMovies = liveHasMovies || vodPlaylist || hadMovies
+                    val onDemandHasSeries = liveHasSeries || vodPlaylist || hadSeries
+                    val onDemandInSidebar = (onDemandHasContent || vodPlaylist || hadMovies || hadSeries) && liveTvSettingsNow.onDemandEnabled && liveTvSettingsNow.onDemandInSidebar
                     // Live TV fork: Recordings, in the menu once anything is recorded or set to record
                     // (switched off in Settings → Menu & Features it only leaves the menu: recording
                     // still works, and it's always in Live TV by the guide's ⚙).
