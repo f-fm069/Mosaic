@@ -1706,6 +1706,9 @@ private fun LiveTvGuideScreenBody(
                                 if (gridFocused) groupsOpen = false
                             }
                             .onPreviewKeyEvent { event ->
+                                // Mosaic: no channels shown (e.g. "Noch keine Listen eingeblendet"): leave the
+                                // keys to the message's button and normal focus moves.
+                                if (channels.isEmpty() && !reorderActive) return@onPreviewKeyEvent false
                                 val isOk = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
                                 if (reorderActive) {
                                     // A channel picked up: Up/Down moves it, OK puts it down (still
@@ -1976,7 +1979,9 @@ private fun LiveTvGuideScreenBody(
                                     else -> false
                                 }
                             }
-                            .focusable()
+                            // Mosaic: without channels the area itself takes no focus, so focus (and the
+                            // guide's own requests) land on the message's button instead.
+                            .focusable(enabled = channels.isNotEmpty())
                     ) {
                         when {
                             !ui.hasSources -> EmptyGuideMessage(
@@ -3797,7 +3802,7 @@ private fun EmptyGuideMessage(
             // The guide focuses its group list shortly after it opens. Keep asking for a
             // moment so the empty-state action wins instead of being skipped straight away,
             // then stop so it never pulls focus back from the user.
-            repeat(8) {
+            repeat(30) {
                 delay(100)
                 if (runCatching { actionFocus.requestFocus() }.isSuccess) return@LaunchedEffect
             }
