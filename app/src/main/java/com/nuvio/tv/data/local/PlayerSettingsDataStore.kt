@@ -1152,6 +1152,8 @@ class PlayerSettingsDataStore @Inject constructor(
                 } ?: PlayerPreference.INTERNAL,
                 internalPlayerEngine = prefs[internalPlayerEngineKey]?.let {
                     runCatching { InternalPlayerEngine.valueOf(it) }.getOrDefault(InternalPlayerEngine.EXOPLAYER)
+                        // Mosaic: VLC is not shipped; an old VLC choice plays with ExoPlayer.
+                        .let { e -> if (e == InternalPlayerEngine.VLC_PLAYER) InternalPlayerEngine.EXOPLAYER else e }
                 } ?: InternalPlayerEngine.EXOPLAYER,
                 autoSwitchInternalPlayerOnError = prefs[autoSwitchInternalPlayerOnErrorKey] ?: false,
                 useLibass = prefs[useLibassKey] ?: true,

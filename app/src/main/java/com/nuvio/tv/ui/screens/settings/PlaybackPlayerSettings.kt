@@ -310,11 +310,6 @@ internal fun InternalPlayerEngineDialog(
             stringResource(R.string.playback_engine_mvplayer_desc)
         ),
         SettingsPickerOption(
-            InternalPlayerEngine.VLC_PLAYER,
-            stringResource(R.string.playback_engine_vlc),
-            stringResource(R.string.playback_engine_vlc_desc)
-        ),
-        SettingsPickerOption(
             InternalPlayerEngine.AUTO,
             stringResource(R.string.playback_player_auto),
             stringResource(R.string.playback_player_auto_desc)
