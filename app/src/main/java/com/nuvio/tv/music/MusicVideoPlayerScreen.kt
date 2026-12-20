@@ -118,6 +118,7 @@ internal fun MusicVideoPlayerScreen(
     onMiniFocusExit: () -> Unit = {},
     miniFocusRequester: FocusRequester? = null,
     onClose: (videoPositionMs: Long) -> Unit,
+    onPosition: (videoPositionMs: Long) -> Unit = {},
     onSkip: (direction: Int) -> Unit = {},
     onSelectQueue: (index: Int) -> Unit = {},
     onEnded: () -> Unit = {},
@@ -150,6 +151,7 @@ internal fun MusicVideoPlayerScreen(
         controlsVisible = true
         controlsTick++
     }
+    val keepPlayingOnBack by MusicSettings.npVideoKeepOnBack.collectAsState()
 
     LaunchedEffect(controlsTick, controlsVisible, loading, error, isPlaying, showQueue, minimized) {
         if (minimized || showQueue) return@LaunchedEffect
@@ -158,7 +160,9 @@ internal fun MusicVideoPlayerScreen(
         controlsVisible = false
     }
 
-    BackHandler(enabled = !minimized && !showQueue) { onClose(positionMs) }
+    BackHandler(enabled = !minimized && !showQueue) {
+        if (keepPlayingOnBack) onMinimize() else onClose(positionMs)
+    }
     BackHandler(enabled = !minimized && showQueue) { showQueue = false }
 
     DisposableEffect(Unit) {
@@ -255,7 +259,9 @@ internal fun MusicVideoPlayerScreen(
     LaunchedEffect(player) {
         while (true) {
             player?.let {
-                positionMs = it.currentPosition.coerceAtLeast(0L)
+                val position = it.currentPosition.coerceAtLeast(0L)
+                positionMs = position
+                onPosition(position)
                 durationMs = it.duration.coerceAtLeast(0L)
                 isPlaying = it.isPlaying
                 if (it.isPlaying) {
@@ -439,6 +445,8 @@ internal fun MusicVideoPlayerScreen(
                     .focusProperties {
                         left = minimizeFocus
                         right = minimizeFocus
+                        // Over the Music page's own top bar; Up must not fall through to its tabs.
+                        up = FocusRequester.Cancel
                     },
                 onClick = { onClose(positionMs) }
             )
@@ -477,6 +485,8 @@ internal fun MusicVideoPlayerScreen(
                     .focusProperties {
                         left = backFocus
                         right = backFocus
+                        // Over the Music page's own top bar; Up must not fall through to its tabs.
+                        up = FocusRequester.Cancel
                     },
                 onClick = onMinimize
             )
@@ -582,6 +592,7 @@ internal fun MusicVideoPlayerScreen(
                     VideoCircleButton(
                         icon = Icons.Default.Replay10,
                         label = stringResource(R.string.music_video_back_10),
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = {
                             player?.let {
                                 it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L))
@@ -591,6 +602,7 @@ internal fun MusicVideoPlayerScreen(
                     VideoCircleButton(
                         icon = Icons.Default.Forward10,
                         label = stringResource(R.string.music_video_forward_10),
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = {
                             player?.let {
                                 val max = it.duration.takeIf { d -> d > 0L } ?: Long.MAX_VALUE
@@ -609,17 +621,21 @@ internal fun MusicVideoPlayerScreen(
                         label = if (musicState.shuffle) stringResource(R.string.music_p2_shuffle_on)
                         else stringResource(R.string.music_p2_shuffle),
                         active = musicState.shuffle,
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = { MusicPlayer.setShuffle(!musicState.shuffle) }
                     )
                     VideoCircleButton(
                         icon = Icons.Default.SkipPrevious,
                         label = stringResource(R.string.music_video_previous_track),
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = { onSkip(-1) }
                     )
                     VideoCircleButton(
                         icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                         label = if (isPlaying) stringResource(R.string.music_p2_pause) else stringResource(R.string.music_action_play),
-                        modifier = Modifier.focusRequester(playFocus),
+                        modifier = Modifier
+                            .focusRequester(playFocus)
+                            .focusProperties { down = FocusRequester.Cancel },
                         size = 58.dp,
                         iconSize = 28.dp,
                         onClick = {
@@ -638,6 +654,7 @@ internal fun MusicVideoPlayerScreen(
                     VideoCircleButton(
                         icon = Icons.Default.SkipNext,
                         label = stringResource(R.string.music_video_next_track),
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = { onSkip(1) }
                     )
                     VideoCircleButton(
@@ -652,6 +669,7 @@ internal fun MusicVideoPlayerScreen(
                             RepeatMode.ONE -> stringResource(R.string.music_p2_repeat_one)
                         },
                         active = musicState.repeatMode != RepeatMode.OFF,
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = { MusicPlayer.cycleRepeat() }
                     )
                 }
@@ -665,19 +683,21 @@ internal fun MusicVideoPlayerScreen(
                         VideoCircleButton(
                             icon = Icons.Default.QueueMusic,
                             label = stringResource(R.string.music_p2_up_next),
+                            modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                             onClick = { showQueue = true }
                         )
                     }
                     VideoCircleButton(
                         icon = Icons.Default.Headphones,
                         label = stringResource(R.string.music_video_switch_audio),
+                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel },
                         onClick = { onClose(positionMs) }
                     )
                 }
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = stringResource(R.string.music_video_back_resumes),
+                text = stringResource(if (keepPlayingOnBack) R.string.music_video_back_minimizes else R.string.music_video_back_resumes),
                 color = Color.White.copy(alpha = 0.34f),
                 fontSize = 10.sp
             )

@@ -1,3 +1,56 @@
+**Nuvio One TV 1.2.0-beta.6 - Curio, OneTube, Music, 24/7 and more (Part 1 of 3)**
+
+🎬 **New Curio interface**
+- **Rebuilt engine:** learns taste from history and ratings, saves picks per profile, rebuilds daily and re-ranks instantly on rate/hide
+- **Studio layout:** movie/series/documentary/anime choices, mood descriptions, backdrop/trailer, "Something different" shelf and "Why this?" in the poster menu
+- **Rate and hide:** rate with undo; "Not for me" removes a title from Curio, Home and Library
+- **Roll the dice:** pick type, mood, length, genre and era, then roll for one fitting pick. Watch the trailer, play, open details, roll again or mark Not for me; "Rolled before" keeps earlier rolls close
+- **Watch stats:** "Your taste" card (genres, decades, languages, people, rated titles) and "How Curio is doing" 30-day counts
+- **Ratings and hidden titles:** "Ask how it was after watching" card once per movie/season; Settings > Curio has Trakt import/export, tracker export and hidden titles with Unhide
+
+▶️ **New OneTube interface**
+- **New look:** top bar, tabs, focus wash and card styling; colors follow Nuvio's Appearance theme and AMOLED setting
+- **Tabs:** Home, Subscriptions, History, Playlists, Live, Music, Gaming, News, Sports, Shorts and Channels; grids for Subscriptions, History, Playlists, Shorts and Channels
+- **Search:** on-screen keyboard, recent searches, suggestions, and one press to the TV keyboard with voice and phone typing; hold Back jumps to Search from anywhere
+- **Shorts:** tall video, Up/Down to move between shorts, OK to pause, action rail beside it
+- **Settings and account:** new OneTube Settings page with all its categories, QR sign-in/account sheet, and the same settings as Nuvio's OneTube settings
+- **Player card:** Chapters, Up next and Comments tabs, plus playlist and reply views over the playing video; Down opens the up-next card with an on-screen hint. Movies and Series players keep their existing controls
+
+**Nuvio One TV 1.2.0-beta.6 - Curio, OneTube, Music, 24/7 and more (Part 2 of 3)**
+
+🎵 **Music**
+- **Dislikes stick:** disliked songs disappear from Home, Discover, Explore, Search, Library, playlists, Downloads, Local/server browsers and queues, across versions by the same artist. Current track skips; un-disliking restores
+- **Video focus fixed:** Down from Play/transport and Up from Back/Minimize stay on the video controls
+- **Minimized videos and lyrics:** leaving Music returns to the song at its audio position (or pauses); lyrics get proper padding and width; "Keep video playing when browsing" minimizes a video
+- **Emby/Jellyfin:** shared libraries (folder or artist/album layout) play in the normal Music queue
+
+🏠 **Home & Calendar**
+- **Row alignment:** rows no longer stay shifted left after refresh; they reset to the first card when it changes, and saved-at-start rows stay at item 0
+- **Calendar:** past releases are left out and an upcoming episode already in Continue Watching is not repeated; in-progress shows still list their next episode
+- **Release timing:** date-only releases use the viewer's local day, fixing stale Next Up badges; future episodes show unavailable and unlock automatically
+
+📺 **On Demand**
+- **Provider copies:** appear next to embedded streams, more are checked, re-checks after import, capped at six best quality first
+- **Continue Watching:** completed series episodes become Next Up cards with remaining counts; finished movies/series drop off. Hold OK for Details, Remove, Mark watched and Start from beginning
+- **Provider player:** provider-only series use provider seasons/episodes, Watched/Resume labels and auto next after 3 seconds
+
+⭐ **Ratings and fixes**
+- **Ratings:** Ratings Map uses a reliable source again; rating cache uses both TMDB and IMDb IDs
+- **Fixes:** Back on Home opens the side menu first (Back again shows exit prompt); embedded add-on streams show immediately and provider copies merge without restarting auto-selection
+
+**Nuvio One TV 1.2.0-beta.6 - Curio, OneTube, Music, 24/7 and more (Part 3 of 3)**
+
+📡 **Live TV, Sports & Sync**
+- **24/7 sync:** your own 24/7 channels sync with your account, stay separate per profile and follow you between TVs; signing out clears the previous account's channels
+- **Nuvio One 24/7:** channels behave as local generated channels, not provider playlists — no regular playlist row/loading, URL reads or guide matching/unused guide sources — while still showing in Live TV and the guide with their own schedules. Provider-owned 24/7 channels keep normal guide matching
+- **24/7 playback:** series channels stay on the tuned episode/offset after reconnect and Next advances correctly; subtitled HD is preferred; a dead custom-channel pool gives up after five skipped entries. Removing a show also removes it from build-your-own 24/7 and cleans the aggregate playlist
+- **Streams and DRM:** direct HTTP sources prefer 1080p then 720p/HD; DRM playlists using current Kodi guidelines play; blank legacy DRM tags no longer hide a valid type; ClearKey JSON with pipes parses correctly; per-host User-Agent fallback recovers if rejected
+- **Sports:** "Only games on my channels" matches channels only; saved scores load alongside saved weeks/fixtures/listings; channels matching a listed network show as possible matches even without a guide show, and the quick name pass skips guide lookups
+- **Settings and sync:** new "Group duplicate channels" switch; small-caps quality tags count as quality tags; switching profiles cancels old guide/channel jobs. Drive connect no longer auto backs up/restores, automatic sync starts off, failed backup reads cannot overwrite saved copies, and sign-out clears guide/poster cache, On Demand data, catch-up links, recording art, start guard and adult marks
+
+🌍 **Localization**
+- **Full pass:** Arabic, German, Spanish, French, Brazilian Portuguese and Polish now cover all current app strings, including the new Curio and OneTube screens
+
 # Nuvio One 1.2.0-beta.5.11
 
 ## Highlights

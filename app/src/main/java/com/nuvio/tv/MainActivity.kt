@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.verticalScroll
+import com.nuvio.tv.ui.screens.player.CurioRatingPromptHost
 import com.nuvio.tv.livetv.ui.shrinkToFit
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -2062,14 +2063,10 @@ private fun LegacySidebarScaffold(
             com.nuvio.tv.livetv.ui.LiveTvGuideBack.suppressMenuUntilMs = 0L
             return@BackHandler
         }
-        // Home: Back is the app-exit prompt. Every other section: Back opens the side menu
-        // first; with the menu open, the next Back is the exit prompt.
-        if (currentRoute == Screen.Home.route) {
-            onExitApp()
-        } else {
-            pendingSidebarFocusRequest = true
-            drawerState.setValue(DrawerValue.Open)
-        }
+        // Back opens the side menu from every section, Home included (the same as Left).
+        // With the menu open, the next Back shows the exit prompt on Home.
+        pendingSidebarFocusRequest = true
+        drawerState.setValue(DrawerValue.Open)
     }
 
     BackHandler(enabled = currentRoute in rootRoutes && drawerState.currentValue == DrawerValue.Open) {
@@ -2425,6 +2422,8 @@ private fun LegacySidebarScaffold(
                             // Music handles holding Back itself to jump to the player bar.
                             currentRoute != Screen.LiveTv.route &&
                             currentRoute != Screen.Sports.route &&
+                            // OneTube: holding Back jumps to its Search page, so the page handles it.
+                            currentRoute != Screen.YouTube.route &&
                             currentRoute != Screen.Music.route &&
                             keyEvent.nativeKeyEvent.isLongPress
                         ) {
@@ -2494,6 +2493,7 @@ private fun LegacySidebarScaffold(
                         discoverIsRoot = Screen.Discover.route in rootRoutes
                     )
                     GlobalStatsOverlay()
+                    CurioRatingPromptHost()
                 }
             }
         }
@@ -2743,16 +2743,11 @@ private fun ModernSidebarScaffold(
             com.nuvio.tv.livetv.ui.LiveTvGuideBack.suppressMenuUntilMs = 0L
             return@BackHandler
         }
-        // Home: Back is the app-exit prompt. Every other section: Back opens the side menu
-        // first; with the menu open, the next Back is the exit prompt.
-        if (currentRoute == Screen.Home.route) {
-            onExitApp()
-        } else {
-            // Curio is a page like the others here: Back opens its menu first.
-            isSidebarExpanded = true
-            sidebarCollapsePending = false
-            pendingSidebarFocusRequest = true
-        }
+        // Back opens the side menu from every section, Home included (the same as Left).
+        // With the menu open, the next Back shows the exit prompt on Home.
+        isSidebarExpanded = true
+        sidebarCollapsePending = false
+        pendingSidebarFocusRequest = true
     }
 
     BackHandler(enabled = currentRoute in rootRoutes && isSidebarExpanded && !sidebarCollapsePending) {
@@ -2943,6 +2938,8 @@ private fun ModernSidebarScaffold(
                             // Music handles holding Back itself to jump to the player bar.
                             currentRoute != Screen.LiveTv.route &&
                             currentRoute != Screen.Sports.route &&
+                            // OneTube: holding Back jumps to its Search page, so the page handles it.
+                            currentRoute != Screen.YouTube.route &&
                             currentRoute != Screen.Music.route &&
                             keyEvent.nativeKeyEvent.isLongPress
                         ) {
@@ -3024,6 +3021,7 @@ private fun ModernSidebarScaffold(
                         hideBuiltInHeaders = hideBuiltInHeaders
                     )
                     GlobalStatsOverlay()
+                    CurioRatingPromptHost()
                 }
             }
         }

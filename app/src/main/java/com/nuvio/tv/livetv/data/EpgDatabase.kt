@@ -40,6 +40,22 @@ class EpgDatabase @Inject constructor(@ApplicationContext context: Context) :
      * Channels whose listings this app has already asked an Xtream provider for (kept in the
      * meta table, so a fill that takes several visits continues after a restart).
      */
+    /** Forgets all stored listings, channel links and guide metadata (sign-out / account switch). */
+    fun clearAll() = runCatching {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            listOf(
+                "listings", "guide_ch", "guide_src", "guide_src_channels", "chan", "auto", "meta",
+                "sports_rows", "sports_words"
+            ).forEach { table -> runCatching { db.execSQL("DELETE FROM $table") } }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        changes = changes
+    }
+
     fun archiveFilled(): Set<String> = runCatching {
         readableDatabase.rawQuery("SELECT v FROM meta WHERE k = 'archive_filled'", null).use { c ->
             if (c.moveToFirst()) c.getString(0).orEmpty().split('\n').filter { it.isNotBlank() }.toHashSet()
@@ -146,6 +162,10 @@ class EpgDatabase @Inject constructor(@ApplicationContext context: Context) :
     /** Stores the fingerprint, and its parts (or clears stale parts), inside the caller's transaction. */
     private fun putFingerprint(db: SQLiteDatabase, fingerprint: String, parts: String?) {
         putRevision(db)
+        putFingerprintValues(db, fingerprint, parts)
+    }
+
+    private fun putFingerprintValues(db: SQLiteDatabase, fingerprint: String, parts: String?) {
         db.insertWithOnConflict("meta", null, ContentValues().apply { put("k", "fingerprint"); put("v", fingerprint) },
             SQLiteDatabase.CONFLICT_REPLACE)
         if (parts != null) {
@@ -197,6 +217,47 @@ class EpgDatabase @Inject constructor(@ApplicationContext context: Context) :
         readableDatabase.rawQuery("SELECT v FROM meta WHERE k = 'fingerprint'", null).use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
+
+    /**
+     * Re-stamps a stored guide without re-reading its listings. Old guide links/auto-matches for
+     * Nuvio-created 24/7 channels are dropped at the same time: those channels are local
+     * schedules, not guide matches.
+     */
+    fun adoptFingerprint(
+        fingerprint: String,
+        parts: String?,
+        dropChannels: Collection<String> = emptyList(),
+        dropChannelPrefix: String? = null
+    ) {
+        val db = writableDatabase
+        changes++
+        try {
+            db.beginTransaction()
+            try {
+                var removed = 0
+                if (dropChannels.isNotEmpty()) {
+                    val placeholders = dropChannels.joinToString(",") { "?" }
+                    val args = dropChannels.toTypedArray()
+                    removed += db.delete("chan", "ch IN ($placeholders)", args)
+                    removed += db.delete("auto", "ch IN ($placeholders)", args)
+                }
+                if (!dropChannelPrefix.isNullOrBlank()) {
+                    val pattern = dropChannelPrefix
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+                    val args = arrayOf(pattern)
+                    removed += db.delete("chan", "ch LIKE ? ESCAPE '\\'", args)
+                    removed += db.delete("auto", "ch LIKE ? ESCAPE '\\'", args)
+                }
+                if (removed > 0) putRevision(db)
+                putFingerprintValues(db, fingerprint, parts)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
+            changes++
+        }
+    }
 
     fun hasPendingTitleMigration(): Boolean = readableDatabase.rawQuery(
         "SELECT 1 FROM guide_src WHERE stamp = '' LIMIT 1", null
