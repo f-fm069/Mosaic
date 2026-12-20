@@ -134,7 +134,11 @@ internal enum class LiveTvPage(
     /** Mosaic: playlists, TV guide (EPG) sources, add-on channels and backups: their own page in Settings. */
     PLAYLISTS(R.string.mosaic_set_playlists, R.string.mosaic_playlists_subtitle),
     /** Mosaic: channel names, hidden channels and groups, favourites: their own page in Settings. */
-    CHANNELS(R.string.mosaic_set_channels, R.string.mosaic_channels_subtitle)
+    CHANNELS(R.string.mosaic_set_channels, R.string.mosaic_channels_subtitle),
+    /** Mosaic 0.28.0: phone backup (QR), cloud sync and restoring playlists: their own page. */
+    BACKUP(R.string.mosaic_set_backup, R.string.mosaic_backup_subtitle),
+    /** Mosaic 0.28.0: parental controls: their own page. */
+    PARENTAL(R.string.mosaic_set_parental, R.string.mosaic_parental_subtitle)
 }
 
 private val LIVE_TABS = listOf(LiveTvPage.MAIN, LiveTvPage.GUIDE, LiveTvPage.PLAYBACK, LiveTvPage.INTEGRATION)
@@ -767,7 +771,7 @@ internal fun LiveTvSettingsContent(
             }
 
             // ------------------------------------------------------------ Setup Sync
-            if (show(LiveTvPage.PLAYLISTS) && cloud.available) item(key = "cloud") {
+            if (show(LiveTvPage.BACKUP) && cloud.available) item(key = "cloud") {
                 CloudSyncCard(
                     modifier = Modifier,
                     state = cloud,
@@ -821,7 +825,7 @@ internal fun LiveTvSettingsContent(
             }
 
             // ------------------------------------------------------------ Backup & Sync
-            if (show(LiveTvPage.PLAYLISTS)) item(key = "drive") {
+            if (show(LiveTvPage.BACKUP)) item(key = "drive") {
                 DriveSyncCard(
                     modifier = Modifier,
                     state = drive,
@@ -1873,7 +1877,7 @@ internal fun LiveTvSettingsContent(
             }
 
             // ------------------------------------------------------------ Parental Controls
-            if (show(LiveTvPage.MAIN)) item(key = "parental") {
+            if (show(LiveTvPage.PARENTAL)) item(key = "parental") {
                 LiveSection(
                     title = context.getString(R.string.iptv_settings_parental_controls),
                     summary = if (hasPin) context.getString(R.string.iptv_settings_on_1_s_locked, user.lockedGroups.size) else context.getString(R.string.playback_afr_off),

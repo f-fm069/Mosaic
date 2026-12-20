@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mosaic_set_backup">Sicherung</string>
+    <string name="mosaic_backup_subtitle">Sicherung aufs Handy, Cloud-Sync und Playlists wiederherstellen</string>
+    <string name="mosaic_set_parental">Jugendschutz</string>
+    <string name="mosaic_parental_subtitle">PIN und gesperrte Gruppen</string>
+</resources>

@@ -34,6 +34,8 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     YOUTUBE(SettingsRailGroup.WATCH), // YouTube fork
     CALENDAR(SettingsRailGroup.WATCH), // Live TV fork
     CURIO(SettingsRailGroup.WATCH),
+    BACKUP(SettingsRailGroup.SYSTEM), // Mosaic 0.28.0
+    PARENTAL(SettingsRailGroup.SYSTEM), // Mosaic 0.28.0
     VPN(SettingsRailGroup.WATCH),
     INTEGRATION(SettingsRailGroup.SERVICES),
     TRACKING(SettingsRailGroup.SERVICES),
@@ -45,7 +47,6 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
 
 /** Mosaic: the rail is one short list in this order. */
 private val MOSAIC_RAIL = listOf(
-    SettingsCategory.APPEARANCE,
     SettingsCategory.PLAYLISTS,
     SettingsCategory.LISTS,
     SettingsCategory.LIVE_TV,
@@ -53,6 +54,9 @@ private val MOSAIC_RAIL = listOf(
     SettingsCategory.SPORTS,
     SettingsCategory.YOUTUBE,
     SettingsCategory.PLAYBACK,
+    SettingsCategory.APPEARANCE,
+    SettingsCategory.BACKUP,
+    SettingsCategory.PARENTAL,
     SettingsCategory.ADVANCED,
     SettingsCategory.ABOUT
 )
@@ -63,7 +67,7 @@ private val MOSAIC_RAIL = listOf(
  */
 internal fun settingsTabChildren(category: SettingsCategory): List<SettingsCategory> = when (category) {
     SettingsCategory.APPEARANCE -> listOf(SettingsCategory.APPEARANCE, SettingsCategory.LAYOUT, SettingsCategory.SIDE_MENU)
-    SettingsCategory.ON_DEMAND -> listOf(SettingsCategory.ON_DEMAND, SettingsCategory.TMDB)
+    SettingsCategory.ON_DEMAND -> listOf(SettingsCategory.ON_DEMAND, SettingsCategory.TMDB, SettingsCategory.LIBRARY)
     SettingsCategory.ADVANCED -> listOf(
         SettingsCategory.CONTENT_DISCOVERY,
         SettingsCategory.INTEGRATION,

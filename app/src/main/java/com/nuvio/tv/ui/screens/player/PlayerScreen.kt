@@ -3536,7 +3536,7 @@ private fun PlayerControlsOverlay(
                         youtubeChannelName?.takeIf { it.isNotBlank() }?.let(::add)
                         youtubeViewCount?.takeIf { it.isNotBlank() }?.let(::add)
                         youtubePublishedDate?.takeIf { it.isNotBlank() }?.let(::add)
-                        youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add("$it likes") }
+                        youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it likes", "$it Likes")) }
                     }
                     if (by.isNotEmpty()) {
                         Text(
@@ -3640,8 +3640,8 @@ private fun PlayerControlsOverlay(
                         val videoMeta = buildList {
                             youtubeViewCount?.takeIf { it.isNotBlank() }?.let(::add)
                             youtubePublishedDate?.takeIf { it.isNotBlank() }?.let(::add)
-                            youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add("$it likes") }
-                            youtubeDislikeCount?.takeIf { it.isNotBlank() }?.let { add("$it dislikes") }
+                            youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it likes", "$it Likes")) }
+                            youtubeDislikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it dislikes", "$it Dislikes")) }
                         }
                         if (videoMeta.isNotEmpty()) {
                             Text(

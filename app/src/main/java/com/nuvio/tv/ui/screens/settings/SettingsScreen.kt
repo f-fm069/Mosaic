@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.CloudDownload
@@ -197,6 +199,8 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
     SettingsCategory.CURIO -> SettingsSectionSpec(category, "Curio", Icons.Default.Star, destination = SettingsSectionDestination.Inline)
     SettingsCategory.REMOTE_BUTTONS -> SettingsSectionSpec(category, stringResource(R.string.remote_buttons_title), Icons.Default.SettingsRemote, destination = SettingsSectionDestination.Inline)
     SettingsCategory.EXPERIENCE -> SettingsSectionSpec(category, stringResource(R.string.settings_experience), Icons.Default.Tune, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.BACKUP -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_backup), Icons.Default.Backup, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.PARENTAL -> SettingsSectionSpec(category, stringResource(R.string.mosaic_set_parental), Icons.Default.Lock, destination = SettingsSectionDestination.Inline)
 }
 
 /**
@@ -275,6 +279,8 @@ fun SettingsScreen(
         mapOf(
             SettingsCategory.APPEARANCE to FocusRequester(),
             SettingsCategory.EXPERIENCE to FocusRequester(),
+            SettingsCategory.BACKUP to FocusRequester(),
+            SettingsCategory.PARENTAL to FocusRequester(),
             SettingsCategory.PROFILES to FocusRequester(),
             SettingsCategory.WATCH_PARTY to FocusRequester(),
             SettingsCategory.LAYOUT to FocusRequester(),
@@ -993,7 +999,7 @@ private fun settingsTabLabel(child: SettingsCategory): String = stringResource(
         SettingsCategory.CONTENT_DISCOVERY -> R.string.mosaic_tab_content
         SettingsCategory.INTEGRATION -> R.string.mosaic_tab_integrations
         SettingsCategory.CALENDAR -> R.string.mosaic_tab_calendar
-        SettingsCategory.VPN -> R.string.mosaic_tab_vpn
+        SettingsCategory.LIBRARY -> R.string.settings_library
         else -> R.string.mosaic_tab_system
     }
 )
@@ -1329,6 +1335,14 @@ private fun SettingsCategoryBody(
             } else {
                 null
             }
+        )
+        SettingsCategory.BACKUP -> LiveTvSettingsContent(
+            page = LiveTvPage.BACKUP,
+            initialFocusRequester = if (allowDetailAutofocus) contentFocusRequesters[SettingsCategory.BACKUP] else null
+        )
+        SettingsCategory.PARENTAL -> LiveTvSettingsContent(
+            page = LiveTvPage.PARENTAL,
+            initialFocusRequester = if (allowDetailAutofocus) contentFocusRequesters[SettingsCategory.PARENTAL] else null
         )
         SettingsCategory.CHANNELS -> LiveTvSettingsContent(
             page = LiveTvPage.CHANNELS,

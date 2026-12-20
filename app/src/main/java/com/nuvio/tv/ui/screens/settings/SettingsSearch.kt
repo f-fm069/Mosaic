@@ -329,4 +329,6 @@ private fun categoryKeywords(category: SettingsCategory): String = when (categor
     SettingsCategory.ABOUT -> "about version updates"
     SettingsCategory.DEBUG -> "debug logs"
     SettingsCategory.EXPERIENCE -> "experience essential advanced"
+    SettingsCategory.BACKUP -> "backup sicherung qr phone handy cloud sync restore wiederherstellen drive"
+    SettingsCategory.PARENTAL -> "parental jugendschutz pin lock sperre kinder"
 }

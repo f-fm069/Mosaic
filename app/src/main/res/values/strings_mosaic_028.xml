@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mosaic_set_backup">Backup</string>
+    <string name="mosaic_backup_subtitle">Back up to your phone, cloud sync and restoring playlists</string>
+    <string name="mosaic_set_parental">Parental controls</string>
+    <string name="mosaic_parental_subtitle">PIN and locked groups</string>
+</resources>
