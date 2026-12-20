@@ -59,7 +59,16 @@ fun UpdateBannerHost(
         content()
     }
 
-    if (state.showBanner && update != null) {
+    // Mosaic 0.28.0: a new version shows as a small card in the top right corner (OK installs);
+    // the big window is only used to report a version that was installed automatically.
+    if (state.showBanner && state.update != null) {
+        UpdateCornerCard(
+            state = state,
+            update = state.update,
+            onDownload = onDownload,
+            onInstall = onInstall
+        )
+    } else if (state.showBanner && update != null) {
         UpdateBanner(
             state = state,
             update = update,
