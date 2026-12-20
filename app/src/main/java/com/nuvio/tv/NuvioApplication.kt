@@ -134,7 +134,6 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         com.liskovsoft.sharedutils.okhttp.OkHttpManager.setSocketFactory(
             com.nuvio.vpn.android.VpnBypassSockets.factory(javax.net.SocketFactory.getDefault())
         )
-        registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
         registerActivityLifecycleCallbacks(com.nuvio.tv.core.AppForeground)
         SentryInitializer.start(this, startupEntryPoint().sentrySettingsDataStore())
         PluginRuntimeHooks.onApplicationCreate(this)

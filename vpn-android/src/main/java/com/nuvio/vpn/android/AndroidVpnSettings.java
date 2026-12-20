@@ -30,7 +30,8 @@ final class AndroidVpnSettings {
     }
 
     VpnPreferences read() throws IOException {
-        synchronized (LOCK) { return snapshot().forUser(VpnPlaybackProtection.activeUserProfile()); }
+        // Mosaic: the built-in VPN is removed (0.28.0); its native engines are not shipped, so it is always off.
+        return VpnPreferences.defaults();
     }
 
     ProfileSelections snapshot() throws IOException {

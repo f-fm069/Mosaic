@@ -489,19 +489,18 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
             jniLibs.srcDir(layout.buildDirectory.dir("generated/dvr/jniLibs"))
             assets.srcDir(rootProject.file("native/dvr/licenses"))
-            assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
     }
 
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            keepDebugSymbols += "**/libnuvio_usenet.so"
             // Audio Sync uses the JNI API; these unused native APIs duplicate runtime code.
             excludes += listOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
+            // Mosaic: VPN removed in 0.28.0; WireGuard's native tunnel is never used.
+            excludes += listOf("lib/*/libwg-go.so", "lib/*/libwg-quick.so", "lib/*/libwg.so")
             // Keep one consistent native set across dependencies.
             pickFirsts += listOf(
                 "lib/*/libc++_shared.so",
@@ -900,9 +899,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-extra["usenetSdkDirectory"] = android.sdkDirectory.absolutePath
-extra["usenetNdkVersion"] = android.ndkVersion
-apply(from = rootProject.file("native/usenet/android.gradle.kts"))
+// Mosaic: built-in Usenet engine removed in 0.28.0 (~11 MB).
 
 extra["dvrSdk"] = android.sdkDirectory.absolutePath
 extra["dvrNdk"] = android.ndkVersion

@@ -175,16 +175,10 @@ jobs:
           fi
           ./gradlew :app:assembleFullRelease --stacktrace -PlivetvTestBuild=${{ inputs.test_build == true }} $extra
 
-      - name: Package OpenVPN 2 corresponding source
-        # Mosaic: the APK is still collected if this packaging step can't run.
-        continue-on-error: true
-        run: python3 vpn-android/ci/package-openvpn2-sources.py --output vpn-android/build/openvpn2-corresponding-source.tar.gz
-
       - name: Collect APKs
         run: |
           mkdir -p out
           find app/build/outputs/apk/full/release -name "*.apk" -exec cp {} out/ \;
-          if [ -f vpn-android/build/openvpn2-corresponding-source.tar.gz ]; then cp vpn-android/build/openvpn2-corresponding-source.tar.gz out/; fi
           ls -la out
 
       # Test build: the single APK as it is (no zip to open), named so it's easy to spot.
@@ -205,16 +199,6 @@ jobs:
           if-no-files-found: error
           # Deleted after a day (the Actions tab of a public repo can be seen by any signed-in
           # GitHub user).
-          retention-days: 1
-
-      - name: Upload OpenVPN 2 corresponding source
-        if: ${{ inputs.test_build }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: openvpn2-corresponding-source
-          path: out/openvpn2-corresponding-source.tar.gz
-          archive: false
-          if-no-files-found: warn
           retention-days: 1
 
       # Test build: also copied to your Google Drive, in "Nuvio + IPTV test builds" (private,

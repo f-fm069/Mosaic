@@ -16,11 +16,9 @@ android {
     ndkVersion = "29.0.14206865"
     defaultConfig {
         minSdk = 24
-        externalNativeBuild.cmake.arguments("-DANDROID_STL=c++_static")
-        externalNativeBuild.cmake.targets("nuvio-openvpn", "nuvio-openvpn2", "nuvio-openvpn2-engine")
         consumerProguardFiles("consumer-rules.pro")
     }
-    externalNativeBuild { cmake { path = file("openvpn/CMakeLists.txt"); version = "3.22.1" } }
+    // Mosaic: OpenVPN native engines are not built (VPN removed in 0.28.0).
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
@@ -101,7 +99,7 @@ val vpnNativeTasks = listOf(
     }
 }
 tasks.configureEach {
-    if (name == "preBuild") dependsOn(vpnNativeTasks)
+    // Mosaic: HTTP VPN transport (Go) is not built (VPN removed in 0.28.0).
 }
 val checkHttpTunnel = tasks.register<Exec>("checkHttpTunnel") {
     group = "verification"
