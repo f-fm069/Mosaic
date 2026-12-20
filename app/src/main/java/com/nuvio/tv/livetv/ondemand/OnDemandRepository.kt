@@ -841,7 +841,24 @@ class OnDemandRepository @Inject constructor(
         }
 
     /** One version of a title you can pick: where it's from and what it is. */
-    data class Version(val item: VodItem, val label: String, val detail: String)
+    data class Version(val item: VodItem, val label: String, val detail: String, val dolbyVision: Boolean = false)
+
+    private fun isDolbyVision(text: String): Boolean =
+        Regex("""(?i)(^|[^a-z0-9])(dv|dovi|dolby[ ._-]?vision)([^a-z0-9]|$)""").containsMatchIn(text)
+
+    /**
+     * Mosaic 0.28.0: whether the connected screen itself shows Dolby Vision (from the TV's HDMI
+     * report). A box with a DV decoder (Shield) on a TV without DV still counts as no.
+     */
+    private val screenShowsDolbyVision: Boolean by lazy {
+        runCatching {
+            val dm = context.getSystemService(android.hardware.display.DisplayManager::class.java)
+            val display = dm?.getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return@runCatching true
+            @Suppress("DEPRECATION")
+            val types = display.hdrCapabilities?.supportedHdrTypes ?: intArrayOf()
+            android.view.Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in types
+        }.getOrDefault(true)
+    }
 
     /** Every copy of [item] (other qualities, other categories, other providers). */
     suspend fun versions(item: VodItem, also: List<VodItem> = emptyList()): List<Version> = withContext(Dispatchers.IO) {
@@ -852,16 +869,21 @@ class OnDemandRepository @Inject constructor(
         all.map { v ->
             val cats = catNames.getOrPut(v.playlistId) { runCatching { db.categoryNames(v.playlistId, v.kind) }.getOrDefault(emptyMap()) }
             val quality = qualityOf(v.name)
-            val label = listOfNotNull(quality, v.ext?.uppercase()).joinToString(" · ").ifBlank { "Standard" }
+            val dv = isDolbyVision(v.name) || isDolbyVision(cats[v.categoryId].orEmpty())
+            val label = listOfNotNull(quality, "DV".takeIf { dv }, v.ext?.uppercase()).joinToString(" · ").ifBlank { "Standard" }
             val detail = listOfNotNull(
+                com.nuvio.tv.core.ui.tr("your TV can't show Dolby Vision correctly", "dein Fernseher kann das nicht korrekt anzeigen")
+                    .takeIf { dv && !screenShowsDolbyVision },
                 playlists[v.playlistId]?.name.takeIf { playlists.size > 1 },
                 cats[v.categoryId],
                 v.year?.toString()
             ).joinToString(" · ")
-            Version(v, label, detail)
+            Version(v, label, detail, dv)
         }.sortedWith(
+            // Mosaic 0.28.0: on a TV without Dolby Vision, DV copies (green/purple picture) go last.
+            compareBy<Version> { it.dolbyVision && !screenShowsDolbyVision }
             // Mosaic: the copy you opened first, then others from the same list, then by quality.
-            compareByDescending<Version> { it.item.uid == item.uid }
+                .thenByDescending { it.item.uid == item.uid }
                 .thenByDescending { it.item.playlistId == item.playlistId && it.item.categoryId == item.categoryId }
                 .thenByDescending { qualityRank(it.label) }
         )
