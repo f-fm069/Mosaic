@@ -148,6 +148,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.metrics.performance.JankStats
 import androidx.metrics.performance.PerformanceMetricsState
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.tv.material3.Card
@@ -1570,9 +1571,10 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                     // the drawer owns the key.
                     val handleSidebarBack: () -> Unit = remember(currentRoute, navController) {
                         {
-                            // Mosaic 0.28.0: Back with the menu open always leads to exiting the app
-                            // ("Zum Beenden erneut drücken"), from any page: no detour via Home or Live TV.
-                            handleExitApp()
+                            // Mosaic 0.28.0: Back with the menu open goes to Home (Startseite), wherever
+                            // the app opens; on Home it exits.
+                            if (currentRoute == Screen.Home.route) handleExitApp()
+                            else backToHomeFromMenu(navController, currentRoute)
                         }
                     }
                     SideEffect { sidebarBackToHome = handleSidebarBack }
@@ -2051,8 +2053,8 @@ private fun LegacySidebarScaffold(
 
     // Live TV fork: Back with the menu open returns Home; once Home is showing it is the exit prompt.
     val backFromMenu: () -> Unit = {
-        if (currentRoute == Screen.Home.route || currentRoute == Screen.Curio.route) onExitApp()
-        else navigateToDrawerRoute(navController, currentRoute, Screen.Home.route)
+        if (currentRoute == Screen.Home.route) onExitApp()
+        else backToHomeFromMenu(navController, currentRoute)
     }
 
     BackHandler(
@@ -2730,8 +2732,8 @@ private fun ModernSidebarScaffold(
 
     // Live TV fork: Back with the menu open returns Home; once Home is showing it is the exit prompt.
     val backFromMenu: () -> Unit = {
-        if (currentRoute == Screen.Home.route || currentRoute == Screen.Curio.route) onExitApp()
-        else navigateToDrawerRoute(navController, currentRoute, Screen.Home.route)
+        if (currentRoute == Screen.Home.route) onExitApp()
+        else backToHomeFromMenu(navController, currentRoute)
     }
 
     BackHandler(
@@ -3301,6 +3303,28 @@ private fun CollapsedSidebarPill(
                 }
             }
         }
+    }
+}
+
+/**
+ * Mosaic 0.28.0: Back with the menu open, on any page but Home: go to Home (Startseite), even when
+ * the app opened on another page (e.g. Live TV). Home becomes the bottom of the back stack, so the
+ * next Back there shows the exit prompt instead of returning to the page the app opened on.
+ */
+private fun backToHomeFromMenu(navController: NavHostController, currentRoute: String?) {
+    val startRoute = navController.graph.findStartDestination().route
+    if (startRoute == Screen.Home.route) {
+        navigateToDrawerRoute(navController, currentRoute, Screen.Home.route)
+        return
+    }
+    try {
+        if (navController.currentDestination?.route == Screen.Settings.route) navController.popBackStack()
+        navController.navigate(Screen.Home.route) {
+            popUpTo(navController.graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
+    } catch (e: IllegalArgumentException) {
+        Log.w("NuvioNavigation", "Home not found in nav graph", e)
     }
 }
 
