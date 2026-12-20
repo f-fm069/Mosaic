@@ -42,7 +42,9 @@ internal enum class PlaybackSection(
 
 internal fun visiblePlaybackSections(settings: PlayerSettings): List<PlaybackSection> =
     PlaybackSection.entries.filter { section ->
-        section != PlaybackSection.BUFFER_NETWORK || settings.usesExoPlayerEngine
+        // Mosaic 0.28.0: torrent (P2P) playback is removed.
+        section != PlaybackSection.P2P &&
+            (section != PlaybackSection.BUFFER_NETWORK || settings.usesExoPlayerEngine)
     }
 
 internal val PlayerSettings.usesExoPlayerEngine: Boolean

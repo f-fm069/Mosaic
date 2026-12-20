@@ -189,18 +189,10 @@ private val playbackEntries = listOf(
     PlaybackSearchEntry(
         PlaybackSection.BUFFER_NETWORK, "Puffer & Netzwerk",
         "Speicher und wie Streams abgerufen werden", "buffer cache network memory"
-    ),
-    PlaybackSearchEntry(
-        PlaybackSection.P2P, "P2P Streaming",
-        "Peer-to-Peer-Torrent-Streams", "p2p torrent peer"
     )
 )
 
 private val integrationEntries = listOf(
-    SettingsSearchResult(
-        "integration:debrid", "Debrid", "Integration · Real-Debrid, TorBox und andere Dienste",
-        SettingsCategory.INTEGRATION, keywords = "debrid real debrid torbox premium"
-    ),
     SettingsSearchResult(
         "integration:tmdb", "TMDB", "Filme und Serien · eigener Key, Metadaten und Poster",
         SettingsCategory.TMDB, keywords = "tmdb metadata posters artwork key"
