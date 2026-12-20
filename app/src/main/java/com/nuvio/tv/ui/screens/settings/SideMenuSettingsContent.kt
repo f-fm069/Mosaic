@@ -169,9 +169,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
     }
 
     val startChoices = buildList {
-        add("HOME" to "Home")
-        if (SideMenuPages.YOUTUBE !in hidden) add("YOUTUBE" to "OneTube")
+        add("HOME" to "Startseite")
         if (s.showInSidebar) add("LIVE_TV" to "Live TV")
+        // Mosaic 0.28.0: Live TV, playing the last channel full screen ("Im Vollbild starten").
+        if (s.showInSidebar) add("LAST_CHANNEL" to "Letzter Sender im Vollbild")
+        if (SideMenuPages.YOUTUBE !in hidden) add("YOUTUBE" to "OneTube")
         if (sportsSettings.showInSidebar) add("SPORTS" to "Sports")
         if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasMovies && SideMenuPages.MOVIES !in hidden) add("MOVIES" to "Filme")
         if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasSeries && SideMenuPages.SERIES !in hidden) add("SERIES" to "Serien")
@@ -179,7 +181,12 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         if (SideMenuPages.LIBRARY !in hidden) add("LIBRARY" to "Library")
         if (SideMenuPages.SEARCH !in hidden) add("SEARCH" to "Search")
     }
-    val startLabel = if (startRoute == null) "Home" else startChoices.firstOrNull { it.first == s.openOn }?.second ?: "Home"
+    val startValue = when {
+        startRoute == null -> "HOME"
+        s.openOn == "LIVE_TV" && s.autoPlayLastChannel -> "LAST_CHANNEL"
+        else -> s.openOn
+    }
+    val startLabel = startChoices.firstOrNull { it.first == startValue }?.second ?: "Startseite"
 
     val first = initialFocusRequester ?: remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
@@ -266,11 +273,13 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         "start" -> SettingsSingleChoiceDialog(
             title = "App öffnen auf",
             options = startChoices.map { SettingsPickerOption(it.first, it.second) },
-            selectedValue = if (startRoute == null) "HOME" else s.openOn,
+            selectedValue = startValue,
             onOptionSelected = { v ->
                 update {
                     // Back to Home: Home goes back in the menu too.
-                    if (v == "HOME") it.copy(openOn = v, sideMenuHidden = (SideMenuPages.hidden(it.sideMenuHidden) - SideMenuPages.HOME).joinToString(","))
+                    if (v == "HOME") it.copy(openOn = v, autoPlayLastChannel = false, sideMenuHidden = (SideMenuPages.hidden(it.sideMenuHidden) - SideMenuPages.HOME).joinToString(","))
+                    else if (v == "LAST_CHANNEL") it.copy(openOn = "LIVE_TV", autoPlayLastChannel = true)
+                    else if (v == "LIVE_TV") it.copy(openOn = v, autoPlayLastChannel = false)
                     else it.copy(openOn = v)
                 }
                 dialog = null
