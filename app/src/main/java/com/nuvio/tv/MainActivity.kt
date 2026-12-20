@@ -1530,9 +1530,11 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                             // YouTube fork: OneTube and Music are ordinary menu pages now, so
                             // Menu & Features can switch them off and move them like the rest.
                             pages.YOUTUBE -> if (id !in hiddenPages) DrawerItem(route = Screen.YouTube.route, label = "OneTube", icon = Icons.Default.PlayCircle) else null
-                            pages.MUSIC -> if (id !in hiddenPages) DrawerItem(route = Screen.Music.route, label = strNavMusic, icon = Icons.Default.LibraryMusic) else null
+                            // Mosaic 0.28.0: Music is removed.
+                            pages.MUSIC -> null
                             // Curio: its own section, and Home rows can be shown independently.
-                            pages.CURIO -> if (id !in hiddenPages) DrawerItem(route = Screen.Curio.route, label = "Curio", icon = Icons.Default.AutoAwesome, sectionStart = true) else null
+                            // Mosaic 0.28.0: Curio is removed; never in the menu (old saved menu settings still list it).
+                            pages.CURIO -> null
                             else -> null
                         }
                         buildList {

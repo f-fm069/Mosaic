@@ -171,7 +171,6 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
     val startChoices = buildList {
         add("HOME" to "Home")
         if (SideMenuPages.YOUTUBE !in hidden) add("YOUTUBE" to "OneTube")
-        if (SideMenuPages.MUSIC !in hidden) add("MUSIC" to musicLabel)
         if (s.showInSidebar) add("LIVE_TV" to "Live TV")
         if (sportsSettings.showInSidebar) add("SPORTS" to "Sports")
         if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasMovies && SideMenuPages.MOVIES !in hidden) add("MOVIES" to "Filme")

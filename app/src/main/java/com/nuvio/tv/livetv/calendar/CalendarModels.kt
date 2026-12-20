@@ -315,7 +315,8 @@ object SideMenuPages {
     const val CURIO = "curio"
 
     val DEFAULT_ORDER = listOf(
-        HOME, LIVE_TV, MOVIES, SERIES, SPORTS, YOUTUBE, SEARCH, DISCOVER, CURIO, LIBRARY, CALENDAR, RECORDINGS, MUSIC
+        // Mosaic 0.28.0: Curio and Music are removed (old saved orders that list them drop them here).
+        HOME, LIVE_TV, MOVIES, SERIES, SPORTS, YOUTUBE, SEARCH, DISCOVER, LIBRARY, CALENDAR, RECORDINGS
     )
 
     val NAMES = mapOf(

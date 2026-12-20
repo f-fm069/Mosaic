@@ -150,7 +150,7 @@ object StartPage {
     private val ROUTES = setOf(
         Screen.LiveTv.route, Screen.OnDemand.route, Screen.OnDemandSeries.route, Screen.Sports.route,
         Screen.Calendar.route, Screen.Library.route, Screen.Search.route,
-        Screen.YouTube.route, Screen.Music.route
+        Screen.YouTube.route
     )
 
     /** The page to open on, or null for Home. */
@@ -164,7 +164,7 @@ object StartPage {
         // Only pages that are switched on (Settings → Menu & Features); otherwise Home.
         return when (s.openOn) {
             "YOUTUBE" -> Screen.YouTube.route.takeIf { com.nuvio.tv.livetv.calendar.SideMenuPages.YOUTUBE !in off }
-            "MUSIC" -> Screen.Music.route.takeIf { com.nuvio.tv.livetv.calendar.SideMenuPages.MUSIC !in off }
+            // Mosaic 0.28.0: Music is removed; a saved "MUSIC" start opens Home.
             "LIVE_TV" -> Screen.LiveTv.route.takeIf { s.showInSidebar }
             "ON_DEMAND", "MOVIES" -> Screen.OnDemand.route.takeIf { s.onDemandEnabled && s.onDemandInSidebar && com.nuvio.tv.livetv.calendar.SideMenuPages.MOVIES !in off }
             "SERIES" -> Screen.OnDemandSeries.route.takeIf { s.onDemandEnabled && s.onDemandInSidebar && com.nuvio.tv.livetv.calendar.SideMenuPages.SERIES !in off }
