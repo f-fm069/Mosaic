@@ -1570,14 +1570,9 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                     // the drawer owns the key.
                     val handleSidebarBack: () -> Unit = remember(currentRoute, navController) {
                         {
-                            // Mosaic 0.28.0: the page the app opens on ("App öffnen auf", e.g. Live TV)
-                            // counts as home: Back from the menu there exits instead of looping back to it.
-                            val appHome = openOnRoute ?: Screen.Home.route
-                            if (currentRoute == Screen.Home.route || currentRoute == appHome) {
-                                handleExitApp()
-                            } else {
-                                navigateToDrawerRoute(navController, currentRoute, appHome)
-                            }
+                            // Mosaic 0.28.0: Back with the menu open always leads to exiting the app
+                            // ("Zum Beenden erneut drücken"), from any page: no detour via Home or Live TV.
+                            handleExitApp()
                         }
                     }
                     SideEffect { sidebarBackToHome = handleSidebarBack }
