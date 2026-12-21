@@ -178,7 +178,8 @@ internal fun SettingsTabRow(
             .horizontalScroll(androidx.compose.foundation.rememberScrollState())
             .onFocusChanged { rowHasFocus = it.hasFocus }
             .focusGroup()
-            .glidePillHost(glide, radius = 100.dp),
+            .glidePillHost(glide, radius = 100.dp)
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         labels.forEachIndexed { index, label ->
@@ -200,16 +201,15 @@ internal fun SettingsTabRow(
                     .glidePillTarget(
                         glide,
                         active = focused || (on && !rowHasFocus),
-                        color = if (focused) NuvioTheme.colors.Secondary else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
+                        color = if (focused) NuvioTheme.colors.Secondary else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)
                     )
                     .then(if (on && first != null) Modifier.focusRequester(first) else Modifier)
                     .focusProperties { canFocus = on || rowHasFocus }
                     .clip(shape)
                     .background(
                         when {
-                            focused || (on && !rowHasFocus) -> androidx.compose.ui.graphics.Color.Transparent
-                            on -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
-                            else -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)
+                            // Mosaic 0.29: plain text on the row's glass bar; the gliding pill marks the tab.
+                            else -> androidx.compose.ui.graphics.Color.Transparent
                         }
                     )
                     .onFocusChanged { focused = it.isFocused }

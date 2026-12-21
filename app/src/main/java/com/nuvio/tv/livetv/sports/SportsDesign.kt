@@ -812,13 +812,16 @@ internal fun FilterIcon(
             .background(
                 when {
                     selected -> if (glide != null) Color.Transparent else Color.White
-                    // With the gliding pill the other buttons are see-through glass, so the pill
+                    // With the glass bar the other buttons are plain text on it, so the pill
                     // isn't darkened while it slides under them.
                     focused -> if (glide != null) Color.White.copy(alpha = 0.16f) else SportsLook.CardRaised
-                    else -> if (glide != null) Color.White.copy(alpha = 0.07f) else SportsLook.Card
+                    else -> if (glide != null) Color.Transparent else SportsLook.Card
                 }
             )
-            .border(if (focused) NuvioTheme.focusRing.border(2.dp) else androidx.compose.foundation.BorderStroke(1.dp, SportsLook.Border), shape)
+            .then(
+                if (glide != null) Modifier
+                else Modifier.border(if (focused) NuvioTheme.focusRing.border(2.dp) else androidx.compose.foundation.BorderStroke(1.dp, SportsLook.Border), shape)
+            )
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .then(if (labelOnFocus) Modifier.animateContentSize() else Modifier)

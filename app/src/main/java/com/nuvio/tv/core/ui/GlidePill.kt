@@ -44,14 +44,20 @@ class GlidePillState {
     internal val w = Animatable(0f)
     internal val h = Animatable(0f)
     internal var placed by mutableStateOf(false)
+    /** Mosaic 0.29: where every tab of the row is (for the glass bar behind them all). */
+    internal val items = androidx.compose.runtime.mutableStateMapOf<Any, Rect>()
 }
+
+/** The frosted bar behind a row of tabs (tvOS-like): one glass strip, the tabs are plain text on it. */
+private val GlassFill = Color(0x2EFFFFFF)
+private val GlassEdge = Color(0x40FFFFFF)
 
 @Composable
 fun rememberGlidePillState(): GlidePillState = remember { GlidePillState() }
 
 /** Draws the pill behind the row's tabs. Put it on the row (or a Box around it). */
 @Composable
-fun Modifier.glidePillHost(state: GlidePillState, radius: Dp = 20.dp, visible: Boolean = true): Modifier {
+fun Modifier.glidePillHost(state: GlidePillState, radius: Dp = 20.dp, visible: Boolean = true, glass: Boolean = true): Modifier {
     val x = state.x
     val y = state.y
     val w = state.w
@@ -75,6 +81,18 @@ fun Modifier.glidePillHost(state: GlidePillState, radius: Dp = 20.dp, visible: B
     return this
         .onGloballyPositioned { state.host = it }
         .drawBehind {
+            if (glass && state.items.isNotEmpty()) {
+                var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+                state.items.values.forEach { l = minOf(l, it.left); t = minOf(t, it.top); r = maxOf(r, it.right); b = maxOf(b, it.bottom) }
+                val pad = 4.dp.toPx()
+                l -= pad; t -= pad; r += pad; b += pad
+                val tr = ((b - t) / 2f).coerceAtMost(radius.toPx() + pad)
+                drawRoundRect(color = GlassFill, topLeft = Offset(l, t), size = Size(r - l, b - t), cornerRadius = CornerRadius(tr, tr))
+                drawRoundRect(
+                    color = GlassEdge, topLeft = Offset(l, t), size = Size(r - l, b - t), cornerRadius = CornerRadius(tr, tr),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+                )
+            }
             if (!visible || !state.placed || state.target == null) return@drawBehind
             val c = state.color
             if (c.alpha <= 0f) return@drawBehind
@@ -94,13 +112,23 @@ fun Modifier.glidePillHost(state: GlidePillState, radius: Dp = 20.dp, visible: B
  */
 @Composable
 fun Modifier.glidePillTarget(state: GlidePillState, active: Boolean, color: Color): Modifier {
-    if (active) androidx.compose.runtime.SideEffect { if (state.color != color) state.color = color }
-    return if (!active) this else this.onGloballyPositioned { coords ->
+    val key = remember { Any() }
+    if (active) androidx.compose.runtime.SideEffect {
+        if (state.color != color) state.color = color
+        // Became the active tab without moving: take the bounds already known.
+        state.items[key]?.let { if (state.target != it) state.target = it }
+    }
+    androidx.compose.runtime.DisposableEffect(state, key) { onDispose { state.items.remove(key) } }
+    val isActive by androidx.compose.runtime.rememberUpdatedState(active)
+    val pillColor by androidx.compose.runtime.rememberUpdatedState(color)
+    return this.onGloballyPositioned { coords ->
         val host = state.host ?: return@onGloballyPositioned
         if (!host.isAttached || !coords.isAttached) return@onGloballyPositioned
         val box = runCatching { host.localBoundingBoxOf(coords, clipBounds = false) }.getOrNull()
             ?: return@onGloballyPositioned
+        if (state.items[key] != box) state.items[key] = box
+        if (!isActive) return@onGloballyPositioned
         if (state.target != box) state.target = box
-        if (state.color != color) state.color = color
+        if (state.color != pillColor) state.color = pillColor
     }
 }

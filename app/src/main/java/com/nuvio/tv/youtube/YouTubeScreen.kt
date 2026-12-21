@@ -485,7 +485,7 @@ fun YouTubeScreen(
                                 Modifier
                                     .onFocusChanged { tabsRowFocused = it.hasFocus }
                                     .horizontalScroll(tabScrollState)
-                                    .glidePillHost(tabGlide, radius = 100.dp, visible = tabsRowFocused)
+                                    .glidePillHost(tabGlide, radius = 100.dp)
                                     .padding(horizontal = 8.mpx, vertical = 8.mpx),
                                 horizontalArrangement = Arrangement.spacedBy(8.mpx),
                                 verticalAlignment = Alignment.CenterVertically
@@ -497,7 +497,8 @@ fun YouTubeScreen(
                                         focusRequester = if (state.tab == tab) selectedTabFocus else null,
                                         downFocusRequester = tabsDownFocus,
                                         onDownKey = focusFeedFromTabs,
-                                        glide = tabGlide
+                                        glide = tabGlide,
+                                        rowFocused = tabsRowFocused
                                     ) {
                                         query = ""
                                         collapseSearch()
@@ -1586,6 +1587,7 @@ private fun TabChip(
     downFocusRequester: FocusRequester? = null,
     onDownKey: (() -> Unit)? = null,
     glide: com.nuvio.tv.core.ui.GlidePillState? = null,
+    rowFocused: Boolean = false,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -1593,15 +1595,23 @@ private fun TabChip(
     // The mockup's tab: a soft pill, the current one marked with a dot, white with dark text on focus.
     Row(
         Modifier
-            .then(if (glide != null) Modifier.glidePillTarget(glide, active = focused, color = OtFocusFill) else Modifier)
+            .then(
+                if (glide != null) Modifier.glidePillTarget(
+                    glide,
+                    // The white pill on the focused tab; while the row has no focus, a soft one on the current tab.
+                    active = focused || (selected && !rowFocused),
+                    color = if (focused) OtFocusFill else Color.White.copy(alpha = 0.22f)
+                ) else Modifier
+            )
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .height(58.mpx)
             // With the gliding pill no shadow: on a see-through tab it lay over the white pill and greyed it.
             .then(if (glide == null) Modifier.otDepth(CircleShape, focused) else Modifier)
             .clip(CircleShape)
             // With the gliding pill, the focused tab is see-through: the white pill under it is the fill.
-            .background(if (focused) (if (glide != null) Color.Transparent else OtFocusFill) else if (selected) OtCur else OtSoft)
-            .otRim(CircleShape)
+            // With the glass bar (Mosaic 0.29) the tabs are plain text on it; the pill marks the tab.
+            .background(if (glide != null) Color.Transparent else if (focused) OtFocusFill else if (selected) OtCur else OtSoft)
+            .then(if (glide == null) Modifier.otRim(CircleShape) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .focusProperties {
                 if (upFocusRequester != null) up = upFocusRequester
@@ -1621,7 +1631,7 @@ private fun TabChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.mpx)
     ) {
-        if (selected && !focused) {
+        if (glide == null && selected && !focused) {
             Box(Modifier.size(10.mpx).clip(CircleShape).background(Color.White))
         }
         Text(
