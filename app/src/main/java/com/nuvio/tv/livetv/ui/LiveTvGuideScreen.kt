@@ -3141,10 +3141,11 @@ private fun GuideHeader(
                     com.nuvio.tv.livetv.sports.SportsPosterCard(game, Modifier.fillMaxSize())
                 } else if (!poster.isNullOrBlank()) {
                     LivePosterImage(poster, Modifier.fillMaxSize()) {
-                        ChannelLogo(channel.logo, backup = channel.logoBackup, size = if (small) 24.dp else 34.dp)
+                        ChannelLogo(channel.logo, backup = channel.logoBackup, size = if (small) 52.dp else 76.dp)
                     }
                 } else {
-                    ChannelLogo(channel.logo, backup = channel.logoBackup, size = if (small) 24.dp else 34.dp)
+                    // Mosaic 0.29: no poster: the channel's logo fills the space (not a tiny logo in an empty box).
+                    ChannelLogo(channel.logo, backup = channel.logoBackup, size = if (small) 52.dp else 76.dp)
                 }
             }
         }
