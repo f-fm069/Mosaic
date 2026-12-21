@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -303,7 +304,8 @@ fun HeroContentSection(
                             contentDescription = if (isInLibrary) stringResource(R.string.hero_remove_from_library) else stringResource(R.string.hero_add_to_library),
                             onClick = onToggleLibrary,
                             onLongPress = onLibraryLongPress,
-                            onFocused = onHeroActionFocused
+                            onFocused = onHeroActionFocused,
+                            label = com.nuvio.tv.core.ui.tr(if (isInLibrary) "Saved" else "Save", if (isInLibrary) "Gemerkt" else "Merken")
                         )
 
                         // Live TV fork: add this title to a 24/7 channel (opens the channel card).
@@ -356,7 +358,8 @@ fun HeroContentSection(
                                 toggleable = true,
                                 selectedContainerColor = Color.White,
                                 selectedContentColor = Color.Black,
-                                onFocused = onHeroActionFocused
+                                onFocused = onHeroActionFocused,
+                                label = com.nuvio.tv.core.ui.tr("Watched", "Gesehen")
                             )
                         }
 
@@ -370,11 +373,12 @@ fun HeroContentSection(
                         }
 
                         if (trailerAvailable) {
-                            ActionIconButtonPainter(
+                            ActionIconButton(
                                 painter = trailerPainter,
                                 contentDescription = stringResource(R.string.hero_play_trailer),
                                 onClick = onTrailerClick,
-                                onFocused = onHeroActionFocused
+                                onFocused = onHeroActionFocused,
+                                label = "Trailer"
                             )
                         }
 
@@ -631,7 +635,9 @@ private fun ActionIconButton(
     selectedContainerColor: Color = Color(0xFF7CFF9B),
     selectedContentColor: Color = Color.Black,
     onFocused: () -> Unit = {},
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    /** Mosaic 0.29: a word beside the icon ("Merken", "Gesehen"), as in the design. */
+    label: String? = null
 ) {
     var longPressTriggered by remember { mutableStateOf(false) }
     val longPressKeyTracker = rememberLongPressKeyTracker()
@@ -647,7 +653,10 @@ private fun ActionIconButton(
         enabled = enabled,
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .size(NuvioTheme.spacing.xxxl)
+            .then(
+                if (label != null) Modifier.height(NuvioTheme.spacing.xxxl).widthIn(min = NuvioTheme.spacing.xxxl)
+                else Modifier.size(NuvioTheme.spacing.xxxl)
+            )
             .onFocusChanged { state ->
                 if (state.isFocused) onFocused()
             }
@@ -707,17 +716,24 @@ private fun ActionIconButton(
             shape = RoundedCornerShape(8.dp)
         )
     ) {
-        when {
-            painter != null -> Icon(
-                painter = painter,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(22.dp)
-            )
-            icon != null -> Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(NuvioTheme.spacing.xl)
-            )
+        androidx.compose.foundation.layout.Row(
+            modifier = if (label != null) Modifier.padding(horizontal = 16.dp) else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when {
+                painter != null -> Icon(
+                    painter = painter,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(22.dp)
+                )
+                icon != null -> Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(NuvioTheme.spacing.xl)
+                )
+            }
+            if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
