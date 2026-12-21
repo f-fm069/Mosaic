@@ -175,12 +175,11 @@ fun HeroContentSection(
     val creditLine = remember(meta.director, meta.writer, isSeriesApi) {
         val directorLine = meta.director.takeIf { it.isNotEmpty() }?.joinToString(", ")
         val writerLine = meta.writer.takeIf { it.isNotEmpty() }?.joinToString(", ")
-        when {
-            !directorLine.isNullOrBlank() -> {
-                if (isSeriesApi) strCreator.format(directorLine) else strDirector.format(directorLine)
-            }
-            !writerLine.isNullOrBlank() -> strWriter.format(writerLine)
-            else -> null
+        // Mosaic 0.29 (design): series show no credit line; films "Regie: … · Land: …".
+        if (isSeriesApi) null
+        else directorLine?.takeIf { it.isNotBlank() }?.let { d ->
+            val land = meta.country?.takeIf { it.isNotBlank() }
+            strDirector.format(d) + (land?.let { "  ·  " + com.nuvio.tv.core.ui.tr("Country: ", "Land: ") + it } ?: "")
         }
     }
 
