@@ -342,7 +342,7 @@ data class PlayerSettings(
     val loadingOverlayEnabled: Boolean = true,
     val showPlayerLoadingStatus: Boolean = true,
     /** The resolution, codec and speed line above the player title. Off unless turned on. */
-    val showPlaybackInfo: Boolean = false,
+    val showPlaybackInfo: Boolean = true, // Mosaic 0.29: format line (4K · HEVC · 5.1) on by default, as in the design
     /** Optional control-row buttons turned off in Playback > Player Interface. */
     val hiddenPlayerControls: Set<PlayerControlButton> = PlayerControlButton.defaultHidden,
     /** Order of the movable control-row buttons. Defaults to the built-in order. */
@@ -1205,7 +1205,7 @@ class PlayerSettingsDataStore @Inject constructor(
                     ?.let(::normalizeSecondaryAudioLanguageCode),
                 loadingOverlayEnabled = prefs[loadingOverlayEnabledKey] ?: true,
                 showPlayerLoadingStatus = prefs[showPlayerLoadingStatusKey] ?: true,
-                showPlaybackInfo = prefs[showPlaybackInfoKey] ?: false,
+                showPlaybackInfo = prefs[showPlaybackInfoKey] ?: true,
                 hiddenPlayerControls = prefs[hiddenPlayerControlsKey]
                     ?.mapNotNull { runCatching { PlayerControlButton.valueOf(it) }.getOrNull() }
                     ?.toSet()
