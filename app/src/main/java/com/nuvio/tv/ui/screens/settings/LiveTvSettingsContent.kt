@@ -579,7 +579,7 @@ internal fun LiveTvSettingsContent(
                             onClick = {}
                         )
                     }
-                    SubHeading("Custom 24/7")
+                    SubHeading(com.nuvio.tv.core.ui.tr("Custom 24/7", "Eigene 24/7-Kanäle"))
                     // Series channels made with the 24/7 option on a series page. They are
                     // generated on this device and never refreshed with the playlists above.
                     val customSeries = buildList {
@@ -592,8 +592,8 @@ internal fun LiveTvSettingsContent(
                     }
                     if (customSeries.isEmpty()) {
                         SettingsActionRow(
-                            title = "None yet",
-                            subtitle = "Add one from a series page with the 24/7 channel option.",
+                            title = com.nuvio.tv.core.ui.tr("None yet", "Noch keine"),
+                            subtitle = com.nuvio.tv.core.ui.tr("Add one from a series page with the 24/7 channel option.", "Lege einen über die 24/7-Kanal-Option auf einer Serienseite an."),
                             leadingIcon = Icons.Default.LiveTv,
                             enabled = false,
                             onClick = {}
@@ -639,8 +639,8 @@ internal fun LiveTvSettingsContent(
                         )
                     }
                     SettingsActionRow(
-                        title = "+ New custom channel",
-                        subtitle = "Build a channel from shows and films",
+                        title = com.nuvio.tv.core.ui.tr("+ New custom channel", "+ Neuer eigener Kanal"),
+                        subtitle = com.nuvio.tv.core.ui.tr("Build a channel from shows and films", "Stelle einen Kanal aus Serien und Filmen zusammen"),
                         leadingIcon = Icons.Default.Add,
                         onClick = { catalogTargetId = null; showCatalog = true },
                     )
