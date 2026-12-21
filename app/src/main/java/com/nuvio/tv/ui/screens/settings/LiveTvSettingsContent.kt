@@ -64,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.glidePillHost
+import com.nuvio.tv.core.ui.glidePillTarget
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -148,41 +150,13 @@ private val LIVE_TABS = listOf(LiveTvPage.MAIN, LiveTvPage.GUIDE, LiveTvPage.PLA
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun LiveTabRow(selected: LiveTvPage, first: FocusRequester?, onSelect: (LiveTvPage) -> Unit) {
     val context = LocalContext.current
-    // Coming up from the page below lands on the tab you're on, not whichever one is nearest.
-    // Only the tab you're on can take focus from outside the row; once focus is in the row, all can.
-    var rowHasFocus by remember { mutableStateOf(false) }
-    androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth()
-            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-            .onFocusChanged { rowHasFocus = it.hasFocus }
-            .focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        LIVE_TABS.forEach { tab ->
-            var focused by remember { mutableStateOf(false) }
-            val on = tab == selected
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            Text(
-                context.getString(tab.tab),
-                color = if (focused) NuvioTheme.colors.OnSecondary else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .then(if (on && first != null) Modifier.focusRequester(first) else Modifier)
-                    .focusProperties { canFocus = on || rowHasFocus }
-                    .clip(shape)
-                    .background(
-                        when {
-                            focused -> NuvioTheme.colors.Secondary
-                            on -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
-                            else -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)
-                        }
-                    )
-                    .onFocusChanged { focused = it.isFocused; if (it.isFocused) onSelect(tab) }
-                    .clickable { onSelect(tab) }
-                    .padding(horizontal = 18.dp, vertical = 9.dp)
-            )
-        }
-    }
+    // Mosaic 0.29: the same gliding tabs as the other settings pages.
+    SettingsTabRow(
+        labels = LIVE_TABS.map { context.getString(it.tab) },
+        selected = LIVE_TABS.indexOf(selected).coerceAtLeast(0),
+        first = first,
+        onSelect = { onSelect(LIVE_TABS[it]) }
+    )
 }
 
 
@@ -197,33 +171,48 @@ internal fun SettingsTabRow(
     onSelect: (Int) -> Unit
 ) {
     var rowHasFocus by remember { mutableStateOf(false) }
+    // Mosaic 0.29: one pill glides from tab to tab; the page follows after a short rest.
+    val glide = com.nuvio.tv.core.ui.rememberGlidePillState()
     androidx.compose.foundation.layout.Row(
         modifier
             .horizontalScroll(androidx.compose.foundation.rememberScrollState())
             .onFocusChanged { rowHasFocus = it.hasFocus }
-            .focusGroup(),
+            .focusGroup()
+            .glidePillHost(glide, radius = 100.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         labels.forEachIndexed { index, label ->
             var focused by remember { mutableStateOf(false) }
             val on = index == selected
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            if (focused && !on) {
+                val select by androidx.compose.runtime.rememberUpdatedState(onSelect)
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(com.nuvio.tv.core.ui.GLIDE_DWELL_MS)
+                    select(index)
+                }
+            }
             Text(
                 label,
                 color = if (focused) NuvioTheme.colors.OnSecondary else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
+                    .glidePillTarget(
+                        glide,
+                        active = focused || (on && !rowHasFocus),
+                        color = if (focused) NuvioTheme.colors.Secondary else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
+                    )
                     .then(if (on && first != null) Modifier.focusRequester(first) else Modifier)
                     .focusProperties { canFocus = on || rowHasFocus }
                     .clip(shape)
                     .background(
                         when {
-                            focused -> NuvioTheme.colors.Secondary
+                            focused || (on && !rowHasFocus) -> androidx.compose.ui.graphics.Color.Transparent
                             on -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
                             else -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)
                         }
                     )
-                    .onFocusChanged { focused = it.isFocused; if (it.isFocused) onSelect(index) }
+                    .onFocusChanged { focused = it.isFocused }
                     .clickable { onSelect(index) }
                     .padding(horizontal = 18.dp, vertical = 9.dp)
             )
