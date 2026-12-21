@@ -2261,6 +2261,14 @@ private fun LegacySidebarScaffold(
                                 .height(19.dp)
                                 .graphicsLayer { alpha = revealState.value }
                         )
+                        // Mosaic 0.29: the clock sits on the same line as "mosaic", only while the
+                        // menu is open (the folded rail shows no clock).
+                        MosaicMenuClock(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 33.dp, end = 18.dp)
+                                .graphicsLayer { alpha = revealState.value }
+                        )
                     }
                     if (isExpanded) {
                         Column(
@@ -3460,4 +3468,28 @@ object LocaleCache {
 
     @Volatile
     var localeTag: String = UNSET
+}
+
+/** Mosaic 0.29: the time beside the "mosaic" wordmark in the open menu (24-hour, like the app). */
+@androidx.compose.runtime.Composable
+private fun MosaicMenuClock(modifier: Modifier = Modifier) {
+    var now by remember { mutableStateOf(java.util.Calendar.getInstance()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            now = java.util.Calendar.getInstance()
+            kotlinx.coroutines.delay(60_000L - (System.currentTimeMillis() % 60_000L))
+        }
+    }
+    val text = String.format(
+        java.util.Locale.ROOT, "%02d:%02d",
+        now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE)
+    )
+    androidx.tv.material3.Text(
+        text = text,
+        modifier = modifier,
+        color = androidx.compose.ui.graphics.Color.White,
+        fontSize = 19.sp,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+        maxLines = 1
+    )
 }
