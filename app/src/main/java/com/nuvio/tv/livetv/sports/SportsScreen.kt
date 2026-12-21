@@ -1503,13 +1503,8 @@ internal fun SportsHubHeader(
     filters: @Composable (Modifier) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        // Mosaic 0.29: no clock here; the time lives beside the logo in the open main menu.
         filters(Modifier.weight(1f))
-        Box(
-            modifier = Modifier.padding(start = 12.dp).widthIn(min = if (use24h) 46.dp else 64.dp),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            LiveText(formatClock(now, use24h), size = 15.sp, weight = FontWeight.SemiBold)
-        }
     }
 }
 
