@@ -1128,7 +1128,8 @@ private fun EpisodeCard(
                     color = textPrimary,
                 )
 
-                if (description.isNotBlank()) {
+                // Mosaic 0.29: episode cards without the description (title, runtime and date only).
+                if (MOSAIC_EPISODE_DESCRIPTION && description.isNotBlank()) {
                     Text(
                         text = description,
                         style = descriptionStyle.copy(textDirection = description.contentTextDirection()),
@@ -1499,3 +1500,5 @@ private fun isSelectKey(keyCode: Int): Boolean {
 private fun episodePendingKey(video: Video): String {
     return "${video.id}:${video.season ?: -1}:${video.episode ?: -1}"
 }
+
+private const val MOSAIC_EPISODE_DESCRIPTION = false
