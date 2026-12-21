@@ -3708,6 +3708,11 @@ private fun ProgramBlock(
             .padding(horizontal = 3.dp)
             // A soft glass edge on every tile (not focused ones only), to match the bar and header.
             .glassTile(colors.background, if (colors.border == Color.Transparent) GuideGlassEdge else colors.border, shape, clipChildren = progress != null)
+            // Mosaic 0.29: the part of the show already over is a shade darker (behind the text).
+            .drawBehind {
+                val f = progress ?: return@drawBehind
+                if (f > 0f) drawRect(Color.Black.copy(alpha = 0.22f), size = androidx.compose.ui.geometry.Size(size.width * f.coerceIn(0f, 1f), size.height))
+            }
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
