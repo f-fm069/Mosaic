@@ -3416,7 +3416,7 @@ private fun GuideRow(
                     val r = cornerPx
                     drawRoundRect(
                         brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            0f to t.copy(alpha = 0.38f), 1f to t.copy(alpha = 0.06f)
+                            0f to t.copy(alpha = 0.26f), 1f to t.copy(alpha = 0.04f)
                         ),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r)
                     )
@@ -4035,8 +4035,8 @@ private fun GroupColumn(
             .fillMaxHeight()
             .width(width)
             .padding(end = 8.dp, bottom = 12.dp)
-            // Mosaic 0.29: the groups in a floating glass frame like the menu.
-            .mosaicGlassFrame()
+            // Mosaic 0.29: the groups in a floating glass frame like the menu (only as tall as the list).
+            .mosaicGlassFrame(matchMenuHeight = false)
             .onPreviewKeyEvent { e ->
                 if (hiddenPending != null) {
                     // Manage visibility: OK toggles, Left hides all, Right shows all, Back saves.

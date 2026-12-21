@@ -32,7 +32,7 @@ private val FrameRadius = 30.dp
  * floating glass frame like the menu beside it: as tall as the menu (measured from the screen, not
  * from the page, so every page lines up), a little wider than the column.
  */
-fun Modifier.mosaicGlassFrame(sidePad: Dp = 6.dp): Modifier = composed {
+fun Modifier.mosaicGlassFrame(sidePad: Dp = 6.dp, matchMenuHeight: Boolean = true): Modifier = composed {
     var topInRoot by remember { mutableFloatStateOf(0f) }
     var rootHeight by remember { mutableFloatStateOf(0f) }
     this
@@ -42,8 +42,9 @@ fun Modifier.mosaicGlassFrame(sidePad: Dp = 6.dp): Modifier = composed {
         }
         .drawBehind {
             if (rootHeight <= 0f) return@drawBehind
-            val top = FrameTop.toPx() - topInRoot
-            val bottom = rootHeight - FrameBottom.toPx() - topInRoot
+            // Live TV: its group list sits under the info panel, so the frame keeps to the list.
+            val top = if (matchMenuHeight) FrameTop.toPx() - topInRoot else -sidePad.toPx()
+            val bottom = if (matchMenuHeight) rootHeight - FrameBottom.toPx() - topInRoot else size.height + sidePad.toPx()
             if (bottom <= top) return@drawBehind
             val pad = sidePad.toPx()
             val r = FrameRadius.toPx()
