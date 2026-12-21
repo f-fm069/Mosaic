@@ -350,7 +350,8 @@ fun HeroContentSection(
                             )
                         }
 
-                        if (ratingState.isAvailable) {
+                        // Mosaic: no rating button (ratings went with Trakt/Simkl/Curio).
+                        if (MOSAIC_SHOW_RATE && ratingState.isAvailable) {
                             RatingActionButton(
                                 rating = ratingState.rating,
                                 onClick = onRateClick,
@@ -368,7 +369,7 @@ fun HeroContentSection(
                         }
 
                         // Rate sits to the right of the trailer button, and its ratings open to its right.
-                        if (showRate) {
+                        if (MOSAIC_SHOW_RATE && showRate) {
                             com.nuvio.tv.ui.screens.curio.CurioRateChoices(onRate = onRate, currentRating = curioRating)
                         }
 
@@ -1056,3 +1057,6 @@ private fun MetaInfoDivider() {
         color = NuvioTheme.extendedColors.textTertiary
     )
 }
+
+/** Mosaic: the hero shows no Rate button. */
+private const val MOSAIC_SHOW_RATE = false

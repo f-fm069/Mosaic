@@ -7,7 +7,21 @@ import java.util.Locale
  * Mosaic: a text in the TV's language for places that never had translations (the Sport hub and
  * a few Mosaic screens): German on a German TV, English everywhere else.
  */
-fun tr(en: String, de: String): String = if (Locale.getDefault().language == "de") de else en
+fun tr(en: String, de: String): String = if (mosaicUiLanguage() == "de") de else en
+
+/**
+ * Mosaic: the language the app shows, not the TV's. The app's own language (Settings) wins;
+ * only when none is set does the TV's language count. (Before 0.29 this read the TV's language
+ * only, so a German app on an English TV showed these texts in English.)
+ */
+internal fun mosaicUiLanguage(): String {
+    val tag = com.nuvio.tv.LocaleCache.localeTag
+    if (tag.isNotBlank() && tag != com.nuvio.tv.LocaleCache.UNSET) {
+        val lang = runCatching { Locale.forLanguageTag(tag).language }.getOrNull()
+        if (!lang.isNullOrBlank()) return lang
+    }
+    return Locale.getDefault().language
+}
 
 /**
  * Mosaic: a translated text for code that has no Compose or Android context at hand (Nuvio's

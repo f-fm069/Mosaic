@@ -250,7 +250,7 @@ private fun MiniTable(table: Standings, marked: Set<String>, league: League?, mo
         Column {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)) {
                 LiveText(
-                    if (java.util.Locale.getDefault().language == "de") ((league?.name ?: "Liga") + (if (table.kind == StandingsKind.RACING) "-Wertung" else "-Tabelle")) else ((league?.name ?: "League") + (if (table.kind == StandingsKind.RACING) " standings" else " table")),
+                    if (com.nuvio.tv.core.ui.mosaicUiLanguage() == "de") ((league?.name ?: "Liga") + (if (table.kind == StandingsKind.RACING) "-Wertung" else "-Tabelle")) else ((league?.name ?: "League") + (if (table.kind == StandingsKind.RACING) " standings" else " table")),
                     color = Color.White, size = 13.sp, weight = FontWeight.Black
                 )
             }

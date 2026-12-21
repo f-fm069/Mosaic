@@ -1284,7 +1284,7 @@ class OnDemandViewModel @Inject constructor(
     private fun specialKey(kind: VodKind, what: String) = "mosaic.$what:${kind.key}"
     private fun isSpecial(uid: String) = uid.startsWith("mosaic.")
     private fun specialTitle(kind: VodKind, what: String): String {
-        val de = java.util.Locale.getDefault().language == "de"
+        val de = com.nuvio.tv.core.ui.mosaicUiLanguage() == "de"
         return when (what) {
             "mine" -> if (de) "Meine Liste" else "My List"
             "history" -> if (de) "Verlauf" else "History"

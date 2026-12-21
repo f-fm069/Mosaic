@@ -231,7 +231,7 @@
     <string name="detail_btn_play_episode">S%1$d E%2$d abspielen</string>
     <string name="detail_btn_resume_episode">S%1$d E%2$d fortsetzen</string>
     <string name="detail_btn_next_episode">Nächste S%1$d E%2$d</string>
-    <string name="detail_tab_cast">Schöpfer und Besetzung</string>
+    <string name="detail_tab_cast">Besetzung</string>
     <string name="cast_role_creator">Schöpfer</string>
     <string name="cast_role_director">Regisseur</string>
     <string name="cast_role_writer">Autor</string>

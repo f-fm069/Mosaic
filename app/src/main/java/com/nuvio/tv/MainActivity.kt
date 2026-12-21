@@ -1484,7 +1484,7 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
 
                     val strNavHome = stringResource(R.string.nav_home)
                     val strNavDiscover = stringResource(R.string.nav_discover)
-                    val strNavSearch = if (java.util.Locale.getDefault().language == "de") "Suche" else stringResource(R.string.nav_search)
+                    val strNavSearch = if (com.nuvio.tv.core.ui.mosaicUiLanguage() == "de") "Suche" else stringResource(R.string.nav_search)
                     val strNavLibrary = stringResource(R.string.nav_library)
                     val strNavMusic = stringResource(R.string.music_nav_label)
                     val strNavSettings = stringResource(R.string.nav_settings)
