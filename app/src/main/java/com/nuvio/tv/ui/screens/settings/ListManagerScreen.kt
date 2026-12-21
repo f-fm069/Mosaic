@@ -310,11 +310,28 @@ internal fun ListManagerContent(
                     )
                 }
                 items(groups, key = { "g:$it" }) { g ->
+                    // Mosaic 0.29: OK on a group switches all its lists on (✓) or, when they are
+                    // all on, off again; "–" shows a group that is only partly on.
+                    val inGroup = all.filter { it.group == g }
+                    val on = inGroup.count { it.shown }
+                    val mark = when {
+                        inGroup.isNotEmpty() && on == inGroup.size -> "✓  "
+                        on > 0 -> "–  "
+                        else -> ""
+                    }
                     SettingsActionRow(
                         title = g,
                         subtitle = null,
-                        value = "${groupCounts[g] ?: 0}",
-                        onClick = { selected = g; query = "" },
+                        value = mark + "${groupCounts[g] ?: 0}",
+                        onClick = {
+                            selected = g
+                            query = ""
+                            if (on == inGroup.size) {
+                                viewModel.apply(area, show = emptyList(), hide = inGroup)
+                            } else {
+                                viewModel.apply(area, show = inGroup.filter { !it.shown }, hide = emptyList())
+                            }
+                        },
                         onFocused = { if (q.isEmpty()) selected = g }
                     )
                 }
