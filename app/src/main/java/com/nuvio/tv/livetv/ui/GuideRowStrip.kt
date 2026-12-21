@@ -92,7 +92,8 @@ internal fun GuideRowStrip(
         val outer = 3.dp.toPx()
         val pad = 10.dp.toPx()
         val gap = 6.dp.toPx()
-        val stroke = 2.dp.toPx()
+        // Mosaic 0.29: a fine edge (the tiles are filled, not outlined).
+        val stroke = 1.dp.toPx()
         val r = corner.toPx()
         val h = size.height
         for (item in items) {
@@ -100,6 +101,11 @@ internal fun GuideRowStrip(
             val w = item.width.toPx() - outer * 2
             if (w <= 0f || left > size.width || left + w < 0f) continue
             drawTile(item, left, w, h, r, stroke)
+            // Mosaic 0.29: the part of a show already over is darker, with a clear edge.
+            item.progress?.let { f ->
+                val tile = Path().apply { addRoundRect(RoundRect(left, 0f, left + w, h, CornerRadius(r, r))) }
+                clipPath(tile) { drawRect(Color.Black.copy(alpha = 0.32f), topLeft = Offset(left, 0f), size = Size(w * f.coerceIn(0f, 1f), h)) }
+            }
             val inner = (w - pad * 2).toInt()
             if (inner > 8) drawContent(
                 item, left + pad, inner, h, measurer, styles, gap,

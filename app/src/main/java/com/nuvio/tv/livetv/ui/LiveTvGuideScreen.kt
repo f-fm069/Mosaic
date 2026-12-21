@@ -1669,29 +1669,31 @@ private fun LiveTvGuideScreenBody(
                                     size = (13f * guideScale(settings)).sp
                                 )
                             }
-                            // The current time at the right end (past the last time label).
-                            LiveText(
-                                formatClock(now, settings.use24HourClock),
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(guideSurface())
-                                    .padding(horizontal = 10.dp, vertical = 3.dp),
-                                color = NuvioTheme.colors.TextPrimary,
-                                size = (14f * guideScale(settings)).sp,
-                                weight = FontWeight.Bold
-                            )
                             if (showMidnight) {
                                 LiveTag(
                                     dayLabels.midnightBadge(midnight, now),
                                     NuvioTheme.colors.FocusBackground,
                                     NuvioTheme.colors.FocusRing,
                                     Modifier
-                                        .offset(x = w * ((midnight - windowStart) / guideWindowMs(settings).toFloat()) + 4.dp)
+                                        // Mosaic 0.29: kept inside the ruler (it ran over the clock).
+                                        .offset(x = (w * ((midnight - windowStart) / guideWindowMs(settings).toFloat()) + 4.dp).coerceAtMost(w - 120.dp))
                                         .align(Alignment.CenterStart)
                                 )
                             }
                         }
+                        // Mosaic 0.29: the current time in its own place at the right end, so the
+                        // "Tomorrow" tag can never cover it.
+                        Spacer(Modifier.width(8.dp))
+                        LiveText(
+                            formatClock(now, settings.use24HourClock),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(guideSurface())
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                            color = NuvioTheme.colors.TextPrimary,
+                            size = (14f * guideScale(settings)).sp,
+                            weight = FontWeight.Bold
+                        )
                     }
 
                     // ---------------------------------------------------------------- grid
@@ -3542,10 +3544,13 @@ private fun GuideRow(
             // (Also while the highlight is on the channel itself: a show lights up then too, and
             // the empty row showed a half-hour "No information" block instead.)
             val emptyRowFocused = visible.isEmpty() && focusColumn != null
+            // Mosaic 0.29: the row's shows filled in the channel's colour, dark (like the design).
+            val rowTint = if (settings.showChannelLogos) rememberLogoTint(channel.logo ?: channel.logoBackup) else null
+            val rowFill: Color? = rowTint?.let { androidx.compose.ui.graphics.lerp(Color(0xFF17171E), it, 0.30f).copy(alpha = 0.92f) }
             if (visible.isEmpty()) {
                 val emptyColors = liveCellColors(
                     focused = emptyRowFocused,
-                    idle = guideSurface().copy(alpha = 0.55f)
+                    idle = rowFill ?: guideSurface().copy(alpha = 0.55f)
                 )
                 Box(
                     modifier = Modifier
@@ -3553,17 +3558,17 @@ private fun GuideRow(
                         .padding(horizontal = 3.dp)
                         .clip(cellShape)
                         .background(emptyColors.background)
-                        .border(2.dp, if (emptyColors.border == Color.Transparent) Color.White.copy(alpha = 0.09f) else emptyColors.border, cellShape)
+                        .border(if (emptyRowFocused) 2.dp else 1.dp, if (emptyColors.border == Color.Transparent) Color.White.copy(alpha = 0.06f) else emptyColors.border, cellShape)
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     androidx.compose.material3.Text(
                         // The channel's name, so you can see what the row is (24/7 channels'
                         // names also say what's on). Dim and italic: nothing's actually listed.
-                        text = channelName,
-                        color = if (emptyRowFocused) emptyColors.text else NuvioTheme.colors.TextTertiary,
+                        // Mosaic 0.29: "Name · keine Programmdaten", in plain (not italic) text.
+                        text = channelName + "  ·  " + com.nuvio.tv.core.ui.tr("no listings", "keine Programmdaten"),
+                        color = if (emptyRowFocused) emptyColors.text else NuvioTheme.colors.TextSecondary,
                         fontSize = gsp(14f),
-                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         fontWeight = if (emptyRowFocused) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1
                     )
@@ -3571,8 +3576,9 @@ private fun GuideRow(
             }
             // Every show (and gap) but the highlighted one is painted in one go (see GuideRowStrip);
             // the highlighted show stays a full block, so its title can scroll.
-            val gapFill = guideSurface().copy(alpha = 0.55f)
-            val idleFill = guideSurface()
+            val gapFill = (rowFill ?: guideSurface()).copy(alpha = 0.55f)
+            // Mosaic 0.29: the shows are filled in the channel's colour (from its logo).
+            val idleFill = rowFill ?: guideSurface()
             val strip = ArrayList<StripItem>()
             if (visible.isNotEmpty()) {
                 // Gaps in a channel's listings (nothing listed for a while, then shows again).
