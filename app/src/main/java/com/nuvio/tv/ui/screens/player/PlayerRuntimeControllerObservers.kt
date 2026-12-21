@@ -30,12 +30,20 @@ internal data class SubtitleFetchRequest(
 )
 
 internal fun PlayerRuntimeController.buildSubtitleFetchRequest(): SubtitleFetchRequest? {
-    val id = contentId ?: return null
+    val rawId = contentId ?: return null
     val type = contentType ?: return null
+    // Mosaic 0.29: IPTV On Demand titles play under their own "nuviovod:" id, which subtitle
+    // addons such as OpenSubtitles don't know, so they found nothing. Ask with the title's
+    // matched id (its IMDb id) instead, and turn the episode id the same way.
+    val realId = com.nuvio.tv.livetv.ondemand.VodHomeIds.addonId(rawId)
+    val id = realId ?: rawId
+    val videoId = currentVideoId?.let { v ->
+        if (realId != null && v.startsWith(rawId)) realId + v.removePrefix(rawId) else v
+    }
     return SubtitleFetchRequest(
         type = type.lowercase(),
         id = id,
-        videoId = currentVideoId
+        videoId = videoId
     )
 }
 
