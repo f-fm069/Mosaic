@@ -3058,7 +3058,7 @@ private fun ModernSidebarScaffold(
         ) {
             // Mosaic 0.29: pages start beside the floating rail, so it never covers them.
             val mosaicRailInset = if (showSidebar && !sidebarCollapsed && !hideSidebarRail)
-                NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth - 10.dp else NuvioTheme.spacing.none
+                NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth + 24.dp else NuvioTheme.spacing.none
             CompositionLocalProvider(
                 LocalRootContentInset provides mosaicRailInset,
                 LocalForkPageInset provides mosaicRailInset,
