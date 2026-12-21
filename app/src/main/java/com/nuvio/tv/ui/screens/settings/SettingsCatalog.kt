@@ -138,3 +138,14 @@ private fun orderedForMosaic(shown: List<SettingsCategory>): List<SettingsCatego
 // Mosaic: one flat list, no gaps between groups.
 @Suppress("UNUSED_PARAMETER")
 internal fun List<SettingsCategory>.startsNewGroup(index: Int): Boolean = false
+
+/** Mosaic 0.29: the headings of the settings rail, on the first page of each group. */
+internal val MOSAIC_RAIL_HEADINGS: Map<SettingsCategory, Pair<String, String>> = mapOf(
+    SettingsCategory.PLAYLISTS to ("SET UP" to "EINRICHTEN"),
+    SettingsCategory.LIVE_TV to ("AREAS" to "BEREICHE"),
+    SettingsCategory.PLAYBACK to ("GENERAL" to "ALLGEMEIN"),
+    SettingsCategory.BACKUP to ("MAINTENANCE" to "WARTUNG")
+)
+
+internal fun mosaicRailHeading(category: SettingsCategory): String? =
+    MOSAIC_RAIL_HEADINGS[category]?.let { (en, de) -> com.nuvio.tv.core.ui.tr(en, de) }

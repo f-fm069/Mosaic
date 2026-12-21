@@ -105,6 +105,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -878,7 +879,19 @@ fun SettingsScreen(
                             key = { _, section -> section.category }
                         ) { index, section ->
                             Column {
-                                if (visibleCategories.startsNewGroup(index)) {
+                                // Mosaic 0.29: the rail in four headed groups (Einrichten, Bereiche, Allgemein, Wartung)
+                                // instead of plain dividers.
+                                val heading = mosaicRailHeading(section.category)
+                                if (heading != null) {
+                                    androidx.tv.material3.Text(
+                                        text = heading,
+                                        color = NuvioTheme.colors.TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                        letterSpacing = 1.2.sp,
+                                        modifier = Modifier.padding(start = 14.dp, top = if (index == 0) 2.dp else 12.dp, bottom = 4.dp)
+                                    )
+                                } else if (!MOSAIC_RAIL_HEADINGS.containsKey(visibleCategories.firstOrNull()) && visibleCategories.startsNewGroup(index)) {
                                     SettingsRailDivider()
                                 }
                                 SettingsRailButton(
