@@ -87,6 +87,8 @@ data class PlayerUiState(
     val showControls: Boolean = true,
     val showSeekOverlay: Boolean = false,
     val pendingPreviewSeekPosition: Long? = null,
+    /** Mosaic 0.29: where a held seek started, for the "+25 Min. · 27:42" label. */
+    val previewSeekOrigin: Long? = null,
     val playbackSpeed: Float = 1f,
     val loadingOverlayEnabled: Boolean = true,
     val showPlayerLoadingStatus: Boolean = false,

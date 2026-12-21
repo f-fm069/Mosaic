@@ -1708,6 +1708,36 @@ fun PlayerScreen(
             )
         }
 
+        // Mosaic 0.29: while a held seek runs, show how far and where it lands ("+25 Min. · 27:42").
+        run {
+            val target = uiState.pendingPreviewSeekPosition
+            val origin = uiState.previewSeekOrigin
+            if (target != null && origin != null) {
+                val deltaMin = ((target - origin) / 60_000L)
+                val sign = if (target >= origin) "+" else "−"
+                fun clock(ms: Long): String {
+                    val t = (ms / 1000L).coerceAtLeast(0L)
+                    val h = t / 3600; val m = (t % 3600) / 60; val sec = t % 60
+                    return if (h > 0) String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, sec)
+                    else String.format(java.util.Locale.ROOT, "%d:%02d", m, sec)
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize().zIndex(2.6f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$sign${kotlin.math.abs(deltaMin)} Min.  ·  ${clock(target)}",
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                            .padding(horizontal = 28.dp, vertical = 14.dp),
+                        color = Color.White,
+                        fontSize = 34.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    )
+                }
+            }
+        }
+
         PauseOverlay(
             visible = uiState.showPauseOverlay && uiState.error == null &&
                 !uiState.showLoadingOverlay && !postPlayRecommendationState.isVisible,

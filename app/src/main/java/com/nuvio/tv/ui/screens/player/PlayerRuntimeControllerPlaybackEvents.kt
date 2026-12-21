@@ -1724,6 +1724,7 @@ fun PlayerRuntimeController.onEvent(
             val target = (basePosition + event.deltaMs)
                 .coerceAtLeast(0L)
                 .coerceAtMost(maxDuration)
+            if (pendingPreviewSeekPosition == null) _uiState.update { it.copy(previewSeekOrigin = basePosition) }
             pendingPreviewSeekPosition = target
             updatePlaybackTimeline(currentPosition = target)
             if (_uiState.value.showControls) {
