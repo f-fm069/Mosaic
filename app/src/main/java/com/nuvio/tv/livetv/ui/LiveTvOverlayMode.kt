@@ -415,8 +415,9 @@ private fun OverlayModeContent(
                         // OK on a playlist heading: fold or unfold it (the highlight stays on it).
                         isOk && headingAt != null -> headingAt?.let { viewModel.togglePlaylistCollapsed(it) }
                         e.key == Key.DirectionRight || isOk || e.key == Key.Back -> { applyPendingGroup(); headingAt = null; level = OverlayLevel.CHANNELS }
-                        // Left: straight back to the top of the group list.
-                        e.key == Key.DirectionLeft -> if (e.nativeKeyEvent.repeatCount == 0) moveGroup(-groupRows.size)
+                        // Mosaic 0.29: Left at the group list does nothing (it jumped to the top,
+                        // to Favourites, and you lost your place).
+                        e.key == Key.DirectionLeft -> Unit
                     }
                     OverlayLevel.SCHEDULE -> when {
                         e.key == Key.DirectionUp -> moveShow(-1)
