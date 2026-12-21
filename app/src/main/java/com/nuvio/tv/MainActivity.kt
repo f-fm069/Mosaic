@@ -466,12 +466,35 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
     }
 
     @OptIn(ExperimentalFoundationApi::class)
+    /** Mosaic 0.29: Mosaic is a TV app; on a touch device without TV features, say so. */
+    private fun showTvOnlyHintIfPhone() {
+        val pm = packageManager
+        val isTv = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
+            pm.hasSystemFeature("android.software.leanback_only") ||
+            pm.hasSystemFeature("amazon.hardware.fire_tv")
+        val hasTouch = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
+        if (isTv || !hasTouch) return
+        val de = com.nuvio.tv.core.ui.mosaicUiLanguage() == "de"
+        runCatching {
+            android.app.AlertDialog.Builder(this)
+                .setTitle(if (de) "Mosaic ist eine TV-App" else "Mosaic is a TV app")
+                .setMessage(
+                    if (de) "Mosaic ist für Fernseher mit Fernbedienung gemacht, zum Beispiel Android TV, Nvidia Shield oder Fire TV. Auf Handys und Tablets lässt sich die App nicht richtig bedienen."
+                    else "Mosaic is made for TVs with a remote, such as Android TV, Nvidia Shield or Fire TV. It can't be used properly on phones and tablets."
+                )
+                .setPositiveButton("OK", null)
+                .show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         // Live TV fork: a fresh open of the app (not a rebuild of the same screen), so "Start in
         // Full Screen" runs again even if Android kept the app running in the background.
         if (savedInstanceState == null) com.nuvio.tv.livetv.ui.LiveTvAppOpens.count++
+        // Mosaic 0.29: on a phone or tablet, say once per start that Mosaic is made for TVs.
+        if (savedInstanceState == null) showTvOnlyHintIfPhone()
         // Live TV fork: start reading the saved channel list and guide as the app opens (before
         // any screen, even the profile picker), so Live TV is ready when you get to it.
         // Switching profile can change the language; recreate so the UI picks it up.

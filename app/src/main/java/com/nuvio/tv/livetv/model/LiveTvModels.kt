@@ -737,7 +737,7 @@ data class LiveTvSettings(
     /** Hidden developer tools (Test poster lookup). Turned on with a secret word. */
     val developerTools: Boolean = false,
     /** Satellite-box style: picking a group lands on the channel names (OK plays, Right opens the schedule). */
-    val browseByChannelName: Boolean = false,
+    val browseByChannelName: Boolean = true, // Mosaic 0.29: from the groups you land on the channel names first
     /** Show which playlist the highlighted channel comes from in the info panel. */
     val showPlaylistInInfo: Boolean = true,
     /** The vertical line marking the current time in the guide. */
