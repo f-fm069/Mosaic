@@ -2049,8 +2049,8 @@ private fun LegacySidebarScaffold(
     // Live TV fork: full screen now happens inside the Live TV screen (one video view that just
     // grows), which is one of the menu's pages, so the menu has to step aside for it.
     val liveTvFullscreen by com.nuvio.tv.livetv.ui.LiveTvFullscreen.active.collectAsState()
-    val showSidebar = currentRoute in rootRoutes && !liveTvFullscreen &&
-        !com.nuvio.tv.livetv.ui.LiveTvFullscreen.pending
+    val showSidebar = currentRoute in rootRoutes && (com.nuvio.tv.livetv.ui.LiveTvFullscreen.menuPeek ||
+        (!liveTvFullscreen && !com.nuvio.tv.livetv.ui.LiveTvFullscreen.pending))
     // Music is a full-bleed page: its rail only appears when the menu is opened, not as a
     // permanently visible collapsed strip along the left edge.
     // Live TV fork: no permanent collapsed strip or pill in any section. The menu opens with
@@ -2716,8 +2716,8 @@ private fun ModernSidebarScaffold(
     // Live TV fork: full screen now happens inside the Live TV screen (one video view that just
     // grows), which is one of the menu's pages, so the menu has to step aside for it.
     val liveTvFullscreen by com.nuvio.tv.livetv.ui.LiveTvFullscreen.active.collectAsState()
-    val showSidebar = currentRoute in rootRoutes && !liveTvFullscreen &&
-        !com.nuvio.tv.livetv.ui.LiveTvFullscreen.pending
+    val showSidebar = currentRoute in rootRoutes && (com.nuvio.tv.livetv.ui.LiveTvFullscreen.menuPeek ||
+        (!liveTvFullscreen && !com.nuvio.tv.livetv.ui.LiveTvFullscreen.pending))
     // Music is full-bleed: no permanent collapsed strip or pill until the menu is opened.
     // Live TV fork: the whole app now behaves that way; Left/Menu/Back opens the menu.
     // Mosaic: keeps the collapsed rail.

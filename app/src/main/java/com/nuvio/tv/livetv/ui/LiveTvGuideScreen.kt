@@ -5437,6 +5437,8 @@ object LiveTvFullscreen {
     val active = kotlinx.coroutines.flow.MutableStateFlow(false)
     val requests = kotlinx.coroutines.flow.MutableStateFlow(0)
     var pending by mutableStateOf(false)
+    /** Mosaic 0.29: the slim main-menu rail shows over full-screen Live TV (group list open). */
+    var menuPeek by mutableStateOf(false)
     fun request() {
         pending = true
         requests.value++

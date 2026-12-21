@@ -203,8 +203,24 @@ private fun OverlayModeContent(
         }
     }
     LaunchedEffect(Unit) { delay(60); runCatching { focus.requestFocus() } }
-    // Closes itself after a while without a key press.
-    if (autoClose) LaunchedEffect(activity) {
+    // Mosaic 0.29: three steps to the left. Channels → groups (the slim menu rail shows too)
+    // → the main menu opens. Closing the menu brings you back to the groups.
+    val openMainMenu = com.nuvio.tv.LocalOpenSidebar.current
+    val mainMenuOpen = com.nuvio.tv.LocalSidebarExpanded.current
+    LaunchedEffect(level) { LiveTvFullscreen.menuPeek = level == OverlayLevel.GROUPS }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LiveTvFullscreen.menuPeek = false } }
+    var menuWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(mainMenuOpen) {
+        if (mainMenuOpen) { menuWasOpen = true; return@LaunchedEffect }
+        if (!menuWasOpen) return@LaunchedEffect
+        menuWasOpen = false
+        // After the menu's own focus hand-back, take the focus back into the group list.
+        repeat(4) { androidx.compose.runtime.withFrameNanos { } }
+        runCatching { focus.requestFocus() }
+    }
+    // Closes itself after a while without a key press (not while the main menu is open).
+    if (autoClose) LaunchedEffect(activity, mainMenuOpen) {
+        if (mainMenuOpen) return@LaunchedEffect
         delay(15_000)
         if (futurePrompt == null && recordMenu == null && infoMenu == null) onClose()
     }
@@ -419,9 +435,8 @@ private fun OverlayModeContent(
                         (e.key == Key.DirectionRight || isOk) && headingAt == null &&
                             groups.getOrNull(groupIndex)?.count == 0 -> Unit
                         e.key == Key.DirectionRight || isOk || e.key == Key.Back -> { applyPendingGroup(); headingAt = null; level = OverlayLevel.CHANNELS }
-                        // Mosaic 0.29: Left at the group list does nothing (it jumped to the top,
-                        // to Favourites, and you lost your place).
-                        e.key == Key.DirectionLeft -> Unit
+                        // Mosaic 0.29: Left at the group list opens the main menu (third step).
+                        e.key == Key.DirectionLeft -> if (e.nativeKeyEvent.repeatCount == 0) openMainMenu()
                     }
                     OverlayLevel.SCHEDULE -> when {
                         e.key == Key.DirectionUp -> moveShow(-1)
@@ -444,7 +459,9 @@ private fun OverlayModeContent(
             .onSizeChanged { overlayWidthPx = it.width }
             .focusable()
     ) {
-        Row(modifier = Modifier.fillMaxHeight().onSizeChanged { panelsWidthPx = it.width }) {
+        // Mosaic 0.29: room for the slim menu rail while the group list is open.
+        val railInset = if (level == OverlayLevel.GROUPS) com.nuvio.tv.LocalRootContentInset.current else 0.dp
+        Row(modifier = Modifier.padding(start = railInset).fillMaxHeight().onSizeChanged { panelsWidthPx = it.width }) {
             when (level) {
                 OverlayLevel.GROUPS -> {
                     GroupsPanel(groups, groupRows, groupIndex, headingAt, settings.showGroupCounts, playlistNames, collapsed)
@@ -682,7 +699,8 @@ private fun OverlayModeContent(
 
 // ==================================================================== panels
 
-private val PanelDark = Color(0xE6141416)
+// Mosaic 0.29: dark glass like the menu and the other frames.
+private val PanelDark = Color(0xFF161618).copy(alpha = 0.72f)
 private val PanelMid = Color(0x99141416)
 
 /**
