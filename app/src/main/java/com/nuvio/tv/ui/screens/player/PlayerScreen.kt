@@ -1708,11 +1708,12 @@ fun PlayerScreen(
             )
         }
 
-        // Mosaic 0.29: while a held seek runs, show how far and where it lands ("+25 Min. · 27:42").
+        // Mosaic 0.29: while a held seek runs, a small label rides above the point on the bar
+        // ("+25 Min. · 27:42"); see SeekTargetLabel.
         run {
             val target = uiState.pendingPreviewSeekPosition
             val origin = uiState.previewSeekOrigin
-            if (target != null && origin != null) {
+            val text = if (target != null && origin != null) {
                 val deltaMin = ((target - origin) / 60_000L)
                 val sign = if (target >= origin) "+" else "−"
                 fun clock(ms: Long): String {
@@ -1721,21 +1722,9 @@ fun PlayerScreen(
                     return if (h > 0) String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, sec)
                     else String.format(java.util.Locale.ROOT, "%d:%02d", m, sec)
                 }
-                Box(
-                    modifier = Modifier.fillMaxSize().zIndex(2.6f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "$sign${kotlin.math.abs(deltaMin)} Min.  ·  ${clock(target)}",
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                            .padding(horizontal = 28.dp, vertical = 14.dp),
-                        color = Color.White,
-                        fontSize = 34.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                    )
-                }
-            }
+                "$sign${kotlin.math.abs(deltaMin)} Min.  ·  ${clock(target)}"
+            } else null
+            androidx.compose.runtime.SideEffect { SeekTargetLabelText.value = text }
         }
 
         PauseOverlay(
@@ -4510,7 +4499,10 @@ private fun PlayerControlsProgressBarHost(
             controller = previewController,
             scrubbing = scrubPosition != null,
             fraction = if (playbackTimeline.duration > 0L) playbackTimeline.currentPosition.toFloat() / playbackTimeline.duration.toFloat() else 0f,
-            liftDp = 36
+            liftDp = if (SeekTargetLabelText.value != null) 74 else 36
+        )
+        SeekTargetLabel(
+            fraction = if (playbackTimeline.duration > 0L) playbackTimeline.currentPosition.toFloat() / playbackTimeline.duration.toFloat() else 0f
         )
     }
     if (inlineTimes && !liveBar) {
@@ -5088,7 +5080,10 @@ private fun SeekOverlay(
                     controller = previewController,
                     scrubbing = scrubbing,
                     fraction = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
-                    liftDp = 36
+                    liftDp = if (SeekTargetLabelText.value != null) 74 else 36
+                )
+                SeekTargetLabel(
+                    fraction = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f
                 )
             }
 
@@ -6239,5 +6234,46 @@ private fun PlayerBufferingIndicator(
         } else {
             LoadingIndicator()
         }
+    }
+}
+
+/** Mosaic 0.29: the text of the label above the seek point while a held seek runs (null: none). */
+internal val SeekTargetLabelText = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+/**
+ * Mosaic 0.29: a small glass label that sits right above the point on the seek bar and moves
+ * along with it, kept inside the screen at both ends.
+ */
+@Composable
+private fun BoxScope.SeekTargetLabel(fraction: Float) {
+    val text = SeekTargetLabelText.value ?: return
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .align(Alignment.TopStart)
+            // No height of its own: it floats over the bar instead of pushing it up.
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                layout(placeable.width, 0) { placeable.place(0, 0) }
+            }
+    ) {
+        val barWidthPx = constraints.maxWidth
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier
+                .layout { measurable, c ->
+                    val p = measurable.measure(c.copy(minWidth = 0))
+                    val center = (barWidthPx * fraction.coerceIn(0f, 1f)).toInt()
+                    val x = (center - p.width / 2).coerceIn(0, (barWidthPx - p.width).coerceAtLeast(0))
+                    layout(p.width, p.height) { p.place(x, -(p.height + 6.dp.roundToPx())) }
+                }
+                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 12.dp, vertical = 5.dp)
+        )
     }
 }
