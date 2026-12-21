@@ -2272,8 +2272,7 @@ private fun LegacySidebarScaffold(
                                 contentDescription = null,
                                 modifier = Modifier.height(19.dp)
                             )
-                            Spacer(Modifier.width(18.dp))
-                            MosaicMenuClock()
+                            // Mosaic 0.29: no clock in the menu (user's choice).
                         }
                     }
                     if (isExpanded) {

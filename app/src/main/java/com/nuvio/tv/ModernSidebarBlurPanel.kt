@@ -194,8 +194,7 @@ internal fun ModernSidebarBlurPanel(
                             .height(30.dp),
                         alpha = 1f
                     )
-                    Spacer(Modifier.width(14.dp))
-                    com.nuvio.tv.MosaicMenuClock()
+                    // Mosaic 0.29: no clock in the menu (user's choice).
                 }
             }
         }
