@@ -481,7 +481,7 @@ internal fun StandingsLine(
                     band != null -> Brush.horizontalGradient(
                         0f to band.copy(alpha = if (marked) 0.95f else 0.75f), 0.55f to band.copy(alpha = 0.18f), 1f to Color.Transparent
                     )
-                    marked -> Brush.horizontalGradient(listOf(Color(0xFFFFCE54).copy(alpha = 0.16f), Color.Transparent))
+                    marked -> Brush.horizontalGradient(listOf(Color(0xFF8B7BFF).copy(alpha = 0.22f), Color.Transparent))
                     else -> Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
                 }
             )
@@ -489,7 +489,7 @@ internal fun StandingsLine(
             .border(
                 when {
                     focused -> NuvioTheme.focusRing.border(1.5.dp)
-                    marked -> androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFCE54))
+                    marked -> androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF8B7BFF)) // Mosaic 0.29: violet, white is only for the highlight
                     else -> androidx.compose.foundation.BorderStroke(0.dp, Color.Transparent)
                 },
                 shape
