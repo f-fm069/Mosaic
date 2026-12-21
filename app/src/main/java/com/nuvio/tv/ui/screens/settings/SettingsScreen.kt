@@ -927,7 +927,7 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    SettingsVerticalScrollIndicators(state = railListState)
+                    // Mosaic 0.29: no scroll arrow here (it sat on the last entry, like a tick).
                 }
 
                 Box(

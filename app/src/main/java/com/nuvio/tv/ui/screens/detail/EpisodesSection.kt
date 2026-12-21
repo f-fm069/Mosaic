@@ -367,7 +367,7 @@ private fun SeasonTab(
                     if (glide != null) Modifier.glidePillTarget(
                         glide,
                         active = isFocused || (isSelected && !rowHasFocus),
-                        color = if (isFocused) NuvioTheme.colors.Secondary else NuvioTheme.colors.SurfaceVariant,
+                        color = if (isFocused) NuvioTheme.colors.Secondary else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f),
                         coverage = pillCover
                     ) else Modifier
                 )

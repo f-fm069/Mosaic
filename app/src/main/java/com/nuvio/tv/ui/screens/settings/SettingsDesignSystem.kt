@@ -699,7 +699,8 @@ internal fun SettingsGroupCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(settingsGroupShape())
-                    .background(NuvioTheme.colors.BackgroundCard.copy(alpha = 0.55f))
+                    // Mosaic 0.29: dark glass like the menu (was a light grey card).
+                    .background(MosaicSettingsGlass)
                     .padding(NuvioTheme.spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)
             ) {
@@ -710,7 +711,7 @@ internal fun SettingsGroupCard(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(settingsGroupShape())
-                .background(NuvioTheme.colors.BackgroundCard)
+                .background(MosaicSettingsGlass)
                 .border(
                     width = NuvioTheme.spacing.hairline,
                     color = NuvioTheme.colors.Border,
@@ -1346,3 +1347,6 @@ internal fun SettingsTogglePill(
         )
     }
 }
+
+/** Mosaic 0.29: the settings cards' dark glass (the same as the floating menu). */
+internal val MosaicSettingsGlass = Color(0xFF161618).copy(alpha = 0.72f)

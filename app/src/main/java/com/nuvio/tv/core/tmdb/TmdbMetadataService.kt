@@ -300,7 +300,11 @@ class TmdbMetadataService(
                         )
                     }
                 val poster = buildImageUrl(details?.posterPath, size = "w500")
-                val backdrop = buildImageUrl(details?.backdropPath, size = "w1280")
+                // Mosaic 0.29: a background without text in it (some backdrops carry the title,
+                // which then showed as a second, dark logo behind the real one).
+                val textlessBackdrop = images?.backdrops.orEmpty()
+                    .firstOrNull { it.iso6391 == null && !it.filePath.isNullOrBlank() }?.filePath
+                val backdrop = buildImageUrl(textlessBackdrop ?: details?.backdropPath, size = "w1280")
 
                 val collectionId = details?.belongsToCollection?.id
                 val collectionName = details?.belongsToCollection?.name

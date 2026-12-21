@@ -22,7 +22,7 @@
     <string name="mosaic_cg_auto_new_title">"Neu hinzugefügte Listen automatisch anzeigen"</string>
     <string name="mosaic_cg_auto_new_subtitle">"Aus: Listen, die dein Anbieter später anlegt, bleiben zuerst versteckt."</string>
     <string name="mosaic_set_look">"Darstellung"</string>
-    <string name="mosaic_set_playlists">"Playlists und TV-Programm"</string>
+    <string name="mosaic_set_playlists">"Playlists &amp; EPG"</string>
     <string name="mosaic_set_channels">"Sender"</string>
     <string name="mosaic_set_movies_series">"Filme und Serien"</string>
     <string name="mosaic_set_sport">"Sport"</string>
