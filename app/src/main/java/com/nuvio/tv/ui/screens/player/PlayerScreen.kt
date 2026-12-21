@@ -1709,7 +1709,7 @@ fun PlayerScreen(
         }
 
         // Mosaic 0.29: while a held seek runs, a small label rides above the point on the bar
-        // ("+25 Min. · 27:42"); see SeekTargetLabel.
+        // (the target time, "27:42"); see SeekTargetLabel.
         run {
             val target = uiState.pendingPreviewSeekPosition
             val origin = uiState.previewSeekOrigin
@@ -1722,7 +1722,8 @@ fun PlayerScreen(
                     return if (h > 0) String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, sec)
                     else String.format(java.util.Locale.ROOT, "%d:%02d", m, sec)
                 }
-                "$sign${kotlin.math.abs(deltaMin)} Min.  ·  ${clock(target)}"
+                // Only the target time (user's choice); deltaMin/sign kept for an optional "+X Min.".
+                if (deltaMin == Long.MIN_VALUE && sign.isEmpty()) "" else clock(target)
             } else null
             androidx.compose.runtime.SideEffect { SeekTargetLabelText.value = text }
         }
