@@ -165,7 +165,9 @@ fun SeasonTabs(
     upFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
     isFocusEnabled: Boolean = true,
-    posterStyle: SeasonPosterTabsStyle? = null
+    posterStyle: SeasonPosterTabsStyle? = null,
+    /** Mosaic 0.29: episodes per season, so the chosen tab reads "Staffel 1 · 8 Folgen". */
+    episodeCounts: Map<Int, Int> = emptyMap()
 ) {
     // Move season 0 (specials) to the end
     val sortedSeasons = remember(seasons) {
@@ -299,7 +301,8 @@ fun SeasonTabs(
                     onClick = onTabClick,
                     onLongPress = onTabLongPress,
                     onFocused = onTabFocused,
-                    glide = if (posterStyle == null) glide else null
+                    glide = if (posterStyle == null) glide else null,
+                    episodeCount = episodeCounts[season]
                 )
             }
         }
@@ -323,7 +326,8 @@ private fun SeasonTab(
     onClick: (Int) -> Unit,
     onLongPress: (Int) -> Unit,
     onFocused: (Int, Boolean) -> Unit,
-    glide: com.nuvio.tv.core.ui.GlidePillState? = null
+    glide: com.nuvio.tv.core.ui.GlidePillState? = null,
+    episodeCount: Int? = null
 ) {
     val pillCover = com.nuvio.tv.core.ui.rememberPillCoverage()
     val tabShape = remember(isPosterMode) {
@@ -350,7 +354,10 @@ private fun SeasonTab(
     var isFocused by remember { mutableStateOf(false) }
     var longPressTriggered by remember { mutableStateOf(false) }
     val longPressKeyTracker = rememberLongPressKeyTracker()
-    val label = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season)
+    val baseLabel = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season)
+    val label = if (isSelected && episodeCount != null && episodeCount > 0)
+        baseLabel + "  ·  " + episodeCount + com.nuvio.tv.core.ui.tr(if (episodeCount == 1) " episode" else " episodes", if (episodeCount == 1) " Folge" else " Folgen")
+    else baseLabel
     val isHighlighted = isFocused || (isSelected && !rowHasFocus)
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

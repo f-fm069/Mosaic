@@ -2676,7 +2676,8 @@ private fun MetaDetailsContent(
                             upFocusRequester = heroPlayFocusRequester,
                             downFocusRequester = seasonDownFocusRequester,
                             isFocusEnabled = pendingRestoreType != RestoreTarget.EPISODE,
-                            posterStyle = seasonPosterStyle
+                            posterStyle = seasonPosterStyle,
+                            episodeCounts = remember(meta.videos) { meta.videos.mapNotNull { it.season }.groupingBy { it }.eachCount() }
                         )
                     }
                 }
