@@ -1393,7 +1393,7 @@ private fun SportsHub(
                 onPlay = onPlay,
                 onPick = onPick
             )
-            LiveText(
+            if (rememberShowSportsHint()) LiveText(
                 sportsOkHint(videoOn, settings.tapOpensGameInfo, throughRow = true),
                 color = NuvioTheme.colors.TextTertiary, size = 10.sp,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 8.dp)
@@ -1450,7 +1450,7 @@ private fun SportsHub(
             list(Modifier.weight(1f))
         }
     }
-    LiveText(
+    if (rememberShowSportsHint()) LiveText(
         sportsOkHint(videoOn, settings.tapOpensGameInfo, throughRow = false),
         color = NuvioTheme.colors.TextTertiary, size = 10.sp,
         modifier = Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 8.dp)
@@ -3209,3 +3209,20 @@ private fun rememberScoringPlays(ev: SportsEvent, hideScores: Boolean, viewModel
     return if (hideScores) emptyList() else plays
 }
 
+/**
+ * Mosaic 0.29: the "OK: watch it · Hold OK: game info" line shows on the first few visits to
+ * Sports only; after that people know it, and the line just takes room.
+ */
+@Composable
+private fun rememberShowSportsHint(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val shown = androidx.compose.runtime.remember {
+        val prefs = context.applicationContext.getSharedPreferences("mosaic_sports_hint", android.content.Context.MODE_PRIVATE)
+        val count = prefs.getInt("visits", 0)
+        if (count < SPORTS_HINT_VISITS) prefs.edit().putInt("visits", count + 1).apply()
+        count < SPORTS_HINT_VISITS
+    }
+    return shown
+}
+
+private const val SPORTS_HINT_VISITS = 3
