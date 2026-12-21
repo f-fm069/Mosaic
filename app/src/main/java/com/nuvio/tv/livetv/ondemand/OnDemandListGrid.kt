@@ -44,6 +44,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -123,14 +124,30 @@ internal fun OnDemandListGrid(
     fun listRequester(uid: String) = listFocus.getOrPut(uid) { FocusRequester() }
     val restoredCard = remember { FocusRequester() }
     val firstCard = remember { FocusRequester() }
-    val gridState = rememberLazyGridState()
+    // Mosaic 0.29 (Kino): one row of posters instead of the grid.
+    val gridState = rememberLazyListState()
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = rows.indexOfFirst { it.catalogId == selectedUid }.coerceAtLeast(0)
     )
 
+    // Mosaic 0.29 (Kino): Left on the first poster opens the list column again and puts the
+    // highlight on the highlighted list.
+    var openListAsk by remember { mutableStateOf(0) }
+    LaunchedEffect(openListAsk) {
+        if (openListAsk == 0) return@LaunchedEffect
+        val uid = selectedUid ?: return@LaunchedEffect
+        repeat(8) {
+            withFrameNanos { }
+            if (runCatching { listRequester(uid).requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
+
     // Back in the grid: to the list on the left (Back there opens the menu, as before).
     BackHandler(enabled = inGrid) {
-        selectedUid?.let { uid -> runCatching { listRequester(uid).requestFocus() } }
+        // The list column is folded away while on the posters: bring it back, then onto it.
+        inGrid = false
+        OnDemandListReturn.inGrid = false
+        openListAsk++
     }
 
     // Covers for the whole highlighted list, not just the first page.
@@ -223,10 +240,18 @@ internal fun OnDemandListGrid(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // ------------------------------------------------------------ left: your lists, from the top
-        LazyColumn(
+        // Mosaic 0.29 (Kino): the list column folds away while you are on the posters (Left on the
+        // first poster brings it back), so the picture gets the screen.
+        val listWidth by androidx.compose.animation.core.animateDpAsState(
+            targetValue = if (inGrid) 0.dp else 300.dp,
+            animationSpec = if (effects) androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                else androidx.compose.animation.core.snap(),
+            label = "kinoListWidth"
+        )
+        if (listWidth > 1.dp) LazyColumn(
             state = listState,
             // Mosaic 0.29: the lists in a floating glass frame like the menu.
-            modifier = Modifier.width(300.dp).fillMaxHeight().mosaicGlassFrame(),
+            modifier = Modifier.width(listWidth).fillMaxHeight().mosaicGlassFrame(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(start = 24.dp, top = 20.dp, bottom = 32.dp)
         ) {
@@ -306,10 +331,8 @@ internal fun OnDemandListGrid(
             }
             if (pictureRequest != null || effects) {
                 Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .fillMaxWidth(0.78f)
-                        .height(300.dp)
+                    // Mosaic 0.29 (Kino): the picture fills the whole page.
+                    Modifier.fillMaxSize()
                 ) {
                     if (effects) {
                         androidx.compose.animation.Crossfade(
@@ -323,14 +346,14 @@ internal fun OnDemandListGrid(
                     Box(
                         Modifier.fillMaxSize().background(
                             androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                0f to colors.Background, 0.45f to colors.Background.copy(alpha = 0.55f), 1f to Color.Transparent
+                                0f to colors.Background.copy(alpha = 0.92f), 0.5f to colors.Background.copy(alpha = 0.35f), 1f to Color.Transparent
                             )
                         )
                     )
                     Box(
                         Modifier.fillMaxSize().background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0.55f to Color.Transparent, 1f to colors.Background
+                                0.4f to Color.Transparent, 0.85f to colors.Background.copy(alpha = 0.85f), 1f to colors.Background
                             )
                         )
                     )
@@ -339,16 +362,16 @@ internal fun OnDemandListGrid(
 
             Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
                 // ------------------------------------------------------------ the title
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(196.dp)
-                        .padding(top = 24.dp, end = 110.dp),
+                        .fillMaxWidth(0.6f)
+                        .padding(start = 8.dp, bottom = 12.dp),
                 ) {
                     val info: @Composable (com.nuvio.tv.domain.model.MetaPreview?) -> Unit = { title ->
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (title != null) {
-                                LiveText(title.name, size = 26.sp, weight = FontWeight.Bold, maxLines = 1, shadow = true)
+                                LiveText(title.name, size = 34.sp, weight = FontWeight.ExtraBold, maxLines = 2, shadow = true)
                                 val meta = listOfNotNull(
                                     title.releaseInfo?.takeIf { it.isNotBlank() },
                                     title.runtime?.takeIf { it.isNotBlank() },
@@ -357,7 +380,7 @@ internal fun OnDemandListGrid(
                                 ).joinToString("  ·  ")
                                 if (meta.isNotBlank()) LiveText(meta, size = 15.sp, color = colors.TextPrimary, shadow = true)
                                 title.description?.takeIf { it.isNotBlank() }?.let {
-                                    LiveText(it, size = 14.sp, color = colors.TextSecondary, maxLines = 4, shadow = true)
+                                    LiveText(it, size = 15.sp, color = colors.TextPrimary.copy(alpha = 0.85f), maxLines = 3, shadow = true)
                                 }
                             }
                         }
@@ -391,9 +414,14 @@ internal fun OnDemandListGrid(
                         )
                         // How to keep a title: a quiet hint, as few people find a long press.
                         if (items.isNotEmpty()) {
+                            // On a small dark glass pill, so it stays readable over the picture.
                             LiveText(
                                 androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.mosaic_hint_hold_ok),
-                                size = 13.sp, color = colors.TextTertiary, maxLines = 1
+                                size = 13.sp, color = colors.TextSecondary, maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.45f))
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -402,28 +430,37 @@ internal fun OnDemandListGrid(
                 // ------------------------------------------------------------ its posters
                 Box(
                     modifier = Modifier
-                        .weight(1f)
                         .fillMaxWidth()
+                        .padding(bottom = 28.dp)
                         .onFocusChanged {
                             if (it.hasFocus) { inGrid = true; OnDemandListReturn.inGrid = true }
                         }
                 ) {
                     when {
                         row == null -> Unit
-                        items.isEmpty() && row?.hasMore == true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                        items.isEmpty() && row?.hasMore == true -> Box(Modifier.fillMaxWidth().height(posterCardStyle.height), contentAlignment = Alignment.Center) { LoadingIndicator() }
                         items.isEmpty() -> LiveText(
                             emptyText(row?.catalogId.orEmpty()),
                             size = 15.sp, color = colors.TextSecondary, maxLines = 3,
                             modifier = Modifier.padding(start = 8.dp, top = 8.dp)
                         )
-                        else -> LazyVerticalGrid(
+                        else -> androidx.compose.foundation.lazy.LazyRow(
                             state = gridState,
-                            columns = GridCells.Adaptive(minSize = posterCardStyle.width),
-                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 40.dp),
-                            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
-                            verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
+                            modifier = Modifier.onPreviewKeyEvent { e ->
+                                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                                    e.key == androidx.compose.ui.input.key.Key.DirectionLeft &&
+                                    focusedId != null && items.indexOfFirst { it.id == focusedId } == 0
+                                ) {
+                                    inGrid = false
+                                    OnDemandListReturn.inGrid = false
+                                    openListAsk++
+                                    true
+                                } else false
+                            },
+                            contentPadding = PaddingValues(start = 8.dp, end = 40.dp, top = 8.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
                         ) {
-                            itemsIndexed(items, key = { index, item -> "$index:${item.id}" }) { index, item ->
+                            listItemsIndexed(items, key = { index, item -> "$index:${item.id}" }) { index, item ->
                                 GridContentCard(
                                     item = item,
                                     posterCardStyle = posterCardStyle,
