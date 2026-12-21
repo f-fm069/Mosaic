@@ -83,6 +83,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.glidePillHost
+import com.nuvio.tv.core.ui.glidePillTarget
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -475,10 +477,15 @@ fun YouTubeScreen(
                                 )
                             }
                     ) {
+                        // Mosaic 0.29: the white focus pill glides from tab to tab.
+                        val tabGlide = com.nuvio.tv.core.ui.rememberGlidePillState()
+                        var tabsRowFocused by remember { mutableStateOf(false) }
                         CompositionLocalProvider(LocalBringIntoViewSpec provides tabBringIntoViewSpec) {
                             Row(
                                 Modifier
+                                    .onFocusChanged { tabsRowFocused = it.hasFocus }
                                     .horizontalScroll(tabScrollState)
+                                    .glidePillHost(tabGlide, radius = 100.dp, visible = tabsRowFocused)
                                     .padding(horizontal = 8.mpx, vertical = 8.mpx),
                                 horizontalArrangement = Arrangement.spacedBy(8.mpx),
                                 verticalAlignment = Alignment.CenterVertically
@@ -489,7 +496,8 @@ fun YouTubeScreen(
                                         selected = state.tab == tab && state.subTitle == null,
                                         focusRequester = if (state.tab == tab) selectedTabFocus else null,
                                         downFocusRequester = tabsDownFocus,
-                                        onDownKey = focusFeedFromTabs
+                                        onDownKey = focusFeedFromTabs,
+                                        glide = tabGlide
                                     ) {
                                         query = ""
                                         collapseSearch()
@@ -1577,18 +1585,21 @@ private fun TabChip(
     upFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
     onDownKey: (() -> Unit)? = null,
+    glide: com.nuvio.tv.core.ui.GlidePillState? = null,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (focused) 1.05f else 1f, androidx.compose.animation.core.tween(140), label = "otTab")
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (focused && glide == null) 1.05f else 1f, androidx.compose.animation.core.tween(140), label = "otTab")
     // The mockup's tab: a soft pill, the current one marked with a dot, white with dark text on focus.
     Row(
         Modifier
+            .then(if (glide != null) Modifier.glidePillTarget(glide, active = focused, color = OtFocusFill) else Modifier)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .height(58.mpx)
             .otDepth(CircleShape, focused)
             .clip(CircleShape)
-            .background(if (focused) OtFocusFill else if (selected) OtCur else OtSoft)
+            // With the gliding pill, the focused tab is see-through: the white pill under it is the fill.
+            .background(if (focused) (if (glide != null) Color.Transparent else OtFocusFill) else if (selected) OtCur else OtSoft)
             .otRim(CircleShape)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .focusProperties {

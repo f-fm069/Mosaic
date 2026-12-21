@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.glidePillHost
+import com.nuvio.tv.core.ui.glidePillTarget
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -783,21 +785,33 @@ internal fun FilterIcon(
     vector: ImageVector? = null,
     badge: Int? = null,
     labelOnFocus: Boolean = false,
+    /** Mosaic 0.29: the row's gliding white pill; this button is then see-through when switched on. */
+    glide: com.nuvio.tv.core.ui.GlidePillState? = null,
+    /** Mosaic 0.29: resting on the button a moment switches to it (without moving the highlight). */
+    onDwell: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
+    if (onDwell != null && focused && !selected) {
+        val dwell by androidx.compose.runtime.rememberUpdatedState(onDwell)
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(com.nuvio.tv.core.ui.GLIDE_DWELL_MS)
+            dwell()
+        }
+    }
     // [labelOnFocus]: a round icon button that only spells out its name while it has the highlight.
     val showLabel = withLabel || (labelOnFocus && focused)
     val tint = iconColor ?: if (selected) SportsLook.Ink else Color(0xFFD7DAE3)
     Row(
         modifier
+            .then(if (glide != null) Modifier.glidePillTarget(glide, active = selected, color = Color.White) else Modifier)
             .height(SportsSpace.Control)
             .widthIn(min = SportsSpace.Control)
             .clip(shape)
             .background(
                 when {
-                    selected -> Color.White
+                    selected -> if (glide != null) Color.Transparent else Color.White
                     focused -> SportsLook.CardRaised
                     else -> SportsLook.Card
                 }

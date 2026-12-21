@@ -45,6 +45,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.glidePillHost
+import com.nuvio.tv.core.ui.glidePillTarget
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -237,6 +239,8 @@ fun SeasonTabs(
         }
     }
 
+    // Mosaic 0.29: the highlight glides from season to season (non-poster tabs).
+    val glide = com.nuvio.tv.core.ui.rememberGlidePillState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides seasonBringIntoViewSpec) {
         LazyRow(
             modifier = Modifier
@@ -266,7 +270,8 @@ fun SeasonTabs(
                         restorerRequester
                     }
                 }
-                .focusGroup(),
+                .focusGroup()
+                .then(if (posterStyle == null) Modifier.glidePillHost(glide) else Modifier),
             state = lazyListState,
             contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.xxxl, vertical = NuvioTheme.spacing.xl),
             horizontalArrangement = Arrangement.spacedBy(if (posterStyle != null) NuvioTheme.spacing.lg else NuvioTheme.spacing.md)
@@ -292,7 +297,8 @@ fun SeasonTabs(
                     downFocusRequester = downFocusRequester,
                     onClick = onTabClick,
                     onLongPress = onTabLongPress,
-                    onFocused = onTabFocused
+                    onFocused = onTabFocused,
+                    glide = if (posterStyle == null) glide else null
                 )
             }
         }
@@ -315,7 +321,8 @@ private fun SeasonTab(
     downFocusRequester: FocusRequester?,
     onClick: (Int) -> Unit,
     onLongPress: (Int) -> Unit,
-    onFocused: (Int, Boolean) -> Unit
+    onFocused: (Int, Boolean) -> Unit,
+    glide: com.nuvio.tv.core.ui.GlidePillState? = null
 ) {
     val tabShape = remember(isPosterMode) {
         RoundedCornerShape(if (isPosterMode) SEASON_TAB_POSTER_CORNER_RADIUS else 20.dp)
@@ -354,6 +361,13 @@ private fun SeasonTab(
                 }
             },
             modifier = Modifier
+                .then(
+                    if (glide != null) Modifier.glidePillTarget(
+                        glide,
+                        active = isFocused || (isSelected && !rowHasFocus),
+                        color = if (isFocused) NuvioTheme.colors.Secondary else NuvioTheme.colors.SurfaceVariant
+                    ) else Modifier
+                )
                 .focusRequester(focusRequester)
                 .focusProperties {
                     canFocus = isFocusEnabled
@@ -406,11 +420,15 @@ private fun SeasonTab(
                     selected = isSelected
                 },
             shape = CardDefaults.shape(shape = tabShape),
-            colors = CardDefaults.colors(
+            colors = if (glide != null) CardDefaults.colors(
+                // The pill behind the row carries the highlight; the tab itself stays see-through.
+                containerColor = Color.Transparent,
+                focusedContainerColor = Color.Transparent
+            ) else CardDefaults.colors(
                 containerColor = if (isSelected) NuvioTheme.colors.SurfaceVariant else NuvioTheme.colors.BackgroundCard,
                 focusedContainerColor = NuvioTheme.colors.Secondary
             ),
-            border = if (isPosterMode && isSelected && !rowHasFocus) selectedPosterTabBorder else tabBorder,
+            border = if (glide != null) CardDefaults.border() else if (isPosterMode && isSelected && !rowHasFocus) selectedPosterTabBorder else tabBorder,
             scale = tabScale
         ) {
             if (isPosterMode) {

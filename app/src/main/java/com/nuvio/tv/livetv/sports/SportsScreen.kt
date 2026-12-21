@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.glidePillHost
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -983,6 +984,17 @@ private fun SportsHub(
     // now), My Sports' big card.
     var contentJump by remember { mutableIntStateOf(0) }
     val pickChip: (String) -> Unit = { c -> onChip(c); contentJump++ }
+    // Mosaic 0.29: the white pill glides to the page you rest on; the page follows after a moment
+    // and the highlight stays up in the top bar (the page's bar may be rebuilt, so it is put back).
+    val pageGlide = com.nuvio.tv.core.ui.rememberGlidePillState()
+    var dwellRefocus by remember { mutableIntStateOf(0) }
+    val dwellChip: (String) -> Unit = { c -> onChip(c); dwellRefocus++ }
+    LaunchedEffect(dwellRefocus) {
+        if (dwellRefocus == 0) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { pageChip.requestFocus() }
+    }
     val dayTabReqs = remember { HashMap<Int, FocusRequester>() }
     // The day tabs' row: kept so the day you're on is on screen whenever the row isn't in use
     // (Up from the buttons below goes to it; a day scrolled off the row can't be reached).
@@ -1230,25 +1242,27 @@ private fun SportsHub(
         // The button of the page you're on (Back brings the highlight up to it).
         fun on(c: String): Modifier = if (effectiveChip == c) Modifier.focusRequester(pageChip) else Modifier
         val gap = if (compactHeader) 5.dp else 7.dp
+        // Mosaic 0.29: the white pill glides to the page you rest on; the page follows after a moment.
         // Pages (with their names) and your sports on the left; the round buttons on the right,
         // each showing its name only while it has the highlight.
         Row(m.keepFocusWhileHeld(vertical = false).onFocusChanged { onTopBarFocus(it.hasFocus) }, verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(Modifier.weight(1f), state = topBarState, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically, contentPadding = PaddingValues(horizontal = 4.dp, vertical = SportsSpace.RowPad)) {
-                item(key = CHIP_MINE) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_my_sports, "My Sports"), effectiveChip == CHIP_MINE, Modifier.focusRequester(firstChip).then(on(CHIP_MINE)), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.StarOutline) { pickChip(CHIP_MINE) } }
+            LazyRow(Modifier.weight(1f).glidePillHost(pageGlide, radius = 100.dp), state = topBarState, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically, contentPadding = PaddingValues(horizontal = 4.dp, vertical = SportsSpace.RowPad)) {
+                item(key = CHIP_MINE) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_my_sports, "My Sports"), effectiveChip == CHIP_MINE, Modifier.focusRequester(firstChip).then(on(CHIP_MINE)), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.StarOutline, glide = pageGlide, onDwell = { dwellChip(CHIP_MINE) }) { pickChip(CHIP_MINE) } }
                 // Everything on, day by day (live games first), with how many are on now.
                 item(key = CHIP_ALL) {
                     FilterIcon(
                         "", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_all_events, "All Events"), effectiveChip == CHIP_ALL, on(CHIP_ALL), withLabel = true, labelPadding = labelPadding,
-                        vector = Icons.Outlined.Event, badge = sections.liveCount
+                        vector = Icons.Outlined.Event, badge = sections.liveCount,
+                        glide = pageGlide, onDwell = { dwellChip(CHIP_ALL) }
                     ) { pickChip(CHIP_ALL) }
                 }
                 // Your leagues' tables.
-                item(key = CHIP_TABLES) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_tables, "Tables"), effectiveChip == CHIP_TABLES, on(CHIP_TABLES), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.EmojiEvents) { pickChip(CHIP_TABLES) } }
+                item(key = CHIP_TABLES) { FilterIcon("", com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_tables, "Tables"), effectiveChip == CHIP_TABLES, on(CHIP_TABLES), withLabel = true, labelPadding = labelPadding, vector = Icons.Outlined.EmojiEvents, glide = pageGlide, onDwell = { dwellChip(CHIP_TABLES) }) { pickChip(CHIP_TABLES) } }
                 // Mosaic: no "Liga-Sender" page (league channels like NFL Network are rare in German playlists).
                 // Sports you follow: My Teams for that sport only.
                 if (followedSports.size > 1) {
                     item(key = "sep1") { ChipGap() }
-                    items(followedSports, key = { CHIP_SPORT + it.name }) { s -> FilterIcon(s.icon, s.label, effectiveChip == CHIP_SPORT + s.name, on(CHIP_SPORT + s.name)) { pickChip(CHIP_SPORT + s.name) } }
+                    items(followedSports, key = { CHIP_SPORT + it.name }) { s -> FilterIcon(s.icon, s.label, effectiveChip == CHIP_SPORT + s.name, on(CHIP_SPORT + s.name), glide = pageGlide, onDwell = { dwellChip(CHIP_SPORT + s.name) }) { pickChip(CHIP_SPORT + s.name) } }
                 }
             }
             Spacer(Modifier.width(gap))
