@@ -924,6 +924,9 @@ fun SettingsScreen(
                                 val movedLeft = focusManager.moveFocus(if (isRtl) FocusDirection.Right else FocusDirection.Left)
                                 if (!movedLeft) {
                                     allowDetailAutofocus = false
+                                    // Mosaic 0.29: like Back. "Listen verwalten" hides the rail while you
+                                    // work in it, so the rail has to come back before it can take focus.
+                                    detailHasFocus = false
                                     focusRailCategory(railFocusCategory)
                                 }
                                 true
