@@ -2513,9 +2513,20 @@ private fun LegacySidebarScaffold(
                     drawerState.setValue(DrawerValue.Open)
                 }
             ) {
+                // Mosaic 0.29: the open menu pushes the screen to the right instead of covering it
+                // (this is the menu Mosaic uses by default; a layer move, nothing is laid out again).
+                val legacyPushPx = with(LocalDensity.current) {
+                    (openDrawerWidth - closedDrawerWidth).coerceAtLeast(NuvioTheme.spacing.none).toPx()
+                }
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .graphicsLayer {
+                            // Effects off: the screen jumps instead of sliding.
+                            val p = if (com.nuvio.tv.core.ui.MosaicEffects.enabled) mosaicShade
+                            else kotlin.math.round(mosaicShade)
+                            translationX = p * legacyPushPx
+                        }
                         .drawWithContent {
                             drawContent()
                             if (mosaicShade > 0f) drawRect(Color.Black.copy(alpha = 0.3f * mosaicShade))
