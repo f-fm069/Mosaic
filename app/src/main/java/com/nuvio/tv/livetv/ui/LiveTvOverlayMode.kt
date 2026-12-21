@@ -414,6 +414,10 @@ private fun OverlayModeContent(
                         e.key == Key.DirectionDown -> moveGroup(1)
                         // OK on a playlist heading: fold or unfold it (the highlight stays on it).
                         isOk && headingAt != null -> headingAt?.let { viewModel.togglePlaylistCollapsed(it) }
+                        // Mosaic 0.29: an empty group (no favourites yet) isn't opened; the highlight stays
+                        // in the groups instead of showing an empty list.
+                        (e.key == Key.DirectionRight || isOk) && headingAt == null &&
+                            groups.getOrNull(groupIndex)?.count == 0 -> Unit
                         e.key == Key.DirectionRight || isOk || e.key == Key.Back -> { applyPendingGroup(); headingAt = null; level = OverlayLevel.CHANNELS }
                         // Mosaic 0.29: Left at the group list does nothing (it jumped to the top,
                         // to Favourites, and you lost your place).
