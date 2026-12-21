@@ -1432,7 +1432,14 @@ internal fun PlayerRuntimeController.subtitleLanguageTargets(): List<String> {
     val preferred = _uiState.value.subtitleStyle.preferredLanguage.lowercase()
     if (preferred == "none") return emptyList()
     val secondary = _uiState.value.subtitleStyle.secondaryPreferredLanguage?.lowercase()
-    return listOfNotNull(preferred, secondary)
+    val chosen = listOfNotNull(preferred, secondary)
+    // Mosaic 0.29: Bosnian, Croatian, Serbian and Montenegrin read alike, so when one of them is
+    // chosen and missing, the others are tried next (in this order) before giving up.
+    val exYu = listOf("bs", "hr", "sr", "cnr")
+    val family = if (chosen.any { PlayerSubtitleUtils.normalizeLanguageCode(it) in exYu }) {
+        exYu.filter { code -> chosen.none { PlayerSubtitleUtils.normalizeLanguageCode(it) == code } }
+    } else emptyList()
+    return chosen + family
 }
 
 internal fun PlayerRuntimeController.findBestInternalSubtitleTrackIndex(
