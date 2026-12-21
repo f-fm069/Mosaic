@@ -685,7 +685,8 @@ fun YouTubeScreen(
                             collapseSearch()
                             settingsPageOpen = true
                         }
-                        IconChip(
+                        // Mosaic 0.29: no bug-report chip for users (a developer tool).
+                        if (false) IconChip(
                             Icons.Default.BugReport,
                             stringResource(R.string.onetube_send_debug_report),
                             downFocusRequester = headerDownFocus

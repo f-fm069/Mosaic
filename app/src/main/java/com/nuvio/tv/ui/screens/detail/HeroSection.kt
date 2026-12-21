@@ -960,6 +960,11 @@ private fun CombinedMetaBadge(
 
 private fun normalizeCountryLabel(raw: String): String {
     val displayLocale = Locale.getDefault()
+    // Mosaic 0.29: many countries become "USA +4" instead of a long line.
+    val parts = raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    if (parts.size > 2) {
+        return normalizeCountryLabel(parts.first()) + " +" + (parts.size - 1)
+    }
     return raw
         .split(",")
         .joinToString(", ") { part ->
