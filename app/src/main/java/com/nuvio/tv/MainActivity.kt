@@ -253,6 +253,9 @@ val LocalRootContentInset = compositionLocalOf { 0.dp }
 /** Live TV fork pages' room for the older side menu (only while the menu is showing). */
 val LocalForkPageInset = compositionLocalOf { 0.dp }
 
+/** Mosaic 0.29: width of the folded floating menu rail (icons only); the open menu grows from it. */
+internal val MosaicRailWidth = 74.dp
+
 /** Opens Nuvio's side menu from a screen (used by Live TV's back button). */
 val LocalOpenSidebar = compositionLocalOf<() -> Unit> { {} }
 /** Shows the shared "press back again to exit" prompt at the app root. */
@@ -3052,7 +3055,12 @@ private fun ModernSidebarScaffold(
                     }
                 }
         ) {
+            // Mosaic 0.29: pages start beside the floating rail, so it never covers them.
+            val mosaicRailInset = if (showSidebar && !sidebarCollapsed && !hideSidebarRail)
+                NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth - 10.dp else NuvioTheme.spacing.none
             CompositionLocalProvider(
+                LocalRootContentInset provides mosaicRailInset,
+                LocalForkPageInset provides mosaicRailInset,
                 LocalSidebarExpanded provides isSidebarExpanded,
                 LocalContentFocusRequester provides contentFocusRequester,
                 LocalRequestAppExit provides onExitApp,
@@ -3064,8 +3072,12 @@ private fun ModernSidebarScaffold(
             ) {
                 // Mosaic 0.29: the open menu pushes the screen to the right instead of covering
                 // it; done as a layer move, so nothing is laid out again while it slides.
+                val railShown = showSidebar && !sidebarCollapsed && !hideSidebarRail
+                val railEdge = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth
                 val menuPushPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-                    (openSidebarWidth - collapsedSidebarWidth).coerceAtLeast(NuvioTheme.spacing.none).toPx()
+                    // From beside the rail to beside the open menu.
+                    (openSidebarWidth - NuvioTheme.spacing.sm - (if (railShown) railEdge else NuvioTheme.spacing.none))
+                        .coerceAtLeast(NuvioTheme.spacing.none).toPx()
                 }
                 Box(
                     Modifier
@@ -3090,20 +3102,24 @@ private fun ModernSidebarScaffold(
 
         if (showSidebar && (sidebarVisible || sidebarShowExpandedPanel)) {
             val panelShape = RoundedCornerShape(sidebarTokens.panelRadius)
-            val showExpandedPanel = isSidebarExpanded || sidebarShowExpandedPanel
+            // Mosaic 0.29: the panel is always there: folded it is a slim floating rail with the
+            // icons, opened the same frame grows to the right and the names come in beside them.
+            val showExpandedPanel = true
 
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .width(openSidebarWidth)
                     .padding(start = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, top = NuvioTheme.spacing.lg, bottom = NuvioTheme.spacing.md, end = NuvioTheme.spacing.sm)
-                    .graphicsLayer {
-                        val progress = sidebarExpandProgress
-                        alpha = sidebarSurfaceAlpha
-                        val s = 0.92f + 0.08f * progress
-                        scaleX = s
-                        scaleY = s
-                        transformOrigin = TransformOrigin(0f, 0f)
+                    // Laid out once at full width; only the visible part grows (layout phase, no
+                    // recomposition per frame), so the icons never move.
+                    .clip(panelShape)
+                    .layout { measurable, constraints ->
+                        val full = measurable.measure(constraints)
+                        val railPx = MosaicRailWidth.roundToPx()
+                        val p = sidebarExpandProgress.coerceIn(0f, 1f)
+                        val w = (railPx + (full.width - railPx) * p).toInt().coerceIn(railPx.coerceAtMost(full.width), full.width)
+                        layout(w, full.height) { full.place(0, 0) }
                     }
                     .selectableGroup()
                     .onFocusChanged { sidebarHasFocus = it.hasFocus }
@@ -3220,6 +3236,7 @@ private fun ModernSidebarScaffold(
             }
 
             if (
+                false && // Mosaic 0.29: the floating rail replaces the pill
                 !sidebarCollapsed &&
                 !hideSidebarRail &&
                 sidebarShowCollapsedPill &&
@@ -3490,7 +3507,7 @@ object LocaleCache {
 
 /** Mosaic 0.29: the time beside the "mosaic" wordmark in the open menu (24-hour, like the app). */
 @androidx.compose.runtime.Composable
-private fun MosaicMenuClock(modifier: Modifier = Modifier) {
+internal fun MosaicMenuClock(modifier: Modifier = Modifier) {
     var now by remember { mutableStateOf(java.util.Calendar.getInstance()) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {

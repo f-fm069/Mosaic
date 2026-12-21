@@ -262,8 +262,9 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val modernSidebarEnabled: Flow<Boolean> = profileFlow { prefs ->
-        if (prefs[mosaicIconRailKey] != true) false
-        else prefs[modernSidebarEnabledKey] ?: prefs[legacyModernSidebarEnabledKey] ?: false
+        // Mosaic 0.29: the floating (modern) menu is the default.
+        if (prefs[mosaicIconRailKey] != true) true
+        else prefs[modernSidebarEnabledKey] ?: prefs[legacyModernSidebarEnabledKey] ?: true
     }
 
     val modernSidebarBlurEnabled: Flow<Boolean> = profileFlow { prefs ->
@@ -686,7 +687,7 @@ class LayoutPreferenceDataStore @Inject constructor(
         store().edit { prefs ->
             // Mosaic: the first change keeps the icon bar's classic menu as the starting point.
             if (prefs[mosaicIconRailKey] != true) {
-                prefs[modernSidebarEnabledKey] = false
+                prefs[modernSidebarEnabledKey] = true
                 prefs.remove(legacyModernSidebarEnabledKey)
                 prefs[mosaicIconRailKey] = true
             }

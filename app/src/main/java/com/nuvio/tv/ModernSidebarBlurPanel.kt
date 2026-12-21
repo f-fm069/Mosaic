@@ -140,14 +140,7 @@ internal fun ModernSidebarBlurPanel(
     Column(
         modifier = Modifier
             .fillMaxHeight()
-            .graphicsLayer {
-                val p = sidebarExpandProgress
-                alpha = p
-                val s = 0.97f + (0.03f * p)
-                scaleX = s
-                scaleY = s
-                transformOrigin = TransformOrigin(0f, 0f)
-            }
+            // Mosaic 0.29: no fade or zoom: folded, the same panel is the slim rail (cut to width outside).
             .clip(panelShape)
             .then(expandedPanelBlurModifier)
             .background(brush = panelBackgroundBrush, shape = panelShape)
@@ -158,8 +151,10 @@ internal fun ModernSidebarBlurPanel(
                     Modifier
                 }
             )
-            .padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs)
+            .padding(horizontal = NuvioTheme.spacing.sm, vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs)
     ) {
+        // Names, logo and highlights come in as the menu opens; the icons stay where they are.
+        val openAlpha = sidebarExpandProgress.coerceIn(0f, 1f)
         if (showProfileSelector && activeProfileName.isNotEmpty()) {
             Box(
                 modifier = Modifier
@@ -187,13 +182,21 @@ internal fun ModernSidebarBlurPanel(
                     .offset(y = NuvioTheme.spacing.md),
                 contentAlignment = Alignment.Center
             ) {
-                BrandWordmark(
-                    contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier
-                        .fillMaxWidth(0.72f)
-                        .height(36.dp),
-                    alpha = sidebarLabelAlpha
-                )
+                // Mosaic 0.29: the clock beside "mosaic", only while the menu is open.
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.graphicsLayer { alpha = openAlpha },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BrandWordmark(
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier
+                            .width(110.dp)
+                            .height(30.dp),
+                        alpha = 1f
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    com.nuvio.tv.MosaicMenuClock()
+                }
             }
         }
 
@@ -216,7 +219,8 @@ internal fun ModernSidebarBlurPanel(
                         icon = item.icon,
                         selected = selectedDrawerRoute == item.route,
                         focusEnabled = keepSidebarFocusDuringCollapse,
-                        labelAlpha = sidebarLabelAlpha,
+                        labelAlpha = openAlpha,
+                        backgroundAlpha = openAlpha,
                         iconScale = sidebarIconScale,
                         onFocusChanged = {
                             if (it) {
@@ -227,7 +231,7 @@ internal fun ModernSidebarBlurPanel(
                         // Live TV fork: recording dot.
                         badge = item.badge,
                         modifier = Modifier
-                            .fillMaxWidth(0.92f)
+                            .fillMaxWidth()
                             .focusRequester(drawerItemFocusRequesters.getValue(item.route))
                     )
                 }
@@ -289,6 +293,7 @@ private fun SidebarNavigationItem(
     iconScale: Float,
     onFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    backgroundAlpha: Float = 1f,
     badge: Boolean = false,
     trailingIcon: ImageVector? = null,
     onClick: () -> Unit
@@ -309,7 +314,8 @@ private fun SidebarNavigationItem(
         animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),
         label = "sidebarItemBackground"
     )
-    val backgroundColor = if (selected && !isFocused) backgroundColorTarget else animatedBackgroundColor
+    val backgroundColor = (if (selected && !isFocused) backgroundColorTarget else animatedBackgroundColor)
+        .let { it.copy(alpha = it.alpha * backgroundAlpha) }
 
     val contentColorTarget = when {
         selected -> accentColor
@@ -376,7 +382,7 @@ private fun SidebarNavigationItem(
                     this.selected = selected
                 }
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = 7.dp), // Live TV fork: slimmer items, so every page fits in the one menu
+                .padding(horizontal = NuvioTheme.spacing.md, vertical = 7.dp), // Live TV fork: slimmer items, so every page fits in the one menu
             verticalAlignment = Alignment.CenterVertically
         ) {
         Box(
