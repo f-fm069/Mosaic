@@ -864,7 +864,7 @@ fun SettingsScreen(
                         item(key = "settings_search_row") {
                             Column {
                                 SettingsRailButton(
-                                    title = "Search settings",
+                                    title = com.nuvio.tv.core.ui.tr("Search settings", "Einstellungen durchsuchen"),
                                     icon = Icons.Default.Search,
                                     isSelected = false,
                                     focusRequester = searchButtonFocus,
