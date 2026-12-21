@@ -180,21 +180,27 @@ internal fun ModernSidebarBlurPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .offset(y = NuvioTheme.spacing.md),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.CenterStart
             ) {
-                // Mosaic 0.29: the clock beside "mosaic", only while the menu is open.
+                // Mosaic 0.29: the "M" sits where the icons are, so the slim rail shows it at the
+                // top; opening the menu adds the word "mosaic" beside it (no clock).
                 androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.graphicsLayer { alpha = openAlpha },
+                    modifier = Modifier.padding(start = NuvioTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BrandWordmark(
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_mark),
                         contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier
-                            .width(110.dp)
-                            .height(30.dp),
-                        alpha = 1f
+                        modifier = Modifier.size(SidebarLeadingVisualSize)
                     )
-                    // Mosaic 0.29: no clock in the menu (user's choice).
+                    Spacer(Modifier.width(10.dp))
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_text),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .height(24.dp)
+                            .graphicsLayer { alpha = openAlpha }
+                    )
                 }
             }
         }
