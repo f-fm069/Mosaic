@@ -1133,7 +1133,7 @@ fun PlayerScreen(
                                     repeatCount = keyEvent.nativeKeyEvent.repeatCount,
                                     forward = !isLeft
                                 )
-                                viewModel.onEvent(PlayerEvent.OnPreviewSeekBy(deltaMs))
+                                if (deltaMs != 0L) viewModel.onEvent(PlayerEvent.OnPreviewSeekBy(deltaMs))
                                 true
                             } else {
                                 // Let focus system handle navigation when controls are visible
@@ -1211,25 +1211,17 @@ fun PlayerScreen(
                             }
                         }
                         KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                            viewModel.onEvent(
-                                PlayerEvent.OnSeekBy(
-                                    PlayerScrubRates.deltaMsForKeyRepeat(
-                                        repeatCount = keyEvent.nativeKeyEvent.repeatCount,
-                                        forward = true
-                                    )
-                                )
-                            )
+                            PlayerScrubRates.deltaMsForKeyRepeat(
+                                repeatCount = keyEvent.nativeKeyEvent.repeatCount,
+                                forward = true
+                            ).takeIf { it != 0L }?.let { viewModel.onEvent(PlayerEvent.OnSeekBy(it)) }
                             true
                         }
                         KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                            viewModel.onEvent(
-                                PlayerEvent.OnSeekBy(
-                                    PlayerScrubRates.deltaMsForKeyRepeat(
-                                        repeatCount = keyEvent.nativeKeyEvent.repeatCount,
-                                        forward = false
-                                    )
-                                )
-                            )
+                            PlayerScrubRates.deltaMsForKeyRepeat(
+                                repeatCount = keyEvent.nativeKeyEvent.repeatCount,
+                                forward = false
+                            ).takeIf { it != 0L }?.let { viewModel.onEvent(PlayerEvent.OnSeekBy(it)) }
                             true
                         }
                         KeyEvent.KEYCODE_INFO -> {
@@ -4918,21 +4910,17 @@ private fun ProgressBar(
                             }
                         }
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            onSeekPreview(
-                                PlayerScrubRates.deltaMsForKeyRepeat(
-                                    repeatCount = keyEvent.nativeKeyEvent.repeatCount,
-                                    forward = false
-                                )
-                            )
+                            PlayerScrubRates.deltaMsForKeyRepeat(
+                                repeatCount = keyEvent.nativeKeyEvent.repeatCount,
+                                forward = false
+                            ).takeIf { it != 0L }?.let { onSeekPreview(it) }
                             true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            onSeekPreview(
-                                PlayerScrubRates.deltaMsForKeyRepeat(
-                                    repeatCount = keyEvent.nativeKeyEvent.repeatCount,
-                                    forward = true
-                                )
-                            )
+                            PlayerScrubRates.deltaMsForKeyRepeat(
+                                repeatCount = keyEvent.nativeKeyEvent.repeatCount,
+                                forward = true
+                            ).takeIf { it != 0L }?.let { onSeekPreview(it) }
                             true
                         }
                         else -> false
