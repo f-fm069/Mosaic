@@ -3057,7 +3057,12 @@ private fun ModernSidebarScaffold(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationX = sidebarExpandProgress * menuPushPx }
+                        .graphicsLayer {
+                            // Effects off: the screen jumps instead of sliding.
+                            val p = if (com.nuvio.tv.core.ui.MosaicEffects.enabled) sidebarExpandProgress
+                            else kotlin.math.round(sidebarExpandProgress)
+                            translationX = p * menuPushPx
+                        }
                 ) {
                     NuvioNavHost(
                         navController = navController,

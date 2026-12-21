@@ -50,7 +50,7 @@
     <string name="mosaic_export_lists_open_address">"Öffne diese Adresse im Browser:"</string>
     <!-- Mosaic 0.25 -->
     <string name="mosaic_effects_title">Verbesserte Darstellung und Effekte</string>
-    <string name="mosaic_effects_subtitle">Weiche Seitenwechsel und Überblendungen. Automatisch entscheidet nach der Leistung des Geräts.</string>
+    <string name="mosaic_effects_subtitle">Weiche Seitenwechsel, Überblendungen und gleitende Auswahl. Auf schwachen Geräten ausschalten. Automatisch entscheidet nach der Leistung des Geräts.</string>
     <string name="mosaic_effects_auto">Automatisch</string>
     <string name="mosaic_effects_on">Ja</string>
     <string name="mosaic_effects_off">Nein</string>
