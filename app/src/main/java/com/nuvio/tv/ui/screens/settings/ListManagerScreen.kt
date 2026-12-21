@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.settings
 
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.IndeterminateCheckBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -322,7 +324,14 @@ internal fun ListManagerContent(
                     SettingsActionRow(
                         title = g,
                         subtitle = null,
-                        value = mark + "${groupCounts[g] ?: 0}",
+                        value = "${groupCounts[g] ?: 0}",
+                        // Mosaic 0.29: a green box: ticked when all of the group is on, a dash when part of it is.
+                        titleTrailingIcon = when (mark) {
+                            "✓  " -> androidx.compose.material.icons.Icons.Filled.CheckBox
+                            "–  " -> androidx.compose.material.icons.Icons.Filled.IndeterminateCheckBox
+                            else -> null
+                        },
+                        titleTrailingIconTint = androidx.compose.ui.graphics.Color(0xFF34C759),
                         onClick = {
                             selected = g
                             query = ""
