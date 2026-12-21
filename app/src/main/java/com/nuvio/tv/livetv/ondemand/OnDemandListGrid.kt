@@ -406,12 +406,24 @@ internal fun OnDemandListGrid(
                         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Mosaic 0.29 (Kino): the list's name and how many titles, and how to switch lists.
                         LiveText(
-                            row.catalogName,
+                            row.catalogName + (if (items.isNotEmpty()) "  ·  " + java.text.NumberFormat.getIntegerInstance().format(items.size) + (if (row.hasMore) "+" else "") else ""),
                             size = 15.sp, weight = FontWeight.SemiBold, color = colors.TextSecondary,
                             maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
+                        if (inGrid) {
+                            LiveText(
+                                com.nuvio.tv.core.ui.tr("Left: switch lists", "Links: Listen wechseln"),
+                                size = 13.sp, color = colors.TextSecondary, maxLines = 1,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.45f))
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
                         // How to keep a title: a quiet hint, as few people find a long press.
                         if (items.isNotEmpty()) {
                             // On a small dark glass pill, so it stays readable over the picture.
@@ -482,7 +494,17 @@ internal fun OnDemandListGrid(
                             }
                             if (row?.hasMore == true) {
                                 item(key = "loading_more") {
-                                    Box(Modifier.padding(top = 12.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                                    // Mosaic 0.29: a small pill saying more is coming, with the count so far.
+                                    Box(Modifier.height(posterCardStyle.height), contentAlignment = Alignment.Center) {
+                                        LiveText(
+                                            com.nuvio.tv.core.ui.tr("Loading more · ", "Wird geladen · ") + items.size,
+                                            size = 13.sp, color = colors.TextSecondary, maxLines = 1,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(Color.Black.copy(alpha = 0.45f))
+                                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
