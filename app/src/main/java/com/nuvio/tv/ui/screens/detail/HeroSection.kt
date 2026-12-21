@@ -298,7 +298,8 @@ fun HeroContentSection(
                         )
 
                         // Live TV fork: add this title to a 24/7 channel (opens the channel card).
-                        com.nuvio.tv.livetv.series.rememberSeriesChannelButton(meta)?.let { seriesChannel ->
+                        // Mosaic 0.29: only Trailer, Merken and Gesehen beside Play (user's choice).
+                        if (MOSAIC_EXTRA_HERO_BUTTONS) com.nuvio.tv.livetv.series.rememberSeriesChannelButton(meta)?.let { seriesChannel ->
                             ActionIconButton(
                                 icon = Icons.Default.LiveTv,
                                 contentDescription = stringResource(
@@ -315,7 +316,7 @@ fun HeroContentSection(
                         }
 
                         // Live TV fork: the bell puts it on your Calendar (new episodes on Home).
-                        com.nuvio.tv.livetv.calendar.rememberCalendarBell(meta)?.let { bell ->
+                        if (MOSAIC_EXTRA_HERO_BUTTONS) com.nuvio.tv.livetv.calendar.rememberCalendarBell(meta)?.let { bell ->
                             ActionIconButton(
                                 icon = if (bell.on) Icons.Default.NotificationsActive
                                 else Icons.Default.NotificationsNone,
@@ -373,7 +374,7 @@ fun HeroContentSection(
                             com.nuvio.tv.ui.screens.curio.CurioRateChoices(onRate = onRate, currentRating = curioRating)
                         }
 
-                        if (showRandomEpisodeButton) {
+                        if (MOSAIC_EXTRA_HERO_BUTTONS && showRandomEpisodeButton) {
                             ActionIconButton(
                                 icon = if (episodeShuffle.enabled) Icons.Default.Stop else Icons.Default.Shuffle,
                                 contentDescription = stringResource(
@@ -1065,3 +1066,4 @@ private fun MetaInfoDivider() {
 
 /** Mosaic: the hero shows no Rate button. */
 private const val MOSAIC_SHOW_RATE = false
+private const val MOSAIC_EXTRA_HERO_BUTTONS = false

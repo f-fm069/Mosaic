@@ -3653,10 +3653,35 @@ internal fun SourceFormDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = field.hint,
-                    keyboardType = if (field.uriInput || field.defaultHttp) KeyboardType.Uri else KeyboardType.Text,
+                    keyboardType = when {
+                        field.uriInput || field.defaultHttp -> KeyboardType.Uri
+                        // Mosaic 0.29: a port is only digits: the number keyboard.
+                        PORT_LABEL.containsMatchIn(field.label) -> KeyboardType.Number
+                        else -> KeyboardType.Text
+                    },
                     prefixText = if (field.defaultHttp) playlistAddressPrefix(values[i].value, useHttps) else null,
                     focusRequester = if (i == 0) firstField else null
                 )
+                // Mosaic 0.29: the bits of an address that are awkward to type on a TV remote, one OK each.
+                if (field.uriInput || field.defaultHttp) {
+                    val keys = if (field.defaultHttp) listOf(".com", ".de", ".net", "/", ":", ".")
+                        else listOf("http://", "https://", ".com", ".de", "/", ":", ".")
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
+                    ) {
+                        keys.forEach { key ->
+                            SettingsChoiceChip(
+                                label = key,
+                                selected = false,
+                                onClick = {
+                                    val cur = values[i].value
+                                    values[i].value = if (key.endsWith("://")) key + cur.removePrefix("http://").removePrefix("https://") else cur + key
+                                }
+                            )
+                        }
+                    }
+                }
                 field.httpsSwitch?.let { switch ->
                     SettingsToggleRow(
                         title = switch.first,
@@ -4182,4 +4207,5 @@ private fun expiryLabel(context: Context, account: com.nuvio.tv.livetv.model.Pla
         }
     }
 
-
+/** A form field asking for a port (not "Portal"). */
+private val PORT_LABEL = Regex("\\bPort\\b", RegexOption.IGNORE_CASE)
