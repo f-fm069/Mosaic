@@ -436,17 +436,13 @@ fun YouTubeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.mpx)
                 ) {
-                    // The OneTube tile and page name, at the start of the top bar.
-                    Row(
+                    // The OneTube tile and page name, at the start of the top bar. Mosaic 0.29: no OneTube
+                    // logo (the menu rail already says where you are); a sub page still shows its name.
+                    if (state.subTitle != null) Row(
                         Modifier.widthIn(max = if (searchExpanded) 200.mpx else 330.mpx),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.mpx)
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.onetube_mark_red),
-                            contentDescription = null,
-                            modifier = Modifier.size(46.mpx)
-                        )
                         Text(
                             state.subTitle ?: "OneTube",
                             color = Color.White,
