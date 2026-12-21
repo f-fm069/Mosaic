@@ -1154,6 +1154,18 @@ private fun EpisodeCard(
                     )
                 }
 
+                // Mosaic 0.29 (design): "✓ Gesehen" or "noch 35 Min." on the card.
+                val statusLabel = when {
+                    isWatched -> "✓ " + com.nuvio.tv.core.ui.tr("Watched", "Gesehen")
+                    showProgress -> watchProgress?.let { wp ->
+                        val left = ((wp.duration - wp.position) / 60_000L).coerceAtLeast(1L)
+                        com.nuvio.tv.core.ui.tr("$left min left", "noch $left Min.")
+                    }
+                    else -> null
+                }
+                if (statusLabel != null) {
+                    Text(text = statusLabel, style = metaLabelStyle, color = NuvioTheme.colors.Secondary, maxLines = 1)
+                }
                 if (runtimeLabel != null || ratingLabel != null || formattedDate.isNotBlank()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
