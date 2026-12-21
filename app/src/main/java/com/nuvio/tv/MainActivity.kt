@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -3113,9 +3114,12 @@ private fun ModernSidebarScaffold(
                     .padding(start = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, top = NuvioTheme.spacing.lg, bottom = NuvioTheme.spacing.md, end = NuvioTheme.spacing.sm)
                     // Laid out once at full width; only the visible part grows (layout phase, no
                     // recomposition per frame), so the icons never move.
+                    // The width above is fixed; let the rail report a smaller width (else it was
+                    // stretched back to the full menu width and covered the page).
+                    .wrapContentWidth(Alignment.Start)
                     .clip(panelShape)
                     .layout { measurable, constraints ->
-                        val full = measurable.measure(constraints)
+                        val full = measurable.measure(constraints.copy(minWidth = constraints.maxWidth))
                         val railPx = MosaicRailWidth.roundToPx()
                         val p = sidebarExpandProgress.coerceIn(0f, 1f)
                         val w = (railPx + (full.width - railPx) * p).toInt().coerceIn(railPx.coerceAtMost(full.width), full.width)
