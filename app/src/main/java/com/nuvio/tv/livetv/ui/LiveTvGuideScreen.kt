@@ -3391,6 +3391,8 @@ private fun GuideRow(
         // The channel picked up to move: its own color (gold), apart from the highlight.
         val cell = if (moving) LiveCellColors(NuvioTheme.colors.Rating, NuvioTheme.colors.Rating, Color.Black)
             else liveCellColors(focused = nameFocused, idle = guideSurface())
+        val logoTint = if (settings.showChannelLogos) rememberLogoTint(channel.logo ?: channel.logoBackup) else null
+        val cornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { liveCorner().toPx() }
         Row(
             modifier = Modifier
                 .width(channelColWidth)
@@ -3404,6 +3406,19 @@ private fun GuideRow(
                     // playing outline stays thick so it can still be seen).
                     edgeWidth = if (channelFocused || playingMark) 2.dp else 1.dp
                 )
+                // Mosaic 0.29: the row takes on its channel's colour (from the logo), fading out to
+                // the right, so channels are told apart at a glance.
+                .drawBehind {
+                    val t = logoTint ?: return@drawBehind
+                    if (channelFocused) return@drawBehind
+                    val r = cornerPx
+                    drawRoundRect(
+                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            0f to t.copy(alpha = 0.38f), 1f to t.copy(alpha = 0.06f)
+                        ),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r)
+                    )
+                }
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

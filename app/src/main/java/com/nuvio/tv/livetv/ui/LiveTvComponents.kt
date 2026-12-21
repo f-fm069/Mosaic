@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import coil3.request.allowHardware
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -1163,4 +1164,66 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.paintOutline(
 /** Mosaic: whether the plain background ("Schlicht") is in use, so the theme glow stays off. */
 internal object PlainBackdrop {
     @Volatile var active: Boolean = true
+}
+
+/** Mosaic 0.29: the colour of each channel logo, worked out once per logo. */
+private val logoTints = java.util.concurrent.ConcurrentHashMap<String, Int>()
+private const val NO_TINT = 0
+
+/**
+ * Mosaic 0.29: the most telling colour of a channel's logo (its colourful pixels, not the white
+ * or black parts), to tint the channel's row with. Null while it loads or for a grey logo.
+ */
+@Composable
+internal fun rememberLogoTint(url: String?): Color? {
+    if (url.isNullOrBlank()) return null
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var tint by remember(url) { mutableStateOf(logoTints[url]?.takeIf { it != NO_TINT }?.let { Color(it) }) }
+    androidx.compose.runtime.LaunchedEffect(url) {
+        if (logoTints.containsKey(url)) return@LaunchedEffect
+        val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val request = coil3.request.ImageRequest.Builder(context)
+                    .data(url)
+                    .size(48, 48)
+                    .allowHardware(false)
+                    .build()
+                val result = coil3.SingletonImageLoader.get(context).execute(request)
+                val bmp = ((result as? coil3.request.SuccessResult)?.image as? coil3.BitmapImage)?.bitmap
+                bmp?.let(::vividColour)
+            }.getOrNull()
+        }
+        logoTints[url] = c ?: NO_TINT
+        tint = c?.let { Color(it) }
+    }
+    return tint
+}
+
+private fun vividColour(bmp: android.graphics.Bitmap): Int? {
+    if (bmp.config == android.graphics.Bitmap.Config.HARDWARE) return null
+    val hsv = FloatArray(3)
+    var r = 0.0; var g = 0.0; var b = 0.0; var w = 0.0
+    val step = (bmp.width / 24).coerceAtLeast(1)
+    var y = 0
+    while (y < bmp.height) {
+        var x = 0
+        while (x < bmp.width) {
+            val p = bmp.getPixel(x, y)
+            if (android.graphics.Color.alpha(p) > 160) {
+                android.graphics.Color.colorToHSV(p, hsv)
+                // Only colourful pixels count, the more colourful the more.
+                if (hsv[1] > 0.3f && hsv[2] > 0.25f) {
+                    val weight = (hsv[1] * hsv[2]).toDouble()
+                    r += android.graphics.Color.red(p) * weight
+                    g += android.graphics.Color.green(p) * weight
+                    b += android.graphics.Color.blue(p) * weight
+                    w += weight
+                }
+            }
+            x += step
+        }
+        y += step
+    }
+    if (w < 3.0) return null
+    return android.graphics.Color.rgb((r / w).toInt(), (g / w).toInt(), (b / w).toInt())
 }
