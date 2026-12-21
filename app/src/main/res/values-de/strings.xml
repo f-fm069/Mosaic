@@ -149,8 +149,8 @@
     <string name="cw_new_season">Neue Staffel</string>
     <string name="cw_resume">Fortsetzen</string>
     <string name="cw_percent_watched">%1$d%% angesehen</string>
-    <string name="cw_hours_min_left">%1$dh %2$dm verbleibend</string>
-    <string name="cw_min_left">%1$dm verbleibend</string>
+    <string name="cw_hours_min_left">noch %1$d Std. %2$d Min.</string>
+    <string name="cw_min_left">noch %1$d Min.</string>
     <string name="cw_almost_done">Fast fertig</string>
     <string name="cw_airs_date">Ausstrahlung am %1$s</string>
     <string name="cw_airs_today">Ausstrahlung heute</string>
@@ -227,10 +227,10 @@
 
     <!-- MetaDetailsScreen -->
     <string name="detail_btn_play">Abspielen</string>
-    <string name="detail_btn_resume">Fortsetzen</string>
-    <string name="detail_btn_play_episode">S%1$d E%2$d abspielen</string>
-    <string name="detail_btn_resume_episode">S%1$d E%2$d fortsetzen</string>
-    <string name="detail_btn_next_episode">Nächste S%1$d E%2$d</string>
+    <string name="detail_btn_resume">Weiterschauen</string>
+    <string name="detail_btn_play_episode">Abspielen · S%1$d F%2$d</string>
+    <string name="detail_btn_resume_episode">Weiterschauen · S%1$d F%2$d</string>
+    <string name="detail_btn_next_episode">Nächste · S%1$d F%2$d</string>
     <string name="detail_tab_cast">Besetzung</string>
     <string name="cast_role_creator">Schöpfer</string>
     <string name="cast_role_director">Regisseur</string>
