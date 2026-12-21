@@ -465,7 +465,6 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
         }
     }
 
-    @OptIn(ExperimentalFoundationApi::class)
     /** Mosaic 0.29: Mosaic is a TV app; on a touch device without TV features, say so. */
     private fun showTvOnlyHintIfPhone() {
         val pm = packageManager
@@ -487,6 +486,7 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
         }
     }
 
+    @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
