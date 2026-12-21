@@ -93,6 +93,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.painter.Painter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.request.allowHardware
 import com.nuvio.tv.ui.util.localizedGenreLabel
 import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
 import com.nuvio.tv.ui.util.contentTextDirection
@@ -153,10 +154,14 @@ fun HeroContentSection(
             ImageRequest.Builder(context)
                 .data(logo)
                 .crossfade(true)
+                // Mosaic 0.29: the pixels are read once to tell a dark logo (see logoIsDark).
+                .allowHardware(false)
                 .build()
         }
     }
     var logoLoadFailed by remember(meta.logo) { mutableStateOf(false) }
+    // Mosaic 0.29: a logo drawn in black or dark colours (Scrubs) vanishes on the dark page: draw it white.
+    var logoIsDark by remember(meta.logo) { mutableStateOf(false) }
     val shouldShowLogo =
         !meta.logo.isNullOrBlank() &&
             !logoLoadFailed &&
@@ -223,6 +228,10 @@ fun HeroContentSection(
                     model = logoModel,
                     contentDescription = meta.name,
                     onError = { logoLoadFailed = true },
+                    onSuccess = { success ->
+                        logoIsDark = runCatching { (success.result.image as? coil3.BitmapImage)?.bitmap?.let(::mosaicLogoIsDark) ?: false }.getOrDefault(false)
+                    },
+                    colorFilter = if (logoIsDark) androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
                     modifier = Modifier
                         .height(logoHeight)
                         .fillMaxWidth(logoMaxWidth)
@@ -1067,3 +1076,30 @@ private fun MetaInfoDivider() {
 /** Mosaic: the hero shows no Rate button. */
 private const val MOSAIC_SHOW_RATE = false
 private const val MOSAIC_EXTRA_HERO_BUTTONS = false
+
+/**
+ * Mosaic 0.29: whether a title logo is mostly dark (average brightness of its visible pixels
+ * below about 30 %), so it would vanish on the dark detail page.
+ */
+private fun mosaicLogoIsDark(bmp: android.graphics.Bitmap): Boolean {
+    if (bmp.config == android.graphics.Bitmap.Config.HARDWARE) return false
+    val stepX = (bmp.width / 64).coerceAtLeast(1)
+    val stepY = (bmp.height / 32).coerceAtLeast(1)
+    var sum = 0.0
+    var n = 0
+    var y = 0
+    while (y < bmp.height) {
+        var x = 0
+        while (x < bmp.width) {
+            val c = bmp.getPixel(x, y)
+            if (android.graphics.Color.alpha(c) > 128) {
+                val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
+                sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+                n++
+            }
+            x += stepX
+        }
+        y += stepY
+    }
+    return n > 20 && sum / n < 0.30
+}
