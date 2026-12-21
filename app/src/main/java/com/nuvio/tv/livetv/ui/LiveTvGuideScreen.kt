@@ -78,6 +78,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.mosaicGlassFrame
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -4013,6 +4014,8 @@ private fun GroupColumn(
             .fillMaxHeight()
             .width(width)
             .padding(end = 8.dp, bottom = 12.dp)
+            // Mosaic 0.29: the groups in a floating glass frame like the menu.
+            .mosaicGlassFrame()
             .onPreviewKeyEvent { e ->
                 if (hiddenPending != null) {
                     // Manage visibility: OK toggles, Left hides all, Right shows all, Back saves.

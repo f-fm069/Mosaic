@@ -84,6 +84,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.mosaicGlassFrame
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -805,6 +806,8 @@ fun SettingsScreen(
                     modifier = Modifier
                         .width(250.dp)
                         .fillMaxHeight()
+                        // Mosaic 0.29: the settings list in a floating glass frame like the menu.
+                        .mosaicGlassFrame()
                 ) {
                     LazyColumn(
                         state = railListState,

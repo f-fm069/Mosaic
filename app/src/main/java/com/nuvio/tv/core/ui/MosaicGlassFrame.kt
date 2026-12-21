@@ -1,0 +1,55 @@
+package com.nuvio.tv.core.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** The floating menu's glass (the same dark see-through fill and faint edge). */
+private val FrameFill = Color(0xFF161618).copy(alpha = 0.72f)
+private val FrameEdge = Color.White.copy(alpha = 0.08f)
+
+/** Same distance from the top and bottom of the screen as the floating menu. */
+private val FrameTop = 16.dp
+private val FrameBottom = 12.dp
+private val FrameRadius = 30.dp
+
+/**
+ * Mosaic 0.29: the group / list column (Filme, Serien, Live TV groups, the settings list) in a
+ * floating glass frame like the menu beside it: as tall as the menu (measured from the screen, not
+ * from the page, so every page lines up), a little wider than the column.
+ */
+fun Modifier.mosaicGlassFrame(sidePad: Dp = 6.dp): Modifier = composed {
+    var topInRoot by remember { mutableFloatStateOf(0f) }
+    var rootHeight by remember { mutableFloatStateOf(0f) }
+    this
+        .onGloballyPositioned { c ->
+            topInRoot = c.positionInRoot().y
+            rootHeight = c.findRootCoordinates().size.height.toFloat()
+        }
+        .drawBehind {
+            if (rootHeight <= 0f) return@drawBehind
+            val top = FrameTop.toPx() - topInRoot
+            val bottom = rootHeight - FrameBottom.toPx() - topInRoot
+            if (bottom <= top) return@drawBehind
+            val pad = sidePad.toPx()
+            val r = FrameRadius.toPx()
+            val tl = Offset(-pad, top)
+            val sz = Size(size.width + 2 * pad, bottom - top)
+            drawRoundRect(FrameFill, topLeft = tl, size = sz, cornerRadius = CornerRadius(r, r))
+            drawRoundRect(FrameEdge, topLeft = tl, size = sz, cornerRadius = CornerRadius(r, r), style = Stroke(1.dp.toPx()))
+        }
+}

@@ -38,6 +38,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nuvio.tv.core.ui.mosaicGlassFrame
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -224,7 +225,8 @@ internal fun OnDemandListGrid(
         // ------------------------------------------------------------ left: your lists, from the top
         LazyColumn(
             state = listState,
-            modifier = Modifier.width(300.dp).fillMaxHeight(),
+            // Mosaic 0.29: the lists in a floating glass frame like the menu.
+            modifier = Modifier.width(300.dp).fillMaxHeight().mosaicGlassFrame(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(start = 24.dp, top = 20.dp, bottom = 32.dp)
         ) {
