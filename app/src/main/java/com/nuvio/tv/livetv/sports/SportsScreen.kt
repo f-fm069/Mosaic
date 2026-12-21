@@ -796,8 +796,15 @@ fun SportsScreen(
             val subtitleAppearance by remember(viewModel) {
                 viewModel.liveSettings.map { it.subtitleAppearance }.distinctUntilChanged()
             }.collectAsStateWithLifecycle(initialValue = LiveSubtitleAppearance())
+            // Mosaic 0.29: with nothing playing, the window names the next game (yours first) instead of staying black.
+            val nextGame = remember(events, follows, now / 60_000L) {
+                val upcoming = events.filter { (it.state == GameState.LIVE || it.state == GameState.PRE) && it.startMs > now - 3 * 3_600_000L && it.away != null && it.home != null }
+                    .sortedWith(compareBy<SportsEvent>({ if (it.state == GameState.LIVE) 0 else 1 }, { it.startMs }))
+                upcoming.firstOrNull { ev -> listOfNotNull(ev.away, ev.home).any { follows.followsTeam(ev.leagueId, it.team.id) } }
+                    ?: upcoming.firstOrNull()
+            }
             VideoLayer(
-                slot, root, playerRef, subtitleAppearance, playing = playingKey != null, backdrop = backdrop,
+                slot, root, playerRef, subtitleAppearance, playing = playingKey != null, backdrop = backdrop, nextGame = nextGame, use24h = use24h,
                 onAttached = { viewModel.onSurfaceAttached() },
                 onHidden = { viewModel.setPictureHidden(it) }
             )
@@ -849,6 +856,7 @@ private fun VideoSlot(modifier: Modifier, onBounds: (Rect?) -> Unit) {
 private fun VideoLayer(
     slot: Rect?, root: Rect?, player: androidx.media3.common.Player?, subtitleAppearance: LiveSubtitleAppearance,
     playing: Boolean, backdrop: String,
+    nextGame: SportsEvent? = null, use24h: Boolean = true,
     onAttached: () -> Unit, onHidden: (Boolean) -> Unit
 ) {
     val density = LocalDensity.current
@@ -901,7 +909,21 @@ private fun VideoLayer(
             },
         contentAlignment = Alignment.Center
     ) {
-        if (!playing) {
+        if (!playing && nextGame != null) {
+            val away = nextGame.away!!.team.name
+            val home = nextGame.home!!.team.name
+            val whenText = if (nextGame.state == GameState.LIVE) com.nuvio.tv.core.ui.tr("Live now", "Jetzt live")
+                else java.text.SimpleDateFormat(if (use24h) "EEE HH:mm" else "EEE h:mm a", java.util.Locale.getDefault()).format(java.util.Date(nextGame.startMs))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(20.dp)) {
+                LiveText(com.nuvio.tv.core.ui.tr("NEXT GAME", "NÄCHSTES SPIEL"), color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Black)
+                Spacer(Modifier.height(8.dp))
+                LiveText("$home – $away", color = Color.White, size = 20.sp, weight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(4.dp))
+                LiveText(listOfNotNull(SportsCatalog.league(nextGame.leagueId)?.name, whenText).joinToString("  ·  "), color = Color.White.copy(alpha = 0.8f), size = 13.sp, weight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_hold_ok, "Hold OK on a game, or open it and pick a channel"), color = SportsLook.Dim, size = 11.sp)
+            }
+        } else if (!playing) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(20.dp)) {
                 LiveText("▶", color = SportsLook.Dim, size = 26.sp)
                 Spacer(Modifier.height(6.dp))
