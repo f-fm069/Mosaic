@@ -442,7 +442,7 @@ internal fun LiveTvSettingsContent(
     @Suppress("NAME_SHADOWING") val page = if (hub) tab else page
     // Mosaic: the former "Sender" page (names, hidden channels, own groups) sits in Live TV's first tab.
     fun show(p: LiveTvPage) = page == LiveTvPage.ALL || page == p || (page == LiveTvPage.MAIN && p == LiveTvPage.CHANNELS)
-    val flat = page != LiveTvPage.ALL && page != LiveTvPage.MAIN && page != LiveTvPage.PLAYLISTS && page != LiveTvPage.CHANNELS
+    val flat = page != LiveTvPage.ALL && page != LiveTvPage.MAIN && page != LiveTvPage.CHANNELS
     /** The first section takes the focus when you come in from the list on the left (the tab row does, in a hub). */
     val firstRequester = if (hub) null else initialFocusRequester
     fun firstFocus(p: LiveTvPage): FocusRequester? = firstRequester.takeIf { page == p }
@@ -4066,7 +4066,8 @@ private fun LiveSection(
     if (LocalLiveFlat.current) {
         // A sub-tab: sections sit open under a plain heading (nothing to fold, only a few per tab).
         Column(
-            if (focusFirst != null) Modifier.focusRequester(focusFirst).focusGroup() else Modifier
+            // Mosaic 0.29: the caller's modifier too (Playlists is flat now and hangs its first focus on it).
+            modifier.then(if (focusFirst != null) Modifier.focusRequester(focusFirst).focusGroup() else Modifier)
         ) {
             SettingsGroupCard {
                 androidx.compose.foundation.layout.Row(
