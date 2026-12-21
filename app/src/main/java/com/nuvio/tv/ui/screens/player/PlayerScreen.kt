@@ -4203,6 +4203,18 @@ private fun PlayerControlsOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (showYouTubeButton) OneTubeGroupDivider()
+                    // Mosaic 0.29: picture format first in the right group (format, subtitles, sound).
+                    if (!showYouTubeButton) {
+                        ControlButton(
+                            icon = Icons.Default.AspectRatio,
+                            iconPainter = customAspectPainter,
+                            contentDescription = stringResource(R.string.cd_aspect_ratio),
+                            onClick = { onToggleAspectRatio() },
+                            upFocusRequester = progressUpTarget,
+                            onDownKey = onMainDown,
+                            onFocused = onResetHideTimer
+                        )
+                    }
                     if ((uiState.subtitleTracks.isNotEmpty() || uiState.addonSubtitles.isNotEmpty()) &&
                         PlayerControlButton.SUBTITLES !in hiddenControls
                     ) {

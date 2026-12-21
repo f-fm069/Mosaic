@@ -551,8 +551,13 @@ enum class PlayerControlButton {
     MORE;
 
     companion object {
-        /** Everything is shown by default except the stream-info shortcut. */
-        val defaultHidden: Set<PlayerControlButton> = setOf(STREAM_INFO)
+        /**
+         * Mosaic 0.29: a short row by default (play/pause, next episode, episodes, format,
+         * subtitles, sound, more). The others can be switched back on in Playback settings.
+         */
+        val defaultHidden: Set<PlayerControlButton> = setOf(
+            STREAM_INFO, REPEAT, SPEED, QUALITY, CHAPTERS, SOURCES, PARTY, DOWNLOAD
+        )
 
         /**
          * Buttons the viewer can move. Play/Pause stays first, Subtitles and Audio are pinned to the
