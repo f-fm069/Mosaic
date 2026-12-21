@@ -195,7 +195,17 @@ internal fun SettingsTabRow(
             }
             Text(
                 label,
-                color = if (focused) NuvioTheme.colors.OnSecondary else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                // Mosaic 0.29: while you move along the row only the tab under the pill is bright; the tab
+                // you leave fades straight to the dim colour (it no longer flashes white until the page follows).
+                color = androidx.compose.animation.animateColorAsState(
+                    when {
+                        focused -> NuvioTheme.colors.OnSecondary
+                        on && !rowHasFocus -> NuvioTheme.colors.TextPrimary
+                        else -> NuvioTheme.colors.TextSecondary
+                    },
+                    animationSpec = androidx.compose.animation.core.tween(160),
+                    label = "settingsTabText"
+                ).value,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .glidePillTarget(
