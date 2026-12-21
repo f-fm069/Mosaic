@@ -4519,8 +4519,20 @@ private fun PlayerControlsProgressBarHost(
     }
     // The time, and the speed line, right-aligned under the bar.
     val live = playbackTimeline.isLive || forceLive
-    val timeText = if (live || inlineTimes) null else
-        "${formatTime(playbackTimeline.currentPosition)} / ${formatTime(playbackTimeline.duration)}"
+    // Mosaic 0.29: also what is left and when it ends ("noch 67 Min. · endet um 22:14").
+    val endContext = androidx.compose.ui.platform.LocalContext.current
+    val timeText = if (live || inlineTimes) null else buildString {
+        append("${formatTime(playbackTimeline.currentPosition)} / ${formatTime(playbackTimeline.duration)}")
+        val leftMs = playbackTimeline.duration - playbackTimeline.currentPosition
+        if (playbackTimeline.duration > 0L && leftMs > 0L) {
+            val leftMin = ((leftMs + 59_999L) / 60_000L)
+            val end = java.util.Date(System.currentTimeMillis() + leftMs)
+            val pattern = if (android.text.format.DateFormat.is24HourFormat(endContext)) "HH:mm" else "h:mm a"
+            val endText = java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(end)
+            append("   ·   ")
+            append(com.nuvio.tv.core.ui.tr("$leftMin min left · ends at $endText", "noch $leftMin Min. · endet um $endText"))
+        }
+    }
     val underBar = listOfNotNull(infoText?.takeIf { it.isNotBlank() }, timeText).joinToString("   ")
     if (underBar.isNotEmpty()) {
         Row(
