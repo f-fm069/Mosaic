@@ -3041,7 +3041,16 @@ private fun ModernSidebarScaffold(
                     pendingSidebarFocusRequest = true
                 }
             ) {
-                Box(Modifier.fillMaxSize()) {
+                // Mosaic 0.29: the open menu pushes the screen to the right instead of covering
+                // it; done as a layer move, so nothing is laid out again while it slides.
+                val menuPushPx = with(androidx.compose.ui.platform.LocalDensity.current) {
+                    (openSidebarWidth - collapsedSidebarWidth).coerceAtLeast(NuvioTheme.spacing.none).toPx()
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { translationX = sidebarExpandProgress * menuPushPx }
+                ) {
                     NuvioNavHost(
                         navController = navController,
                         startDestination = startDestination,
