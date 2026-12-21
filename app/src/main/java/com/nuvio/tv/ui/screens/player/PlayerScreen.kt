@@ -3665,11 +3665,13 @@ private fun PlayerControlsOverlay(
                         val localizedEpisodeTitle = uiState.currentEpisodeTitle
                             ?.takeIf { it.isNotBlank() }
                             ?.localizeEpisodeTitle(appContext)
-                        val episodeInfo = if (localizedEpisodeTitle != null) {
-                            "$seasonEpisodeCode • $localizedEpisodeTitle"
-                        } else {
-                            seasonEpisodeCode
-                        }
+                        val episodeInfo = SubtitleMojibakeSanitizer.sanitize(
+                            if (localizedEpisodeTitle != null) {
+                                "$seasonEpisodeCode • $localizedEpisodeTitle"
+                            } else {
+                                seasonEpisodeCode
+                            }
+                        ).toString()
                         Text(
                             text = episodeInfo,
                             modifier = Modifier.reportRightEdge("episode", titleRights),

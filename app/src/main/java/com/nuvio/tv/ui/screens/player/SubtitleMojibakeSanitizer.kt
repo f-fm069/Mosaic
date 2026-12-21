@@ -24,6 +24,8 @@ internal object SubtitleMojibakeSanitizer {
         "â€“" to "–",
         "â€”" to "—",
         "â€¦" to "…",
+        "â€¢" to "•",
+        "Â·" to "·",
         "\u00C2\u00A0" to " ",
         "Â¿" to "¿",
         "Â¡" to "¡",
