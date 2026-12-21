@@ -2251,24 +2251,26 @@ private fun LegacySidebarScaffold(
                                 .offset(x = 5.dp)
                                 .size(30.dp)
                         )
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_text),
-                            contentDescription = null,
+                        // Mosaic 0.29: the clock sits on the same line as "mosaic", right after it, only
+                        // while the menu is open (the folded rail shows no clock). In one row with the
+                        // word, so it is inside the visible part of the menu (at the far edge of the
+                        // full-width layout it was cut off).
+                        Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(top = 36.dp)
+                                .padding(top = 33.dp)
                                 .offset(x = 43.dp)
-                                .height(19.dp)
-                                .graphicsLayer { alpha = revealState.value }
-                        )
-                        // Mosaic 0.29: the clock sits on the same line as "mosaic", only while the
-                        // menu is open (the folded rail shows no clock).
-                        MosaicMenuClock(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 33.dp, end = 18.dp)
-                                .graphicsLayer { alpha = revealState.value }
-                        )
+                                .graphicsLayer { alpha = revealState.value },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_text),
+                                contentDescription = null,
+                                modifier = Modifier.height(19.dp)
+                            )
+                            Spacer(Modifier.width(18.dp))
+                            MosaicMenuClock()
+                        }
                     }
                     if (isExpanded) {
                         Column(
