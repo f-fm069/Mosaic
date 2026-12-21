@@ -276,14 +276,14 @@ class YouTubeViewModel @Inject constructor(
         prepareEngine()
         val last = YouTubeSettings.lastTab(context)
         // Mosaic 0.29: without a sign-in, Home (and the other signed-in pages) stay empty, so
-        // OneTube opens on Live (or the first page that works without signing in) instead.
+        // OneTube opens on Music (or the first page that works without signing in) instead.
         if (last.needsSignIn || last == YtTab.HOME) {
             viewModelScope.launch {
                 val signed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching { service.signInService.isSigned }.getOrDefault(false)
                 }
                 val start = if (signed) last else YouTubeSettings.visibleTabs(context)
-                    .firstOrNull { it == YtTab.LIVE }
+                    .firstOrNull { it == YtTab.MUSIC }
                     ?: YouTubeSettings.visibleTabs(context).firstOrNull { !it.needsSignIn && it != YtTab.HOME }
                     ?: last
                 selectTab(start)
