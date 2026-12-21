@@ -428,8 +428,9 @@ private fun SeasonTab(
                 containerColor = if (isSelected) NuvioTheme.colors.SurfaceVariant else NuvioTheme.colors.BackgroundCard,
                 focusedContainerColor = NuvioTheme.colors.Secondary
             ),
-            border = if (glide != null) CardDefaults.border() else if (isPosterMode && isSelected && !rowHasFocus) selectedPosterTabBorder else tabBorder,
-            scale = tabScale
+            border = if (glide != null) CardDefaults.border(border = Border.None, focusedBorder = Border.None, pressedBorder = Border.None) else if (isPosterMode && isSelected && !rowHasFocus) selectedPosterTabBorder else tabBorder,
+            scale = tabScale,
+            glow = if (glide != null) CardDefaults.glow(glow = androidx.tv.material3.Glow.None, focusedGlow = androidx.tv.material3.Glow.None, pressedGlow = androidx.tv.material3.Glow.None) else CardDefaults.glow()
         ) {
             if (isPosterMode) {
                 SeasonPosterImage(posterUrl = posterUrl, shape = tabShape)

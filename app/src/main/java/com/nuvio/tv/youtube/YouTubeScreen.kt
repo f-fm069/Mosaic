@@ -1596,7 +1596,8 @@ private fun TabChip(
             .then(if (glide != null) Modifier.glidePillTarget(glide, active = focused, color = OtFocusFill) else Modifier)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .height(58.mpx)
-            .otDepth(CircleShape, focused)
+            // With the gliding pill no shadow: on a see-through tab it lay over the white pill and greyed it.
+            .then(if (glide == null) Modifier.otDepth(CircleShape, focused) else Modifier)
             .clip(CircleShape)
             // With the gliding pill, the focused tab is see-through: the white pill under it is the fill.
             .background(if (focused) (if (glide != null) Color.Transparent else OtFocusFill) else if (selected) OtCur else OtSoft)
