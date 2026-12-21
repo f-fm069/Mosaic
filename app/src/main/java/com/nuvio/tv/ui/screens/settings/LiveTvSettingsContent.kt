@@ -186,6 +186,7 @@ internal fun SettingsTabRow(
             var focused by remember { mutableStateOf(false) }
             val on = index == selected
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            val pillCover = com.nuvio.tv.core.ui.rememberPillCoverage()
             if (focused && !on) {
                 val select by androidx.compose.runtime.rememberUpdatedState(onSelect)
                 androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -197,21 +198,17 @@ internal fun SettingsTabRow(
                 label,
                 // Mosaic 0.29: while you move along the row only the tab under the pill is bright; the tab
                 // you leave fades straight to the dim colour (it no longer flashes white until the page follows).
-                color = androidx.compose.animation.animateColorAsState(
-                    when {
-                        focused -> NuvioTheme.colors.OnSecondary
-                        on && !rowHasFocus -> NuvioTheme.colors.TextPrimary
-                        else -> NuvioTheme.colors.TextSecondary
-                    },
-                    animationSpec = androidx.compose.animation.core.tween(160),
-                    label = "settingsTabText"
-                ).value,
+                // Dark exactly where the focus pill is under the tab, as it slides.
+                color = if (rowHasFocus) androidx.compose.ui.graphics.lerp(
+                    NuvioTheme.colors.TextSecondary, NuvioTheme.colors.OnSecondary, pillCover.floatValue
+                ) else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .glidePillTarget(
                         glide,
                         active = focused || (on && !rowHasFocus),
-                        color = if (focused) NuvioTheme.colors.Secondary else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)
+                        color = if (focused) NuvioTheme.colors.Secondary else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f),
+                        coverage = pillCover
                     )
                     .then(if (on && first != null) Modifier.focusRequester(first) else Modifier)
                     .focusProperties { canFocus = on || rowHasFocus }

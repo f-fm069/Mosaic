@@ -793,6 +793,7 @@ internal fun FilterIcon(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
+    val pillCover = com.nuvio.tv.core.ui.rememberPillCoverage()
     if (onDwell != null && focused && !selected) {
         val dwell by androidx.compose.runtime.rememberUpdatedState(onDwell)
         androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -802,10 +803,10 @@ internal fun FilterIcon(
     }
     // [labelOnFocus]: a round icon button that only spells out its name while it has the highlight.
     val showLabel = withLabel || (labelOnFocus && focused)
-    val tint = iconColor ?: if (selected) SportsLook.Ink else Color(0xFFD7DAE3)
+    val tint = iconColor ?: if (glide != null) androidx.compose.ui.graphics.lerp(Color(0xFFD7DAE3), SportsLook.Ink, pillCover.floatValue) else if (selected) SportsLook.Ink else Color(0xFFD7DAE3)
     Row(
         modifier
-            .then(if (glide != null) Modifier.glidePillTarget(glide, active = selected, color = Color.White) else Modifier)
+            .then(if (glide != null) Modifier.glidePillTarget(glide, active = selected, color = Color.White, coverage = pillCover) else Modifier)
             .height(SportsSpace.Control)
             .widthIn(min = SportsSpace.Control)
             .clip(shape)
@@ -836,7 +837,7 @@ internal fun FilterIcon(
         }
         if (showLabel) {
             Spacer(Modifier.width(6.dp))
-            LiveText(label, color = if (selected) SportsLook.Ink else Color.White, size = 12.sp, weight = FontWeight.ExtraBold)
+            LiveText(label, color = if (glide != null) androidx.compose.ui.graphics.lerp(Color.White, SportsLook.Ink, pillCover.floatValue) else if (selected) SportsLook.Ink else Color.White, size = 12.sp, weight = FontWeight.ExtraBold)
         }
         if (badge != null && badge > 0) {
             Spacer(Modifier.width(6.dp))

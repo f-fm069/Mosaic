@@ -1591,6 +1591,7 @@ private fun TabChip(
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
+    val pillCover = com.nuvio.tv.core.ui.rememberPillCoverage()
     val scale by androidx.compose.animation.core.animateFloatAsState(if (focused && glide == null) 1.05f else 1f, androidx.compose.animation.core.tween(140), label = "otTab")
     // The mockup's tab: a soft pill, the current one marked with a dot, white with dark text on focus.
     Row(
@@ -1600,7 +1601,8 @@ private fun TabChip(
                     glide,
                     // The white pill on the focused tab; while the row has no focus, a soft one on the current tab.
                     active = focused || (selected && !rowFocused),
-                    color = if (focused) OtFocusFill else Color.White.copy(alpha = 0.22f)
+                    color = if (focused) OtFocusFill else Color.White.copy(alpha = 0.22f),
+                    coverage = pillCover
                 ) else Modifier
             )
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -1636,7 +1638,10 @@ private fun TabChip(
         }
         Text(
             label,
-            color = if (focused) OtFocusInk else if (selected) OtInk else OtInk2,
+            // With the gliding white pill the text darkens as the pill slides under it.
+            color = if (glide != null && rowFocused)
+                androidx.compose.ui.graphics.lerp(if (selected) OtInk else OtInk2, OtFocusInk, pillCover.floatValue)
+            else if (focused) OtFocusInk else if (selected) OtInk else OtInk2,
             fontSize = 25.msp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1

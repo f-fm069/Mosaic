@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.nuvio.tv.core.ui.glidePillHost
 import com.nuvio.tv.core.ui.glidePillTarget
+import com.nuvio.tv.core.ui.pillColor
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -324,6 +325,7 @@ private fun SeasonTab(
     onFocused: (Int, Boolean) -> Unit,
     glide: com.nuvio.tv.core.ui.GlidePillState? = null
 ) {
+    val pillCover = com.nuvio.tv.core.ui.rememberPillCoverage()
     val tabShape = remember(isPosterMode) {
         RoundedCornerShape(if (isPosterMode) SEASON_TAB_POSTER_CORNER_RADIUS else 20.dp)
     }
@@ -365,7 +367,8 @@ private fun SeasonTab(
                     if (glide != null) Modifier.glidePillTarget(
                         glide,
                         active = isFocused || (isSelected && !rowHasFocus),
-                        color = if (isFocused) NuvioTheme.colors.Secondary else NuvioTheme.colors.SurfaceVariant
+                        color = if (isFocused) NuvioTheme.colors.Secondary else NuvioTheme.colors.SurfaceVariant,
+                        coverage = pillCover
                     ) else Modifier
                 )
                 .focusRequester(focusRequester)
@@ -438,7 +441,12 @@ private fun SeasonTab(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
-                    color = when {
+                    // With the gliding pill the text turns dark as the focus pill slides under it.
+                    color = if (glide != null) androidx.compose.ui.graphics.lerp(
+                        if (isSelected) NuvioTheme.colors.TextPrimary else textSecondary,
+                        NuvioTheme.colors.OnSecondary,
+                        if (glide.pillColor == NuvioTheme.colors.Secondary) pillCover.floatValue else 0f
+                    ) else when {
                         isFocused -> NuvioTheme.colors.OnSecondary
                         isSelected -> NuvioTheme.colors.TextPrimary
                         else -> textSecondary

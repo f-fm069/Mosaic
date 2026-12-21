@@ -52,6 +52,9 @@ class GlidePillState {
 private val GlassFill = Color(0x2EFFFFFF)
 private val GlassEdge = Color(0x40FFFFFF)
 
+/** The pill's colour right now (the focus colour or the soft "you are here" one). */
+val GlidePillState.pillColor: Color get() = color
+
 @Composable
 fun rememberGlidePillState(): GlidePillState = remember { GlidePillState() }
 
@@ -110,9 +113,35 @@ fun Modifier.glidePillHost(state: GlidePillState, radius: Dp = 20.dp, visible: B
  * Marks a tab. While [active] (the focused tab, or the chosen one while the row has no focus)
  * the pill moves to it, in [color].
  */
+/**
+ * Mosaic 0.29: how much of a tab the pill covers right now (0..1), following the slide frame by
+ * frame, so a tab's text turns dark exactly as the white pill arrives under it (not before).
+ */
 @Composable
-fun Modifier.glidePillTarget(state: GlidePillState, active: Boolean, color: Color): Modifier {
+fun rememberPillCoverage(): androidx.compose.runtime.MutableFloatState =
+    remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+
+@Composable
+fun Modifier.glidePillTarget(
+    state: GlidePillState,
+    active: Boolean,
+    color: Color,
+    coverage: androidx.compose.runtime.MutableFloatState? = null
+): Modifier {
     val key = remember { Any() }
+    if (coverage != null) {
+        LaunchedEffect(state, key) {
+            androidx.compose.runtime.snapshotFlow {
+                val b = state.items[key]
+                if (b == null || !state.placed || state.target == null || b.width <= 0f) 0f
+                else {
+                    val l = state.x.value
+                    val r = l + state.w.value
+                    ((minOf(b.right, r) - maxOf(b.left, l)) / b.width).coerceIn(0f, 1f)
+                }
+            }.collect { coverage.floatValue = it }
+        }
+    }
     if (active) androidx.compose.runtime.SideEffect {
         if (state.color != color) state.color = color
         // Became the active tab without moving: take the bounds already known.
