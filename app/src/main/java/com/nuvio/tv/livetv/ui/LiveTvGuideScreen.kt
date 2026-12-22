@@ -1427,7 +1427,7 @@ private fun LiveTvGuideScreenBody(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(start = 24.dp)
+                    .padding(start = com.nuvio.tv.core.ui.MosaicFramedStart) // Mosaic 0.29: the one gap to the rail
             ) {
                 // As wide as the longest group name needs, up to the full width (190dp) and never
                 // below a small minimum. Based on every group, so it doesn't move while browsing.
@@ -1449,7 +1449,7 @@ private fun LiveTvGuideScreenBody(
                     with(groupsDensity) { longest.toDp() } + extra
                 }.coerceIn(minOf(130.dp, groupsFullWidth), groupsFullWidth)
                 val groupsWidth by androidx.compose.animation.core.animateDpAsState(
-                    targetValue = if (groupsOpen) groupsFitWidth else 0.dp,
+                    targetValue = if (groupsOpen) com.nuvio.tv.core.ui.MosaicGroupListWidth else 0.dp, // Mosaic 0.29: same width as Filme/Serien
                     animationSpec = androidx.compose.animation.core.tween(220),
                     label = "groupsWidth"
                 )
@@ -2217,7 +2217,8 @@ private fun LiveTvGuideScreenBody(
                         .size(pb.width.toDp(), pb.height.toDp()),
                     contentAlignment = Alignment.Center
                 ) {
-                    text?.let { LiveText(it, color = NuvioTheme.colors.TextSecondary, size = 14.sp) }
+                    // Mosaic 0.29: wraps (was cut off on one line).
+                    text?.let { LiveText(it, modifier = Modifier.padding(horizontal = 14.dp), color = NuvioTheme.colors.TextSecondary, size = 14.sp, maxLines = 3, align = TextAlign.Center) }
                     playback.error?.let { PlayerStatusMessage(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_reconnecting, "Reconnecting…"), it, compact = true) }
                     playback.catchupTitle?.let {
                         LiveText(
@@ -3118,7 +3119,9 @@ private fun GuideHeader(
         horizontalArrangement = Arrangement.spacedBy(if (small) 16.dp else 20.dp)
     ) {
         // Posters off: just the channel logo, in a logo-shaped space (not a poster box).
-        if (settings.showProgramDetails && channel != null && !settings.showPosters) {
+        // Mosaic 0.29: no logo either (a "###" heading channel): no empty space.
+        if (settings.showProgramDetails && channel != null && !settings.showPosters &&
+            (!channel.logo.isNullOrBlank() || !channel.logoBackup.isNullOrBlank())) {
             Box(
                 modifier = Modifier.width(if (small) 96.dp else 130.dp).fillMaxHeight(),
                 contentAlignment = Alignment.Center
@@ -3404,10 +3407,10 @@ private fun GuideRow(
             modifier = Modifier
                 .width(channelColWidth)
                 .fillMaxHeight()
-                .padding(end = 6.dp)
+                .padding(end = com.nuvio.tv.core.ui.MosaicGap) // Mosaic 0.29: the one gap to the programmes
                 .glassTile(
-                    cell.background,
-                    if (playingMark) NuvioTheme.colors.Error else if (cell.border == Color.Transparent) GuideGlassEdge else cell.border,
+                    if (channelFocused) cell.background else Color.White.copy(alpha = 0.05f), // design 2: a faint surface, no frame
+                    if (playingMark) NuvioTheme.colors.Error else if (cell.border == Color.Transparent) Color.Transparent else cell.border,
                     cellShape,
                     // Same as the group tiles: thin, and thicker only when highlighted (the red
                     // playing outline stays thick so it can still be seen).
@@ -3563,7 +3566,7 @@ private fun GuideRow(
                         .padding(horizontal = 3.dp)
                         .clip(cellShape)
                         .background(emptyColors.background)
-                        .border(if (emptyRowFocused) 2.dp else 1.dp, if (emptyColors.border == Color.Transparent) Color.White.copy(alpha = 0.06f) else emptyColors.border, cellShape)
+                        .border(if (emptyRowFocused) 2.dp else 0.dp, if (emptyColors.border == Color.Transparent) Color.Transparent else emptyColors.border, cellShape)
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -3595,7 +3598,7 @@ private fun GuideRow(
                         // Something is on; the guide just doesn't say what.
                         title = if (gw > 90.dp) com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_guide_no_information, "No information") else "",
                         subtitle = null,
-                        fill = gapFill, edge = Color.White.copy(alpha = 0.09f),
+                        fill = gapFill, edge = Color.Transparent,
                         text = NuvioTheme.colors.TextTertiary, italic = true
                     )
                 }
@@ -3649,7 +3652,7 @@ private fun GuideRow(
                         title = (if (p.startMs < windowStart) "‹ " else "") + marks.title,
                         subtitle = subtitle,
                         // One color for every show (the progress bar already marks what's on now).
-                        fill = idleFill, edge = GuideGlassEdge,
+                        fill = idleFill, edge = Color.Transparent,
                         text = if (past) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary,
                         progress = if (live) p.progress(now) else null,
                         liveTag = schedule == null && marks.live && !past,
@@ -3661,7 +3664,7 @@ private fun GuideRow(
                     )
                 }
             }
-            if (strip.isNotEmpty()) GuideRowStrip(strip, titleSize = gsp(14f), smallSize = gsp(12f), dotSize = gdp(9f), iconSize = gdp(13f))
+            if (strip.isNotEmpty()) GuideRowStrip(strip, titleSize = gsp(14f), smallSize = gsp(12f), dotSize = gdp(9f), iconSize = gdp(13f), elapsedTint = mosaicChannelColour(channel.number, channel.key))
             focusedShow?.invoke()
             // Highlight for an empty slot under the cursor.
             if (focusColumn != null && focusedBlock != null && focusedBlock.program == null && !emptyRowFocused) {
@@ -4039,7 +4042,7 @@ private fun GroupColumn(
         modifier = Modifier
             .fillMaxHeight()
             .width(width)
-            .padding(end = 8.dp, bottom = 12.dp)
+            .padding(end = com.nuvio.tv.core.ui.MosaicFramedStart, bottom = 12.dp) // frame pad + the one gap to the channels
             // Mosaic 0.29: the groups in a floating glass frame like the menu (only as tall as the list).
             .mosaicGlassFrame(matchMenuHeight = false)
             .onPreviewKeyEvent { e ->
@@ -4325,11 +4328,12 @@ private fun GroupItem(
     onLongClick: (() -> Unit)?
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(liveCorner())
-    // Tiles like the channel rows; the group on screen is tinted, with a thin accent outline.
+    // Mosaic 0.29 (design 2): just the names in the glass frame, no box around each. The group
+    // on screen has a faint glass pill, the highlight is the white pill.
+    val shape = RoundedCornerShape(50)
     val colors = liveCellColors(
         focused = focused,
-        idle = if (selected) NuvioTheme.colors.FocusBackground else guideSurface(),
+        idle = if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent,
         idleText = if (selected) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
     )
     Row(
@@ -4338,15 +4342,6 @@ private fun GroupItem(
             .height(tileHeight)
             .clip(shape)
             .background(colors.background)
-            .border(
-                if (focused) 2.dp else 1.dp,
-                when {
-                    focused -> colors.border
-                    selected -> NuvioTheme.colors.Secondary.copy(alpha = 0.8f)
-                    else -> GuideGlassEdge
-                },
-                shape
-            )
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
@@ -4361,8 +4356,23 @@ private fun GroupItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(Modifier.width(12.dp))
+        // Mosaic 0.29 (design 2): "DE| GENERAL HD" → a small "DE" tag, then "GENERAL HD".
+        val tagMatch = remember(group.title) { Regex("^\\s*([A-Z]{2,3})\\s*[|:]\\s*(.+)$").find(group.title) }
+        if (tagMatch != null) {
+            LiveText(
+                tagMatch.groupValues[1],
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (focused) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.12f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                color = colors.text,
+                size = gsp(11f),
+                weight = FontWeight.Bold
+            )
+            Spacer(Modifier.width(8.dp))
+        }
         LiveText(
-            group.title,
+            tagMatch?.groupValues?.get(2) ?: group.title,
             modifier = Modifier.weight(1f),
             color = colors.text,
             size = gsp(14f),
@@ -5462,7 +5472,7 @@ private fun guideRowHeight(s: LiveTvSettings): Dp {
         "COMPACT" -> if (s.showProgramTimes) 44.dp else 32.dp
         "LARGE" -> if (s.showProgramTimes) 64.dp else 47.dp
         "XLARGE" -> if (s.showProgramTimes) 76.dp else 56.dp
-        else -> if (s.showProgramTimes) 52.dp else 38.dp
+        else -> if (s.showProgramTimes) 56.dp else 50.dp // Mosaic 0.29: a bit taller (design 2)
     }
     // Two-line channel names need room for two lines of the name.
     if (!s.twoLineChannelNames || !s.showChannelNames) return h

@@ -70,7 +70,9 @@ internal fun GuideRowStrip(
     titleSize: TextUnit,
     smallSize: TextUnit,
     dotSize: Dp,
-    iconSize: Dp
+    iconSize: Dp,
+    /** Mosaic 0.29: the channel's colour, only on the part of the show already over. */
+    elapsedTint: Color? = null
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 256)
     val density = LocalDensity.current
@@ -104,7 +106,7 @@ internal fun GuideRowStrip(
             // Mosaic 0.29: the part of a show already over is darker, with a clear edge.
             item.progress?.let { f ->
                 val tile = Path().apply { addRoundRect(RoundRect(left, 0f, left + w, h, CornerRadius(r, r))) }
-                clipPath(tile) { drawRect(Color.Black.copy(alpha = 0.32f), topLeft = Offset(left, 0f), size = Size(w * f.coerceIn(0f, 1f), h)) }
+                clipPath(tile) { drawRect(elapsedTint?.copy(alpha = 0.30f) ?: Color.Black.copy(alpha = 0.32f), topLeft = Offset(left, 0f), size = Size(w * f.coerceIn(0f, 1f), h)) }
             }
             val inner = (w - pad * 2).toInt()
             if (inner > 8) drawContent(
@@ -120,7 +122,8 @@ private class StripStyles(val title: TextStyle, val italic: TextStyle, val small
 
 private fun DrawScope.drawTile(item: StripItem, left: Float, w: Float, h: Float, r: Float, stroke: Float) {
     drawRoundRect(item.fill, topLeft = Offset(left, 0f), size = Size(w, h), cornerRadius = CornerRadius(r, r))
-    // The glass edge, inside the tile (as the tiles' own outline was).
+    // The glass edge, inside the tile (as the tiles' own outline was). Mosaic 0.29: none when idle.
+    if (item.edge.alpha <= 0f) return
     val ir = r
     drawRoundRect(
         item.edge,
@@ -234,4 +237,16 @@ private fun DrawScope.drawTag(t: TextLayoutResult, x: Float, mid: Float, padX: F
     val r = 5.dp.toPx()
     drawRoundRect(color, topLeft = Offset(x, mid - hh / 2f), size = Size(w, hh), cornerRadius = CornerRadius(r, r))
     drawText(t, topLeft = Offset(x + padX, mid - t.size.height / 2f))
+}
+
+
+/** Mosaic 0.29: six muted colours; neighbouring channel numbers always differ, and a channel keeps its colour. */
+private val MosaicChannelPalette = listOf(
+    Color(0xFF3B6FB6), Color(0xFF2F8A8A), Color(0xFF4A8A4F),
+    Color(0xFF9A3D4D), Color(0xFF6E55A8), Color(0xFFA07A32)
+)
+
+internal fun mosaicChannelColour(number: Int, key: String): Color {
+    val i = if (number > 0) number else (key.hashCode() and 0x7fffffff)
+    return MosaicChannelPalette[i % MosaicChannelPalette.size]
 }
