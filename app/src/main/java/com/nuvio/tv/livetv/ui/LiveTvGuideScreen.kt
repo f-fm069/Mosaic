@@ -3393,7 +3393,7 @@ private fun GuideRow(
         // The channel picked up to move: its own color (gold), apart from the highlight.
         val cell = if (moving) LiveCellColors(NuvioTheme.colors.Rating, NuvioTheme.colors.Rating, Color.Black)
             else liveCellColors(focused = nameFocused, idle = guideSurface())
-        val logoTint = if (settings.showChannelLogos) rememberLogoTint(channel.logo ?: channel.logoBackup) else null
+        val logoTint: Color? = null // Mosaic 0.29: logo-colour tint removed (user: not nice)
         val cornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { liveCorner().toPx() }
         Row(
             modifier = Modifier
@@ -3545,7 +3545,7 @@ private fun GuideRow(
             // the empty row showed a half-hour "No information" block instead.)
             val emptyRowFocused = visible.isEmpty() && focusColumn != null
             // Mosaic 0.29: the row's shows filled in the channel's colour, dark (like the design).
-            val rowTint = if (settings.showChannelLogos) rememberLogoTint(channel.logo ?: channel.logoBackup) else null
+            val rowTint: Color? = null // Mosaic 0.29: tint removed
             val rowFill: Color? = rowTint?.let { androidx.compose.ui.graphics.lerp(Color(0xFF17171E), it, 0.30f).copy(alpha = 0.92f) }
             if (visible.isEmpty()) {
                 val emptyColors = liveCellColors(
