@@ -176,7 +176,7 @@ internal fun TablesPage(
         Column(m) {
             if (shown.isEmpty()) {
                 LiveText(
-                    if (follows.isEmpty) "Follow a team or a league and its table shows here."
+                    if (follows.isEmpty) com.nuvio.tv.core.ui.tr("Follow a team or a league and its table shows here.", "Folge einem Team oder einer Liga, dann erscheint hier die Tabelle.")
                     else "None of your leagues has a table (cups, golf, tennis and fights don't).",
                     color = SportsLook.Dim, size = 13.sp, maxLines = 3, modifier = Modifier.padding(top = 18.dp, start = 4.dp)
                 )

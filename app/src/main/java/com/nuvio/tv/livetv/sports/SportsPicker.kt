@@ -167,7 +167,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow_teams, "Follow Teams & Leagues"), size = 26.sp, weight = FontWeight.Black)
                     LiveText(
-                        "Teams: their games, reminders and scoring alerts. Leagues: their schedule on My Sports.",
+                        com.nuvio.tv.core.ui.tr("Teams: their games, reminders and scoring alerts. Leagues: their schedule on My Sports.", "Teams: ihre Spiele, Erinnerungen und Tor-Hinweise. Ligen: ihr Spielplan unter Mein Sport."),
                         color = colors.TextSecondary, size = 13.sp
                     )
                 }
@@ -177,9 +177,9 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                     onClick = { showSearch = true }
                 )
                 Spacer(Modifier.width(12.dp))
-                SportsAction("↕  Arrange", onClick = { arrange = true })
+                SportsAction(com.nuvio.tv.core.ui.tr("↕  Arrange", "↕  Anordnen"), onClick = { arrange = true })
                 Spacer(Modifier.width(8.dp))
-                SportsAction("✓  Done", selected = true, onClick = onClose)
+                SportsAction(com.nuvio.tv.core.ui.tr("✓  Done", "✓  Fertig"), selected = true, onClick = onClose)
             }
             if (showSearch) {
                 com.nuvio.tv.livetv.ui.TextInputDialog(
@@ -258,7 +258,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                                 color = colors.TextSecondary, size = 13.sp, maxLines = 3
                             )
                             Spacer(Modifier.height(12.dp))
-                            SportsPill(if (already) "✓ Following \"$q\"" else "★ Follow \"$q\" as a name", selected = already) {
+                            SportsPill(if (already) com.nuvio.tv.core.ui.tr("✓ Following \"$q\"", "✓ Du folgst „$q“") else com.nuvio.tv.core.ui.tr("★ Follow \"$q\" as a name", "★ „$q“ als Namen folgen"), selected = already) {
                                 if (!already) viewModel.repo.addWord(q)
                             }
                             return@Column
@@ -301,14 +301,14 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                             // Following a league: its row on My Sports. A league with teams is
                             // there to browse; an event sport's events (UFC, F1…) count as yours.
                             SportsPill(
-                                if (followed) "★  Following ${league.name}" else "☆  Follow ${league.name}",
+                                if (followed) com.nuvio.tv.core.ui.tr("★  Following ${league.name}", "★  Du folgst ${league.name}") else com.nuvio.tv.core.ui.tr("☆  Follow ${league.name}", "☆  ${league.name} folgen"),
                                 selected = followed,
                                 onClick = { viewModel.repo.togglePin(league.id) }
                             )
                             if (league.guideOnly || league.kind == LeagueKind.EVENT) {
                                 SportsPill("＋  Follow a Name…", onClick = { askWord = true })
                             }
-                            SportsPill("Exclude titles…", onClick = { showExclusions = true })
+                            SportsPill(com.nuvio.tv.core.ui.tr("Exclude titles…", "Titel ausschließen…"), onClick = { showExclusions = true })
                         }
                         Spacer(Modifier.height(10.dp))
                         if (listingChoice) {
@@ -321,7 +321,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                             listingChoice && league.guideOnly -> Unit
                             league.guideOnly -> LiveText(
                                 "${league.name} comes from your own TV guide: live shows with \"${league.guideWords.first()}\" in the title. " +
-                                    "Follow it to see them on My Sports. Follow a name (a player, a team) to catch shows that mention it.",
+                                    com.nuvio.tv.core.ui.tr("Follow it to see them on My Sports. Follow a name (a player, a team) to catch shows that mention it.", "Folge ihr, um sie unter Mein Sport zu sehen. Folge einem Namen (Spieler, Team), um Sendungen zu finden, die ihn nennen."),
                                 color = colors.TextSecondary, size = 13.sp, maxLines = 4
                             )
                             league.kind == LeagueKind.EVENT -> LiveText(
@@ -490,7 +490,7 @@ private fun FollowingBar(follows: SportsFollows, viewModel: SportsViewModel, fir
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LiveText("FOLLOWING · ${entries.size}", color = colors.TextTertiary, size = 10.sp, weight = FontWeight.ExtraBold)
+            LiveText(com.nuvio.tv.core.ui.tr("FOLLOWING · ${entries.size}", "GEFOLGT · ${entries.size}"), color = colors.TextTertiary, size = 10.sp, weight = FontWeight.ExtraBold)
             Spacer(Modifier.width(10.dp))
             if (entries.isEmpty()) {
                 LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_nothing_pick_team, "Nothing yet: pick a team below."), color = colors.TextSecondary, size = 12.sp)
@@ -600,14 +600,14 @@ private fun LeagueCard(
             LiveText(league.name + if (followed) " ★" else "", color = Color.White, size = 13.sp, weight = FontWeight.ExtraBold)
             LiveText(
                 listOfNotNull(
-                    if (teamsFollowed > 0) "$teamsFollowed followed" else null,
-                    if (hasListingChoice) "Schedule + TV guide" else if (league.guideOnly) "From your guide" else null,
+                    if (teamsFollowed > 0) com.nuvio.tv.core.ui.tr("$teamsFollowed followed", "$teamsFollowed gefolgt") else null,
+                    if (hasListingChoice) com.nuvio.tv.core.ui.tr("Schedule + TV guide", "Spielplan + TV-Programm") else if (league.guideOnly) com.nuvio.tv.core.ui.tr("From your guide", "Aus deinem Programm") else null,
                     // "inRegion" is really "shown on the Hub by default" (your region, or your
                     // own choice from the Leagues dialog) — the old wording implied a broadcast
                     // restriction that was never real, and games and scores are fetched for
                     // every league regardless of this.
-                    if (!inRegion) "Not on your Hub by default" else null
-                ).joinToString(" · ").ifBlank { if (league.kind == LeagueKind.EVENT) "Events" else "Teams" },
+                    if (!inRegion) com.nuvio.tv.core.ui.tr("Not on your Hub by default", "Standardmäßig nicht im Hub") else null
+                ).joinToString(" · ").ifBlank { if (league.kind == LeagueKind.EVENT) com.nuvio.tv.core.ui.tr("Events", "Events") else "Teams" },
                 color = SportsLook.Dim, size = 10.sp
             )
         }
@@ -683,7 +683,7 @@ private fun TeamTile(team: TeamInfo, followed: Boolean, showLeague: Boolean, mod
         }
         if (focused) {
             LiveText(
-                if (followed) "FOLLOWING · OK TO UNFOLLOW" else "OK TO FOLLOW",
+                if (followed) com.nuvio.tv.core.ui.tr("FOLLOWING · OK TO UNFOLLOW", "GEFOLGT · OK ZUM ENTFOLGEN") else com.nuvio.tv.core.ui.tr("OK TO FOLLOW", "OK ZUM FOLGEN"),
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.White).padding(vertical = 1.dp),
                 color = SportsLook.Ink, size = 8.sp, weight = FontWeight.Black,
                 align = androidx.compose.ui.text.style.TextAlign.Center
@@ -755,7 +755,7 @@ private fun ArrangeDialog(follows: SportsFollows, viewModel: SportsViewModel, on
             }
         }
         Spacer(Modifier.height(8.dp))
-        SportsMenuRow("Done") { onDismiss() }
+        SportsMenuRow(com.nuvio.tv.core.ui.tr("Done", "Fertig")) { onDismiss() }
     }
 }
 
