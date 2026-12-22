@@ -175,10 +175,13 @@ internal fun SettingsTabRow(
     val glide = com.nuvio.tv.core.ui.rememberGlidePillState()
     androidx.compose.foundation.layout.Row(
         modifier
+            // Mosaic 0.29: the glass bar stays put and is cut round at both ends; the tabs
+            // scroll inside it, so the last ones can be reached (Live TV had more than fitted).
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .glidePillHost(glide, radius = 100.dp)
             .horizontalScroll(androidx.compose.foundation.rememberScrollState())
             .onFocusChanged { rowHasFocus = it.hasFocus }
             .focusGroup()
-            .glidePillHost(glide, radius = 100.dp)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -220,7 +223,10 @@ internal fun SettingsTabRow(
                         }
                     )
                     .onFocusChanged { focused = it.isFocused }
-                    .clickable { onSelect(index) }
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null
+                    ) { onSelect(index) }
                     .padding(horizontal = 18.dp, vertical = 9.dp)
             )
         }

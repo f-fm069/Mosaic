@@ -1624,7 +1624,13 @@ private fun TabChip(
                 }
             }
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            // Mosaic 0.29: no grey focus overlay from the default indication (it showed on the
+            // next tab before the gliding pill got there).
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = if (glide != null) null else androidx.compose.foundation.LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 22.mpx),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.mpx)

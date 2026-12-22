@@ -815,7 +815,7 @@ internal fun FilterIcon(
                     selected -> if (glide != null) Color.Transparent else Color.White
                     // With the glass bar the other buttons are plain text on it, so the pill
                     // isn't darkened while it slides under them.
-                    focused -> if (glide != null) Color.White.copy(alpha = 0.16f) else SportsLook.CardRaised
+                    focused -> if (glide != null) Color.Transparent else SportsLook.CardRaised
                     else -> if (glide != null) Color.Transparent else SportsLook.Card
                 }
             )
