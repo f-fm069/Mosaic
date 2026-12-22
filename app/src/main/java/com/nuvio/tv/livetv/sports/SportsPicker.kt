@@ -159,10 +159,10 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
     LaunchedEffect(Unit) { delay(150); runCatching { firstSport.requestFocus() } }
 
     Box(Modifier.fillMaxSize().background(colors.Background)) {
-        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 44.dp, top = 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = com.nuvio.tv.core.ui.MosaicGap, end = 44.dp, top = 26.dp)) { // Mosaic 0.29: the one gap
             // A way back that's on screen (Back works too): "‹ Sports" on the left, Done on the right.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SportsAction("‹  Sports", onClick = onClose)
+                SportsAction("‹  " + com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_title, "Sports"), onClick = onClose)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_follow_teams, "Follow Teams & Leagues"), size = 26.sp, weight = FontWeight.Black)
@@ -194,7 +194,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             FollowingBar(follows, viewModel, firstReq = followFirst, fallback = firstSport)
             Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.core.ui.MosaicGap)) { // Mosaic 0.29: the one gap
                 // ---- sports
                 LazyColumn(Modifier.width(196.dp).fillMaxHeight().keepFocusWhileHeld(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     items(sports, key = { it.name }) { s ->
