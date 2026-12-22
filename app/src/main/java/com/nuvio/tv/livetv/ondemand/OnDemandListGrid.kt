@@ -230,6 +230,57 @@ internal fun OnDemandListGrid(
             }
         }
     }
+    // Mosaic 0.29: the picture lies behind the whole page (also behind the list's glass frame).
+    Box(Modifier.fillMaxSize()) {
+            // ------------------------------------------------------------ the title's picture, fading out
+            val picture = shown?.let { it.background ?: it.landscapePoster }?.takeIf { it.isNotBlank() }
+            // Loaded at screen size (not the original, often 4K), which saves memory and time.
+            val pictureRequest = remember(picture) {
+                picture?.let { coil3.request.ImageRequest.Builder(context).data(it).size(1280, 720).build() }
+            }
+            val backdrop: @Composable (coil3.request.ImageRequest) -> Unit = { request ->
+                Box(Modifier.fillMaxSize()) {
+                    coil3.compose.AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            if (pictureRequest != null || effects) {
+                Box(
+                    // Mosaic 0.29 (Kino): the picture fills the whole page.
+                    Modifier.fillMaxSize()
+                ) {
+                    if (effects) {
+                        androidx.compose.animation.Crossfade(
+                            targetState = pictureRequest,
+                            animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                            label = "mosaicBackdrop"
+                        ) { request -> if (request != null) backdrop(request) }
+                    } else if (pictureRequest != null) {
+                        backdrop(pictureRequest)
+                    }
+                    // Fades out slowly towards the menu, under the glass list (no hard edge).
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                0f to colors.Background, 0.18f to colors.Background.copy(alpha = 0.85f),
+                                0.42f to colors.Background.copy(alpha = 0.45f), 0.75f to Color.Transparent
+                            )
+                        )
+                    )
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0.4f to Color.Transparent, 0.85f to colors.Background.copy(alpha = 0.85f), 1f to colors.Background
+                            )
+                        )
+                    )
+                }
+            }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -253,7 +304,7 @@ internal fun OnDemandListGrid(
             // Mosaic 0.29: the lists in a floating glass frame like the menu.
             modifier = Modifier.width(listWidth).fillMaxHeight().mosaicGlassFrame().padding(top = 16.dp, bottom = 14.dp), // list stays inside its frame
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            contentPadding = PaddingValues(start = 24.dp, top = 20.dp, bottom = 32.dp)
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 32.dp) // Mosaic 0.29: same gap left and right
         ) {
             listItemsIndexed(rows, key = { _, r -> r.catalogId }) { index, r ->
               Column {
@@ -313,53 +364,6 @@ internal fun OnDemandListGrid(
         }
 
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            // ------------------------------------------------------------ the title's picture, fading out
-            val picture = shown?.let { it.background ?: it.landscapePoster }?.takeIf { it.isNotBlank() }
-            // Loaded at screen size (not the original, often 4K), which saves memory and time.
-            val pictureRequest = remember(picture) {
-                picture?.let { coil3.request.ImageRequest.Builder(context).data(it).size(1280, 720).build() }
-            }
-            val backdrop: @Composable (coil3.request.ImageRequest) -> Unit = { request ->
-                Box(Modifier.fillMaxSize()) {
-                    coil3.compose.AsyncImage(
-                        model = request,
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-            if (pictureRequest != null || effects) {
-                Box(
-                    // Mosaic 0.29 (Kino): the picture fills the whole page.
-                    Modifier.fillMaxSize()
-                ) {
-                    if (effects) {
-                        androidx.compose.animation.Crossfade(
-                            targetState = pictureRequest,
-                            animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                            label = "mosaicBackdrop"
-                        ) { request -> if (request != null) backdrop(request) }
-                    } else if (pictureRequest != null) {
-                        backdrop(pictureRequest)
-                    }
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                0f to colors.Background.copy(alpha = 0.92f), 0.5f to colors.Background.copy(alpha = 0.35f), 1f to Color.Transparent
-                            )
-                        )
-                    )
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0.4f to Color.Transparent, 0.85f to colors.Background.copy(alpha = 0.85f), 1f to colors.Background
-                            )
-                        )
-                    )
-                }
-            }
-
             Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
                 // ------------------------------------------------------------ the title
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
@@ -513,6 +517,7 @@ internal fun OnDemandListGrid(
             }
         }
     }
+    } // backdrop Box
 }
 
 /** Mosaic's fixed lists (Meine Liste, Verlauf, Alle, Zuletzt hinzugefügt) have ids starting "mosaic.". */
