@@ -301,7 +301,7 @@ fun YouTubeScreen(
     val openNuvioSidebar = com.nuvio.tv.LocalOpenSidebar.current
     // Room for the side menu only while it is showing, plus a small edge margin. This keeps
     // the first poster clear of the rail without leaving black bands when the menu is hidden.
-    val pageStartInset = com.nuvio.tv.LocalForkPageInset.current + 8.dp // Mosaic 0.29: closer to the rail
+    val pageStartInset = com.nuvio.tv.LocalForkPageInset.current + com.nuvio.tv.core.ui.MosaicGap // Mosaic 0.29: the one gap
     val pageEndInset = YouTubeEdgeInset
 
     // Leaving the search behind (another tab, a card, settings) should put the magnifier back,

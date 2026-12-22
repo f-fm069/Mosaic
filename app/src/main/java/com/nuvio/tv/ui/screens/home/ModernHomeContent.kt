@@ -739,7 +739,7 @@ fun ModernHomeContent(
             }
     ) {
             val posterCardCornerRadius = remember(uiState.posterCardCornerRadiusDp) { uiState.posterCardCornerRadiusDp.dp }
-            val rowHorizontalPadding = 24.dp // Mosaic: same gap to the menu as Filme/Serien (was 52)
+            val rowHorizontalPadding = com.nuvio.tv.core.ui.MosaicGap // Mosaic 0.29: the one gap (as rail ↔ screen edge)
 
             val activeCarouselItemState = remember(carouselRows, rowByKey) {
                 derivedStateOf {

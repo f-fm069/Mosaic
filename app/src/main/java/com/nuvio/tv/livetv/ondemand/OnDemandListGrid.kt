@@ -39,6 +39,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.nuvio.tv.core.ui.mosaicGlassFrame
+import com.nuvio.tv.core.ui.MosaicGroupListWidth
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -288,13 +289,14 @@ internal fun OnDemandListGrid(
                 if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) autoStart = false
                 false
             },
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        // Mosaic 0.29: frame pad (6) + the one gap (14) = the right side's own 8 + 12.
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // ------------------------------------------------------------ left: your lists, from the top
         // Mosaic 0.29 (Kino): the list column folds away while you are on the posters (Left on the
         // first poster brings it back), so the picture gets the screen.
         val listWidth by androidx.compose.animation.core.animateDpAsState(
-            targetValue = if (inGrid) 0.dp else 300.dp,
+            targetValue = if (inGrid) 0.dp else MosaicGroupListWidth,
             animationSpec = if (effects) androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                 else androidx.compose.animation.core.snap(),
             label = "kinoListWidth"
@@ -302,7 +304,7 @@ internal fun OnDemandListGrid(
         if (listWidth > 1.dp) LazyColumn(
             state = listState,
             // Mosaic 0.29: the lists in a floating glass frame like the menu.
-            modifier = Modifier.width(listWidth).fillMaxHeight().mosaicGlassFrame().padding(top = 16.dp, bottom = 14.dp), // list stays inside its frame
+            modifier = Modifier.padding(start = com.nuvio.tv.core.ui.MosaicFramedStart).width(listWidth).fillMaxHeight().mosaicGlassFrame().padding(top = 16.dp, bottom = 14.dp), // list stays inside its frame
             verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 32.dp) // Mosaic 0.29: same gap left and right
         ) {
@@ -364,7 +366,8 @@ internal fun OnDemandListGrid(
         }
 
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
+            // Without the list: 6 + its own 8 = one gap from the rail.
+            Column(Modifier.fillMaxSize().padding(start = if (listWidth > 1.dp) 0.dp else 6.dp, end = 24.dp)) {
                 // ------------------------------------------------------------ the title
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 Column(

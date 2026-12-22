@@ -520,10 +520,12 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
             .padding(
-                start = NuvioTheme.spacing.xxl,
+                // Mosaic 0.29: the one gap to the rail (its glass frame reaches 6 dp out) and
+                // the content window ends where the frames end (12 dp above the screen edge).
+                start = com.nuvio.tv.core.ui.MosaicFramedStart,
                 end = NuvioTheme.spacing.xxl,
                 top = if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
-                bottom = NuvioTheme.spacing.xl
+                bottom = 12.dp
             )
     ) {
         SettingsWorkspaceSurface(
@@ -800,7 +802,7 @@ fun SettingsScreen(
             val listsFullScreen = selectedCategory == SettingsCategory.LISTS && detailHasFocus
             Row(
                 modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
+                horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.core.ui.MosaicFramedStart) // frame pad + the one gap
             ) {
                 if (!listsFullScreen) Box(
                     modifier = Modifier
@@ -934,6 +936,8 @@ fun SettingsScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        // Mosaic 0.29: the content window is rounded at the bottom too (it was cut off).
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
                         .onKeyEvent { event ->
                             val toRailKey = if (isRtl) Key.DirectionRight else Key.DirectionLeft
                             if (event.type == KeyEventType.KeyDown && event.key == toRailKey) {
