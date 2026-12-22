@@ -52,7 +52,7 @@ class TmdbSettingsDataStore @Inject constructor(
         factory.get(pid, FEATURE).data.map { prefs ->
             TmdbSettings(
                 enabled = prefs[enabledKey] ?: false,
-                modernHomeEnabled = prefs[modernHomeEnabledKey] ?: false,
+                modernHomeEnabled = prefs[modernHomeEnabledKey] ?: true, // Mosaic 0.29: German texts on the start page (TMDB)
                 enrichContinueWatching = prefs[enrichContinueWatchingKey] ?: true,
                 // Mosaic: until chosen, the TV's own language (German on a German TV), not English.
                 language = prefs[languageKey] ?: java.util.Locale.getDefault().language.ifBlank { "en" },
