@@ -3127,7 +3127,10 @@ private fun GuideHeader(
             }
         }
         // Poster of the highlighted show (channel logo when there isn't one).
-        if (settings.showProgramDetails && channel != null && settings.showPosters) {
+        // Mosaic 0.29: nothing to show (no poster, no logo, e.g. a "#####" heading channel): no
+        // empty box; the title gets the room.
+        val hasPicture = !poster.isNullOrBlank() || !channel?.logo.isNullOrBlank() || !channel?.logoBackup.isNullOrBlank()
+        if (settings.showProgramDetails && channel != null && settings.showPosters && hasPicture) {
             val posterShape = RoundedCornerShape(liveCorner())
             Box(
                 modifier = Modifier
@@ -3290,7 +3293,9 @@ private fun GuideHeader(
                     else -> null
                 }
                 overlay?.let {
-                    LiveText(it, modifier = Modifier.align(Alignment.Center), color = NuvioTheme.colors.TextSecondary, size = 14.sp)
+                    // Mosaic 0.29: wraps (was cut off on one line).
+                    LiveText(it, modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp), color = NuvioTheme.colors.TextSecondary, size = 14.sp,
+                        maxLines = 3, align = androidx.compose.ui.text.style.TextAlign.Center)
                 }
                 playbackError?.let {
                     PlayerStatusMessage(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_ge_reconnecting, "Reconnecting…"), it, modifier = Modifier.align(Alignment.Center), compact = true)
@@ -3566,7 +3571,7 @@ private fun GuideRow(
                         // The channel's name, so you can see what the row is (24/7 channels'
                         // names also say what's on). Dim and italic: nothing's actually listed.
                         // Mosaic 0.29: "Name · keine Programmdaten", in plain (not italic) text.
-                        text = channelName + "  ·  " + com.nuvio.tv.core.ui.tr("no listings", "keine Programmdaten"),
+                        text = com.nuvio.tv.core.ui.tr("no listings", "keine Programmdaten"), // Mosaic 0.29: the name is in the channel column (it cut this off)
                         color = if (emptyRowFocused) emptyColors.text else NuvioTheme.colors.TextSecondary,
                         fontSize = gsp(14f),
                         fontWeight = if (emptyRowFocused) FontWeight.Bold else FontWeight.Normal,
