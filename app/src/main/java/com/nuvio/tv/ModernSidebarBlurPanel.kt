@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,6 +78,9 @@ import dev.chrisbanes.haze.hazeEffect
 
 private val SidebarLeadingVisualSize = NuvioComponents.tokens.sidebar.leadingVisual
 private val SidebarContentGap = NuvioComponents.tokens.sidebar.contentGap
+/** Mosaic 0.29 (design 5): each icon sits in a 44dp circle, 8dp from the rail's edges. */
+private val MosaicItemHeight = 44.dp
+private val MosaicItemMargin = 8.dp
 private val SidebarProfileContentGap = NuvioComponents.tokens.sidebar.contentGap + NuvioTheme.spacing.xs
 
 @Composable
@@ -151,7 +155,7 @@ internal fun ModernSidebarBlurPanel(
                     Modifier
                 }
             )
-            .padding(horizontal = NuvioTheme.spacing.sm, vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs)
+            .padding(vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs)
     ) {
         // Names, logo and highlights come in as the menu opens; the icons stay where they are.
         val openAlpha = sidebarExpandProgress.coerceIn(0f, 1f)
@@ -185,20 +189,28 @@ internal fun ModernSidebarBlurPanel(
                 // Mosaic 0.29: the "M" sits where the icons are, so the slim rail shows it at the
                 // top; opening the menu adds the word "mosaic" beside it (no clock).
                 androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.padding(start = NuvioTheme.spacing.md),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = MosaicItemMargin),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_mark),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier.size(SidebarLeadingVisualSize)
-                    )
-                    Spacer(Modifier.width(10.dp))
+                    // The M in a circle-sized box, so it lines up with the icons below.
+                    Box(Modifier.size(MosaicItemHeight), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_mark),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier.size(SidebarLeadingVisualSize)
+                        )
+                    }
+                    // Opened: "mosaic" fills the rest, ending as far from the right edge as the M
+                    // is from the left.
                     androidx.compose.foundation.Image(
                         painter = androidx.compose.ui.res.painterResource(R.drawable.app_logo_text),
                         contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        alignment = Alignment.Center,
                         modifier = Modifier
-                            .height(24.dp)
+                            .weight(1f)
+                            .height(30.dp)
+                            .padding(start = 8.dp, end = 5.dp)
                             .graphicsLayer { alpha = openAlpha }
                     )
                 }
@@ -237,6 +249,7 @@ internal fun ModernSidebarBlurPanel(
                         badge = item.badge,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = MosaicItemMargin)
                             .focusRequester(drawerItemFocusRequesters.getValue(item.route))
                     )
                 }
@@ -305,61 +318,47 @@ private fun SidebarNavigationItem(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val colors = NuvioTheme.colors
-    val shape = RoundedCornerShape(14.dp) // Mosaic: rounded rectangle instead of a full pill
-    val palette = NuvioTheme.palette
-    val accentColor = palette.secondary
-    val backgroundColorTarget = when {
-        isFocused && selected -> accentColor.copy(alpha = 0.28f)
-        isFocused -> Color.White.copy(alpha = 0.12f)
-        selected -> accentColor.copy(alpha = 0.15f)
-        else -> Color.Transparent
-    }
-    val animatedBackgroundColor by animateColorAsState(
-        targetValue = backgroundColorTarget,
+    // Mosaic 0.29 (design 5): capsules. Folded, the page you are on is a white circle with a dark
+    // icon; opened, it widens into a faint glass pill and the focus is the white pill.
+    val shape = RoundedCornerShape(50)
+    val p = labelAlpha.coerceIn(0f, 1f)
+    val focusAmount by animateFloatAsState(
+        targetValue = if (isFocused) 1f else 0f,
         animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),
-        label = "sidebarItemBackground"
+        label = "sidebarItemFocus"
     )
-    val backgroundColor = (if (selected && !isFocused) backgroundColorTarget else animatedBackgroundColor)
-        .let { it.copy(alpha = it.alpha * backgroundAlpha) }
-
-    val contentColorTarget = when {
-        selected -> accentColor
-        isFocused -> colors.TextPrimary
-        else -> colors.text.onOverlay
-    }
-    val animatedContentColor by animateColorAsState(
-        targetValue = contentColorTarget,
-        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),
-        label = "sidebarItemContent"
-    )
-    val contentColor = if (selected && !isFocused) contentColorTarget else animatedContentColor
-
-    val iconBrush = if (selected) palette.accentBrush() else null
-    val iconTintTarget = when {
+    val ink = Color(0xFF111114)
+    val idleIcon = Color(0xFFB9B9C8)
+    val onWhite = isFocused || (selected && p < 0.5f)
+    val contentColor = when {
+        isFocused -> ink
         selected -> Color.White
-        isFocused -> colors.TextPrimary
         else -> colors.text.onOverlay
     }
-    val animatedIconTint by animateColorAsState(
-        targetValue = iconTintTarget,
-        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),
-        label = "sidebarItemIconTint"
-    )
-    val iconTint = if (selected && !isFocused) iconTintTarget else animatedIconTint
-    val itemScale by animateFloatAsState(
-        targetValue = if (isFocused) 1.1f else 1f,
-        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
-        label = "sidebarItemScale"
-    )
+    val iconTint = when {
+        onWhite -> ink
+        selected -> Color.White
+        else -> idleIcon
+    }
+    val iconBrush: Brush? = null
+    val pillModifier = Modifier.drawBehind {
+        val h = size.height
+        val r = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f)
+        if (selected) {
+            val w = h + (size.width - h) * p
+            val a = 1f + (0.16f - 1f) * p
+            drawRoundRect(Color.White.copy(alpha = a), size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = r)
+        }
+        if (focusAmount > 0f) {
+            drawRoundRect(Color.White.copy(alpha = focusAmount), size = size, cornerRadius = r)
+        }
+    }
+    val backgroundColor = Color.Transparent
 
     Card(
         onClick = onClick,
         modifier = modifier
-            .graphicsLayer {
-                scaleX = itemScale
-                scaleY = itemScale
-                transformOrigin = TransformOrigin.Center
-            }
+            .then(pillModifier)
             .onFocusChanged {
                 isFocused = it.hasFocus
                 onFocusChanged(it.hasFocus)
@@ -387,7 +386,8 @@ private fun SidebarNavigationItem(
                     this.selected = selected
                 }
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.md, vertical = 7.dp), // Live TV fork: slimmer items, so every page fits in the one menu
+                .height(MosaicItemHeight)
+                .padding(start = (MosaicItemHeight - SidebarLeadingVisualSize) / 2, end = NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
         Box(

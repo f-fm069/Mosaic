@@ -255,7 +255,7 @@ val LocalRootContentInset = compositionLocalOf { 0.dp }
 val LocalForkPageInset = compositionLocalOf { 0.dp }
 
 /** Mosaic 0.29: width of the folded floating menu rail (icons only); the open menu grows from it. */
-internal val MosaicRailWidth = 74.dp
+internal val MosaicRailWidth = 60.dp
 
 /** Opens Nuvio's side menu from a screen (used by Live TV's back button). */
 val LocalOpenSidebar = compositionLocalOf<() -> Unit> { {} }
@@ -3057,7 +3057,7 @@ private fun ModernSidebarScaffold(
         ) {
             // Mosaic 0.29: pages start beside the floating rail, so it never covers them.
             val mosaicRailInset = if (showSidebar && !sidebarCollapsed && !hideSidebarRail)
-                NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth + 24.dp else NuvioTheme.spacing.none
+                NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth + 6.dp else NuvioTheme.spacing.none
             CompositionLocalProvider(
                 LocalRootContentInset provides mosaicRailInset,
                 LocalForkPageInset provides mosaicRailInset,
@@ -3101,7 +3101,7 @@ private fun ModernSidebarScaffold(
         }
 
         if (showSidebar && (sidebarVisible || sidebarShowExpandedPanel)) {
-            val panelShape = RoundedCornerShape(sidebarTokens.panelRadius)
+            val panelShape = RoundedCornerShape(26.dp) // Mosaic 0.29: as in design 5
             // Mosaic 0.29: the panel is always there: folded it is a slim floating rail with the
             // icons, opened the same frame grows to the right and the names come in beside them.
             val showExpandedPanel = true
