@@ -263,7 +263,8 @@ internal fun ListManagerContent(
                 labels = listOf("TV", com.nuvio.tv.core.ui.tr("Movies", "Filme"), com.nuvio.tv.core.ui.tr("Series", "Serien")),
                 selected = tab,
                 first = initialFocusRequester,
-                modifier = Modifier,
+                // Mosaic 0.29: as wide as the column below, so the search starts where the lists do.
+                modifier = Modifier.width(210.dp),
                 onSelect = { tab = it }
             )
             NuvioTextField(
@@ -361,22 +362,31 @@ internal fun ListManagerContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 item(key = "actions") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
+                    // Mosaic 0.29: "All on" / "All off" share the search field's width half and half.
+                    Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
                         if (selectedLabel != null) {
                             SettingsDialogActionButton(
                                 text = com.nuvio.tv.core.ui.tr("Only $selectedLabel on", "Nur $selectedLabel anzeigen"),
                                 onClick = { viewModel.apply(area, show = visible, hide = all.filter { a -> visible.none { it.id == a.id } }) },
-                                primary = true
+                                primary = true,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        SettingsDialogActionButton(
-                            text = if (q.isNotEmpty()) com.nuvio.tv.core.ui.tr("All matches on", "Alle Treffer an") else com.nuvio.tv.core.ui.tr("All on", "Alle an"),
-                            onClick = { viewModel.apply(area, show = visible.filter { !it.shown }, hide = emptyList()) }
-                        )
-                        SettingsDialogActionButton(
-                            text = if (q.isNotEmpty()) com.nuvio.tv.core.ui.tr("All matches off", "Alle Treffer aus") else com.nuvio.tv.core.ui.tr("All off", "Alle aus"),
-                            onClick = { viewModel.apply(area, show = emptyList(), hide = visible.filter { it.shown }) }
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+                        ) {
+                            SettingsDialogActionButton(
+                                text = if (q.isNotEmpty()) com.nuvio.tv.core.ui.tr("All matches on", "Alle Treffer an") else com.nuvio.tv.core.ui.tr("All on", "Alle an"),
+                                onClick = { viewModel.apply(area, show = visible.filter { !it.shown }, hide = emptyList()) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SettingsDialogActionButton(
+                                text = if (q.isNotEmpty()) com.nuvio.tv.core.ui.tr("All matches off", "Alle Treffer aus") else com.nuvio.tv.core.ui.tr("All off", "Alle aus"),
+                                onClick = { viewModel.apply(area, show = emptyList(), hide = visible.filter { it.shown }) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
                 if (visible.isEmpty()) item(key = "empty") {

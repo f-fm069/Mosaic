@@ -200,14 +200,14 @@ fun NuvioTextField(
         border = ClickableSurfaceDefaults.border(
             border = Border(
                 border = BorderStroke(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
+                shape = RoundedCornerShape(50) /* Mosaic 0.29: capsule */
             ),
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
+                shape = RoundedCornerShape(50) /* Mosaic 0.29: capsule */
             )
         ),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50) /* Mosaic 0.29: capsule */),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
         Box(modifier = Modifier.padding(NuvioTheme.spacing.md)) {
