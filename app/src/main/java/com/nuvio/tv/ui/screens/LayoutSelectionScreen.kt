@@ -205,7 +205,7 @@ private fun LayoutOptionCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .height(160.dp) // Mosaic 0.29: smaller, so the name below isn't cut off
                 ) {
                     when (layout) {
                         HomeLayout.CLASSIC -> ClassicLayoutPreview(
@@ -228,7 +228,8 @@ private fun LayoutOptionCard(
                         HomeLayout.GRID -> stringResource(R.string.layout_grid)
                         HomeLayout.MODERN -> stringResource(R.string.layout_modern)
                     },
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
                     color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
                 )
 
