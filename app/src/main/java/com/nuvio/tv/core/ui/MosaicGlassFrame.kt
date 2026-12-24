@@ -27,15 +27,15 @@ private val FrameEdge = Color.White.copy(alpha = 0.08f)
  * Mosaic 0.29: the one gap used everywhere: screen edge → menu rail, rail → content, list → list.
  * (The rail sits 14 dp from the left edge; the user wanted every gap like that one.)
  */
-val MosaicGap = 14.dp
+val MosaicGap = 12.dp
 /** How far a [mosaicGlassFrame] reaches beyond its content on each side. */
 val MosaicFramePad = 6.dp
 /** Mosaic 0.29: Filme, Serien and Live TV group lists all this wide (85 % of the old 300). */
 val MosaicGroupListWidth = 255.dp
 /** Start padding for content in a glass frame right after the rail (frame edge one gap from the rail). */
 val MosaicFramedStart = MosaicGap + MosaicFramePad
-private val FrameTop = 16.dp
-private val FrameBottom = 12.dp
+private val FrameTop = MosaicGap
+private val FrameBottom = MosaicGap
 private val FrameRadius = 30.dp
 
 /**

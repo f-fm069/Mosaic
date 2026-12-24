@@ -248,6 +248,16 @@ fun ThemeSettingsContent(
                         viewModel.onEvent(ThemeSettingsEvent.ToggleAmoledMode(!uiState.amoledMode))
                     }
                 )
+                // Mosaic 0.29: lines at the one gap on every page, to check the spacing.
+                run {
+                    val gridContext = androidx.compose.ui.platform.LocalContext.current
+                    SettingsToggleRow(
+                        title = com.nuvio.tv.core.ui.tr("Show spacing grid", "Abstands-Raster anzeigen"),
+                        subtitle = com.nuvio.tv.core.ui.tr("Lines on every page where the edges should be (for checking the design).", "Linien auf jeder Seite, wo die Kanten sein sollen (zum Prüfen des Designs)."),
+                        checked = com.nuvio.tv.core.ui.MosaicGrid.shown,
+                        onToggle = { com.nuvio.tv.core.ui.MosaicGrid.set(gridContext, !com.nuvio.tv.core.ui.MosaicGrid.shown) }
+                    )
+                }
                 // Mosaic: "Verbesserte Darstellung und Effekte": Automatisch → Ja → Nein.
                 run {
                     val effectsContext = androidx.compose.ui.platform.LocalContext.current

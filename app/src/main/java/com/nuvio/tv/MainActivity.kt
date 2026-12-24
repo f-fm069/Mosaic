@@ -3057,7 +3057,7 @@ private fun ModernSidebarScaffold(
         ) {
             // Mosaic 0.29: pages start beside the floating rail, so it never covers them.
             val mosaicRailInset = if (showSidebar && !sidebarCollapsed && !hideSidebarRail)
-                NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth else NuvioTheme.spacing.none // Mosaic 0.29: pages add MosaicGap themselves
+                com.nuvio.tv.core.ui.MosaicGap + MosaicRailWidth else NuvioTheme.spacing.none // Mosaic 0.29: pages add MosaicGap themselves
             CompositionLocalProvider(
                 LocalRootContentInset provides mosaicRailInset,
                 LocalForkPageInset provides mosaicRailInset,
@@ -3073,7 +3073,7 @@ private fun ModernSidebarScaffold(
                 // Mosaic 0.29: the open menu pushes the screen to the right instead of covering
                 // it; done as a layer move, so nothing is laid out again while it slides.
                 val railShown = showSidebar && !sidebarCollapsed && !hideSidebarRail
-                val railEdge = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs + MosaicRailWidth
+                val railEdge = com.nuvio.tv.core.ui.MosaicGap + MosaicRailWidth
                 val menuPushPx = with(androidx.compose.ui.platform.LocalDensity.current) {
                     // From beside the rail to beside the open menu.
                     (openSidebarWidth - NuvioTheme.spacing.sm - (if (railShown) railEdge else NuvioTheme.spacing.none))
@@ -3110,7 +3110,7 @@ private fun ModernSidebarScaffold(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .width(openSidebarWidth)
-                    .padding(start = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, top = NuvioTheme.spacing.lg, bottom = NuvioTheme.spacing.md, end = NuvioTheme.spacing.sm)
+                    .padding(start = com.nuvio.tv.core.ui.MosaicGap, top = com.nuvio.tv.core.ui.MosaicGap, bottom = com.nuvio.tv.core.ui.MosaicGap, end = NuvioTheme.spacing.sm) // Mosaic 0.29: the one gap all round
                     // Laid out once at full width; only the visible part grows (layout phase, no
                     // recomposition per frame), so the icons never move.
                     // The width above is fixed; let the rail report a smaller width (else it was
@@ -3238,6 +3238,8 @@ private fun ModernSidebarScaffold(
                 }
             }
 
+            // Mosaic 0.29: optional spacing grid over everything (Settings → Appearance).
+            com.nuvio.tv.core.ui.MosaicGridOverlay(MosaicRailWidth)
             if (
                 false && // Mosaic 0.29: the floating rail replaces the pill
                 !sidebarCollapsed &&

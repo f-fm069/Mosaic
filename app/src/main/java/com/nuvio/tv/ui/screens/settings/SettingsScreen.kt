@@ -522,10 +522,11 @@ fun SettingsScreen(
             .padding(
                 // Mosaic 0.29: the one gap to the rail (its glass frame reaches 6 dp out) and
                 // the content window ends where the frames end (12 dp above the screen edge).
-                start = com.nuvio.tv.core.ui.MosaicFramedStart,
+                // (the settings surface inside adds md left/right and sm top/bottom: taken off here)
+                start = com.nuvio.tv.core.ui.MosaicGap - NuvioTheme.spacing.md,
                 end = NuvioTheme.spacing.xxl,
                 top = if (showBuiltInHeader) NuvioTheme.spacing.xl else 68.dp,
-                bottom = 12.dp
+                bottom = com.nuvio.tv.core.ui.MosaicGap - NuvioTheme.spacing.sm
             )
     ) {
         SettingsWorkspaceSurface(
@@ -801,7 +802,8 @@ fun SettingsScreen(
             // categories come back with Back.
             val listsFullScreen = selectedCategory == SettingsCategory.LISTS && detailHasFocus
             Row(
-                modifier = Modifier.fillMaxSize(),
+                // The list's glass frame reaches 6 dp out: start that much later (not when it's hidden).
+                modifier = Modifier.fillMaxSize().padding(start = if (listsFullScreen) 0.dp else com.nuvio.tv.core.ui.MosaicFramePad),
                 horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.core.ui.MosaicFramedStart) // frame pad + the one gap
             ) {
                 if (!listsFullScreen) Box(
