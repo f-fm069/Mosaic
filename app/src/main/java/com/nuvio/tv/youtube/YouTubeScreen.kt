@@ -301,9 +301,10 @@ fun YouTubeScreen(
     val openNuvioSidebar = com.nuvio.tv.LocalOpenSidebar.current
     // Room for the side menu only while it is showing, plus a small edge margin. This keeps
     // the first poster clear of the rail without leaving black bands when the menu is hidden.
-    // Mosaic 0.29: the one gap, plus the 8 dp a focused card grows by on each side, so its
-    // frame (and the tab bar's glass, which reaches 8 dp further left) lands on the gap line.
-    val pageStartInset = com.nuvio.tv.LocalForkPageInset.current + com.nuvio.tv.core.ui.MosaicGap + 8.dp
+    // Mosaic 0.29 (user's choice B): the focus stays inside the gap line. Cards start 12 dp in, so
+    // a focused card (grows 8 dp a side) keeps 4 dp from the line; the tab bar's glass, 8 dp
+    // further left, lines up with that focused frame.
+    val pageStartInset = com.nuvio.tv.LocalForkPageInset.current + com.nuvio.tv.core.ui.MosaicGap + 12.dp
     val pageEndInset = YouTubeEdgeInset
 
     // Leaving the search behind (another tab, a card, settings) should put the magnifier back,
