@@ -411,8 +411,8 @@ private fun RowHeader(row: SportsRow, follows: SportsFollows, place: String? = n
         LiveText(
             when (row.kind) {
                 SportsRow.Kind.UPCOMING -> com.nuvio.tv.core.ui.tr("Everything you follow, soonest first", "Alles, dem du folgst, das Nächste zuerst")
-                SportsRow.Kind.LEAGUE -> if (ahead == 1) com.nuvio.tv.core.ui.tr("1 game ahead", "1 kommendes Spiel") else com.nuvio.tv.core.ui.tr("$ahead games ahead", "$ahead kommende Spiele")
-                else -> if (ahead == 1) com.nuvio.tv.core.ui.tr("1 game ahead", "1 kommendes Spiel") else com.nuvio.tv.core.ui.tr("$ahead games ahead", "$ahead kommende Spiele")
+                SportsRow.Kind.LEAGUE -> if (ahead == 1) com.nuvio.tv.core.ui.tr("1 game ahead", "1 kommendes Spiel") else com.nuvio.tv.core.ui.tr("$ahead games ahead", "$ahead kommende Spiele", "$ahead prihajajočih tekem", "$ahead nadolazećih utakmica", "$ahead nadolazećih utakmica")
+                else -> if (ahead == 1) com.nuvio.tv.core.ui.tr("1 game ahead", "1 kommendes Spiel") else com.nuvio.tv.core.ui.tr("$ahead games ahead", "$ahead kommende Spiele", "$ahead prihajajočih tekem", "$ahead nadolazećih utakmica", "$ahead nadolazećih utakmica")
             },
             color = SportsLook.Dim, size = 11.sp, weight = FontWeight.Bold
         )

@@ -3548,7 +3548,7 @@ private fun PlayerControlsOverlay(
                         youtubeChannelName?.takeIf { it.isNotBlank() }?.let(::add)
                         youtubeViewCount?.takeIf { it.isNotBlank() }?.let(::add)
                         youtubePublishedDate?.takeIf { it.isNotBlank() }?.let(::add)
-                        youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it likes", "$it Likes")) }
+                        youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it likes", "$it Likes", "$it všečkov", "$it sviđanja", "$it sviđanja")) }
                     }
                     if (by.isNotEmpty()) {
                         Text(
@@ -3652,8 +3652,8 @@ private fun PlayerControlsOverlay(
                         val videoMeta = buildList {
                             youtubeViewCount?.takeIf { it.isNotBlank() }?.let(::add)
                             youtubePublishedDate?.takeIf { it.isNotBlank() }?.let(::add)
-                            youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it likes", "$it Likes")) }
-                            youtubeDislikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it dislikes", "$it Dislikes")) }
+                            youtubeLikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it likes", "$it Likes", "$it všečkov", "$it sviđanja", "$it sviđanja")) }
+                            youtubeDislikeCount?.takeIf { it.isNotBlank() }?.let { add(com.nuvio.tv.core.ui.tr("$it dislikes", "$it Dislikes", "$it nevšečkov", "$it nesviđanja", "$it nesviđanja")) }
                         }
                         if (videoMeta.isNotEmpty()) {
                             Text(
@@ -4530,7 +4530,7 @@ private fun PlayerControlsProgressBarHost(
             val pattern = if (android.text.format.DateFormat.is24HourFormat(endContext)) "HH:mm" else "h:mm a"
             val endText = java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(end)
             append("   ·   ")
-            append(com.nuvio.tv.core.ui.tr("$leftMin min left · ends at $endText", "noch $leftMin Min. · endet um $endText"))
+            append(com.nuvio.tv.core.ui.tr("$leftMin min left · ends at $endText", "noch $leftMin Min. · endet um $endText", "še $leftMin min · konec ob $endText", "još $leftMin min · završava u $endText", "još $leftMin min · završava u $endText"))
         }
     }
     val underBar = listOfNotNull(infoText?.takeIf { it.isNotBlank() }, timeText).joinToString("   ")

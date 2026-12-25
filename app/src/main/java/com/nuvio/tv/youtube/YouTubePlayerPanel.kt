@@ -285,8 +285,8 @@ fun BoxScope.YouTubePlayerPanel(
                                 author = c.author,
                                 detail = listOfNotNull(
                                     "Liked  ✓".takeIf { c.liked },
-                                    c.published, c.likes?.let { com.nuvio.tv.core.ui.tr("$it likes", "$it Likes") },
-                                    c.replyCount?.let { if (c.replyKey == null) null else if (it.any { ch -> ch.isLetter() }) it else com.nuvio.tv.core.ui.tr("$it replies", "$it Antworten") }
+                                    c.published, c.likes?.let { com.nuvio.tv.core.ui.tr("$it likes", "$it Likes", "$it všečkov", "$it sviđanja", "$it sviđanja") },
+                                    c.replyCount?.let { if (c.replyKey == null) null else if (it.any { ch -> ch.isLetter() }) it else com.nuvio.tv.core.ui.tr("$it replies", "$it Antworten", "$it odgovorov", "$it odgovora", "$it odgovora") }
                                 ).joinToString("  ·  "),
                                 titleLines = 6,
                                 // Hold OK to like a comment (or take the like back), the way SmartTube does.
@@ -309,7 +309,7 @@ fun BoxScope.YouTubePlayerPanel(
                     PanelEntry(
                         title = c.text,
                         author = c.author,
-                        detail = listOfNotNull(c.published, c.likes?.let { com.nuvio.tv.core.ui.tr("$it likes", "$it Likes") }).joinToString("  ·  "),
+                        detail = listOfNotNull(c.published, c.likes?.let { com.nuvio.tv.core.ui.tr("$it likes", "$it Likes", "$it všečkov", "$it sviđanja", "$it sviđanja") }).joinToString("  ·  "),
                         titleLines = 6
                     )
                 }

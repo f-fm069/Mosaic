@@ -55,7 +55,7 @@ internal fun UpdateCornerCard(
     val version = update.tag.removePrefix("v")
     val line = when {
         state.isDownloading && state.downloadProgress != null ->
-            tr("Downloading… ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %", "Wird geladen… ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %")
+            tr("Downloading… ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %", "Wird geladen… ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %", "Prenašam … ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %", "Preuzimam… ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %", "Preuzimam… ${(state.downloadProgress.coerceIn(0f, 1f) * 100).toInt()} %")
         state.isDownloading -> tr("Downloading…", "Wird geladen…")
         state.errorMessage != null -> tr("Failed. OK to try again", "Fehlgeschlagen. OK für neuen Versuch")
         state.downloadedApkPath != null -> tr("OK to install", "OK zum Installieren")
@@ -85,7 +85,7 @@ internal fun UpdateCornerCard(
             ) {
                 Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(22.dp), tint = NuvioTheme.colors.TextPrimary)
                 Column {
-                    Text(tr("Update $version", "Update $version"), color = NuvioTheme.colors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Update $version", "Update $version", "Posodobitev $version", "Ažuriranje $version", "Ažuriranje $version"), color = NuvioTheme.colors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text(line, color = NuvioTheme.colors.TextSecondary, fontSize = 12.sp)
                 }
             }

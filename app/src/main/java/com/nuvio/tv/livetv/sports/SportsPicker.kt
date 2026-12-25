@@ -258,7 +258,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                                 color = colors.TextSecondary, size = 13.sp, maxLines = 3
                             )
                             Spacer(Modifier.height(12.dp))
-                            SportsPill(if (already) com.nuvio.tv.core.ui.tr("✓ Following \"$q\"", "✓ Du folgst „$q“") else com.nuvio.tv.core.ui.tr("★ Follow \"$q\" as a name", "★ „$q“ als Namen folgen"), selected = already) {
+                            SportsPill(if (already) com.nuvio.tv.core.ui.tr("✓ Following \"$q\"", "✓ Du folgst „$q“", "✓ Sledite \"$q\"", "✓ Pratiš \"$q\"", "✓ Pratiš \"$q\"") else com.nuvio.tv.core.ui.tr("★ Follow \"$q\" as a name", "★ „$q“ als Namen folgen", "★ Sledi imenu \"$q\"", "★ Prati \"$q\" kao ime", "★ Prati \"$q\" kao ime"), selected = already) {
                                 if (!already) viewModel.repo.addWord(q)
                             }
                             return@Column
@@ -301,7 +301,7 @@ fun SportsPicker(viewModel: SportsViewModel, onClose: () -> Unit) {
                             // Following a league: its row on My Sports. A league with teams is
                             // there to browse; an event sport's events (UFC, F1…) count as yours.
                             SportsPill(
-                                if (followed) com.nuvio.tv.core.ui.tr("★  Following ${league.name}", "★  Du folgst ${league.name}") else com.nuvio.tv.core.ui.tr("☆  Follow ${league.name}", "☆  ${league.name} folgen"),
+                                if (followed) com.nuvio.tv.core.ui.tr("★  Following ${league.name}", "★  Du folgst ${league.name}", "★  Sledite ligi ${league.name}", "★  Pratiš ${league.name}", "★  Pratiš ${league.name}") else com.nuvio.tv.core.ui.tr("☆  Follow ${league.name}", "☆  ${league.name} folgen", "☆  Sledi ligi ${league.name}", "☆  Prati ${league.name}", "☆  Prati ${league.name}"),
                                 selected = followed,
                                 onClick = { viewModel.repo.togglePin(league.id) }
                             )
@@ -490,7 +490,7 @@ private fun FollowingBar(follows: SportsFollows, viewModel: SportsViewModel, fir
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LiveText(com.nuvio.tv.core.ui.tr("FOLLOWING · ${entries.size}", "GEFOLGT · ${entries.size}"), color = colors.TextTertiary, size = 10.sp, weight = FontWeight.ExtraBold)
+            LiveText(com.nuvio.tv.core.ui.tr("FOLLOWING · ${entries.size}", "GEFOLGT · ${entries.size}", "SLEDITE · ${entries.size}", "PRATIŠ · ${entries.size}", "PRATIŠ · ${entries.size}"), color = colors.TextTertiary, size = 10.sp, weight = FontWeight.ExtraBold)
             Spacer(Modifier.width(10.dp))
             if (entries.isEmpty()) {
                 LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_nothing_pick_team, "Nothing yet: pick a team below."), color = colors.TextSecondary, size = 12.sp)
@@ -600,7 +600,7 @@ private fun LeagueCard(
             LiveText(league.name + if (followed) " ★" else "", color = Color.White, size = 13.sp, weight = FontWeight.ExtraBold)
             LiveText(
                 listOfNotNull(
-                    if (teamsFollowed > 0) com.nuvio.tv.core.ui.tr("$teamsFollowed followed", "$teamsFollowed gefolgt") else null,
+                    if (teamsFollowed > 0) com.nuvio.tv.core.ui.tr("$teamsFollowed followed", "$teamsFollowed gefolgt", "$teamsFollowed spremljanih", "$teamsFollowed praćenih", "$teamsFollowed praćenih") else null,
                     if (hasListingChoice) com.nuvio.tv.core.ui.tr("Schedule + TV guide", "Spielplan + TV-Programm") else if (league.guideOnly) com.nuvio.tv.core.ui.tr("From your guide", "Aus deinem Programm") else null,
                     // "inRegion" is really "shown on the Hub by default" (your region, or your
                     // own choice from the Leagues dialog) — the old wording implied a broadcast

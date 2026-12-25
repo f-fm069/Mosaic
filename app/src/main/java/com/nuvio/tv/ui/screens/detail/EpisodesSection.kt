@@ -1159,7 +1159,7 @@ private fun EpisodeCard(
                     isWatched -> "✓ " + com.nuvio.tv.core.ui.tr("Watched", "Gesehen")
                     showProgress -> watchProgress?.let { wp ->
                         val left = ((wp.duration - wp.position) / 60_000L).coerceAtLeast(1L)
-                        com.nuvio.tv.core.ui.tr("$left min left", "noch $left Min.")
+                        com.nuvio.tv.core.ui.tr("$left min left", "noch $left Min.", "še $left min", "još $left min", "još $left min")
                     }
                     else -> null
                 }

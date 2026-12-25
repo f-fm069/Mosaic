@@ -845,7 +845,7 @@ internal fun formatRange(startMs: Long, stopMs: Long, use24h: Boolean): String =
 
 internal fun minutesLeftLabel(stopMs: Long, now: Long): String {
     val min = ((stopMs - now) / 60_000L).coerceAtLeast(0)
-    return if (min >= 60) com.nuvio.tv.core.ui.tr("${min / 60}h ${min % 60}m left", "noch ${min / 60} Std. ${min % 60} Min.") else com.nuvio.tv.core.ui.tr("${min}m left", "noch ${min} Min.")
+    return if (min >= 60) com.nuvio.tv.core.ui.tr("${min / 60}h ${min % 60}m left", "noch ${min / 60} Std. ${min % 60} Min.", "še ${min / 60} h ${min % 60} min", "još ${min / 60} h ${min % 60} min", "još ${min / 60} h ${min % 60} min") else com.nuvio.tv.core.ui.tr("${min}m left", "noch ${min} Min.", "še ${min} min", "još ${min} min", "još ${min} min")
 }
 
 /**

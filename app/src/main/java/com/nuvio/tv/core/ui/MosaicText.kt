@@ -7,7 +7,26 @@ import java.util.Locale
  * Mosaic: a text in the TV's language for places that never had translations (the Sport hub and
  * a few Mosaic screens): German on a German TV, English everywhere else.
  */
-fun tr(en: String, de: String): String = if (mosaicUiLanguage() == "de") de else en
+fun tr(en: String, de: String): String = when (val lang = mosaicUiLanguage()) {
+    "de" -> de
+    "sl", "bs", "hr" -> MosaicTrSlavic[en]?.get(slavicIndex(lang)) ?: en
+    else -> en
+}
+
+/** Mosaic 0.29: the same with Slovenian, Bosnian and Croatian given in place (texts with values in them). */
+fun tr(en: String, de: String, sl: String, bs: String, hr: String): String = when (mosaicUiLanguage()) {
+    "de" -> de
+    "sl" -> sl
+    "bs" -> bs
+    "hr" -> hr
+    else -> en
+}
+
+private fun slavicIndex(lang: String): Int = when (lang) {
+    "sl" -> 0
+    "hr" -> 2
+    else -> 1
+}
 
 /**
  * Mosaic: the language the app shows, not the TV's. The app's own language (Settings) wins;

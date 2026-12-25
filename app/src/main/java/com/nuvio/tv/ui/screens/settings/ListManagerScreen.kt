@@ -251,7 +251,7 @@ internal fun ListManagerContent(
     ) {
         SettingsDetailHeader(
             title = com.nuvio.tv.core.ui.tr("Manage lists", "Listen verwalten"),
-            subtitle = com.nuvio.tv.core.ui.tr("$shownCount of ${all.size} on · names exactly as your provider sends them", "$shownCount von ${all.size} an · Namen genau wie vom Anbieter")
+            subtitle = com.nuvio.tv.core.ui.tr("$shownCount of ${all.size} on · names exactly as your provider sends them", "$shownCount von ${all.size} an · Namen genau wie vom Anbieter", "vklopljenih $shownCount od ${all.size} · imena točno tako, kot jih pošilja ponudnik", "uključeno $shownCount od ${all.size} · nazivi tačno kako ih šalje pružalac", "uključeno $shownCount od ${all.size} · nazivi točno kako ih šalje pružatelj")
         )
         // The tabs and the search in one row, so more lists fit below.
         Row(
@@ -366,7 +366,7 @@ internal fun ListManagerContent(
                     Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
                         if (selectedLabel != null) {
                             SettingsDialogActionButton(
-                                text = com.nuvio.tv.core.ui.tr("Only $selectedLabel on", "Nur $selectedLabel anzeigen"),
+                                text = com.nuvio.tv.core.ui.tr("Only $selectedLabel on", "Nur $selectedLabel anzeigen", "Samo $selectedLabel vklopljeno", "Samo $selectedLabel uključeno", "Samo $selectedLabel uključeno"),
                                 onClick = { viewModel.apply(area, show = visible, hide = all.filter { a -> visible.none { it.id == a.id } }) },
                                 primary = true,
                                 modifier = Modifier.fillMaxWidth()
