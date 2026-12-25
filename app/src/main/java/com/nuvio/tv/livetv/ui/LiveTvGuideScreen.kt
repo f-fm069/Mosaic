@@ -3084,7 +3084,7 @@ private fun GuideHeader(
     if (!settings.showProgramDetails && !showPreview) {
         Row(
             // Info panel and preview both off: just a slim bar with the clock.
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = com.nuvio.tv.core.ui.MosaicGap, end = com.nuvio.tv.core.ui.MosaicGap, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LiveText(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_settings_live_tv, "Live TV"), size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -3112,7 +3112,9 @@ private fun GuideHeader(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (small) 116.dp else 176.dp)
-            .padding(start = 24.dp, end = 24.dp, top = if (small) 12.dp else 20.dp, bottom = if (small) 4.dp else 6.dp)
+            // Mosaic 0.29: on the grid lines (one gap to the rail, top and right); 6 dp below + the
+            // group frame's 6 dp reach = one gap between the two.
+            .padding(start = com.nuvio.tv.core.ui.MosaicGap, end = com.nuvio.tv.core.ui.MosaicGap, top = com.nuvio.tv.core.ui.MosaicGap, bottom = 6.dp)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(if (small) 16.dp else 20.dp))
             .padding(horizontal = 18.dp, vertical = if (small) 8.dp else 14.dp),
@@ -4042,7 +4044,7 @@ private fun GroupColumn(
         modifier = Modifier
             .fillMaxHeight()
             .width(width)
-            .padding(end = com.nuvio.tv.core.ui.MosaicFramedStart, bottom = 12.dp) // frame pad + the one gap to the channels
+            .padding(end = com.nuvio.tv.core.ui.MosaicFramedStart, bottom = com.nuvio.tv.core.ui.MosaicFramedStart) // frame pad + the one gap (to the channels; and above the screen edge)
             // Mosaic 0.29: the groups in a floating glass frame like the menu (only as tall as the list).
             .mosaicGlassFrame(matchMenuHeight = false)
             .onPreviewKeyEvent { e ->

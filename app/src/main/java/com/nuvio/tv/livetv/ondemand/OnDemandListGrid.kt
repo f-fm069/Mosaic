@@ -289,8 +289,9 @@ internal fun OnDemandListGrid(
                 if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) autoStart = false
                 false
             },
-        // Mosaic 0.29: frame pad (6) + the one gap (14) = the right side's own 8 + 12.
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // Mosaic 0.29 (B): frame pad 6 + the gap 12, then the posters' own 8 so a focused
+        // poster's frame stays inside.
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // ------------------------------------------------------------ left: your lists, from the top
         // Mosaic 0.29 (Kino): the list column folds away while you are on the posters (Left on the
@@ -366,8 +367,8 @@ internal fun OnDemandListGrid(
         }
 
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            // Without the list: 6 + its own 8 = one gap from the rail.
-            Column(Modifier.fillMaxSize().padding(start = if (listWidth > 1.dp) 0.dp else 6.dp, end = 24.dp)) {
+            // Without the list: its own 8 dp from the gap line (the focus frame stays inside).
+            Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
                 // ------------------------------------------------------------ the title
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 Column(

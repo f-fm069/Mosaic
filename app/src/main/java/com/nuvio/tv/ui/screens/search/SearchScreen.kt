@@ -775,7 +775,7 @@ fun SearchScreen(
                             onSectionFocusChanged = { focused -> isRecentSearchSectionFocused = focused },
                             clearHistoryFocusRequester = recentClearHistoryFocusRequester,
                             emptyHistoryFocusRequester = searchFocusRequester,
-                            modifier = Modifier.padding(horizontal = 52.dp)
+                            modifier = Modifier.padding(horizontal = com.nuvio.tv.core.ui.MosaicGap) // Mosaic 0.29: lined up with the search row
                         )
                     }
                 } else {
@@ -846,7 +846,7 @@ fun SearchScreen(
                                     },
                                     clearHistoryFocusRequester = recentClearHistoryFocusRequester,
                                     emptyHistoryFocusRequester = searchFocusRequester,
-                                    modifier = Modifier.padding(horizontal = 52.dp)
+                                    modifier = Modifier.padding(horizontal = com.nuvio.tv.core.ui.MosaicGap) // Mosaic 0.29: lined up with the search row
                                 )
                             } else {
                                 EmptyScreenState(
@@ -1346,7 +1346,7 @@ private fun SearchInputField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = NuvioTheme.spacing.xxxl)
+            .padding(horizontal = com.nuvio.tv.core.ui.MosaicGap) // Mosaic 0.29: on the grid lines (was 48)
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
