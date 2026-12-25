@@ -139,8 +139,8 @@ fun LiveTvLoadingHost(navController: NavController) {
         LiveTvFullscreen.active.collect { hold.value = it }
     }
     val message = when {
-        live.loading && !live.quiet && !live.silent -> live.message ?: "Live TV wird aktualisiert…"
-        vod.loading && !vod.silent -> vod.message ?: "Filme und Serien werden importiert…"
+        live.loading && !live.quiet && !live.silent -> live.message ?: com.nuvio.tv.core.ui.trDe("Live TV wird aktualisiert…")
+        vod.loading && !vod.silent -> vod.message ?: com.nuvio.tv.core.ui.trDe("Filme und Serien werden importiert…")
         else -> null
     }
     // How long it's been working, so a long first load reads as busy rather than stuck.

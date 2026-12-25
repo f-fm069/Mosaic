@@ -109,7 +109,7 @@ class LiveTvTimeshift(private val context: Context) {
         /** Open the stream again when it ends (live); false for a replay, which simply ends. */
         reconnect: Boolean = true,
         /** How it's named in the Start-Up Report. */
-        label: String = "Pausenpuffer",
+        label: String = com.nuvio.tv.core.ui.trDe("Pausenpuffer"),
         /** HLS, live: how far behind live the player was (where you paused); null: the usual few pieces. */
         leadMs: Long? = null,
         /** HLS with separate sound: the language being listened to. */
@@ -236,7 +236,7 @@ class LiveTvTimeshift(private val context: Context) {
         dir: File,
         keepMinutes: Int?,
         reconnect: Boolean = true,
-        label: String = "Pausenpuffer",
+        label: String = com.nuvio.tv.core.ui.trDe("Pausenpuffer"),
         refreshStream: (suspend () -> StalkerPlayback)? = null,
         initialPolicy: StalkerMediaPolicy? = null,
         feed: LiveTsFeed? = null,
@@ -277,7 +277,7 @@ class LiveTvTimeshift(private val context: Context) {
                     checkWriter(writer, dir)
                     if (fresh?.mimeType == StalkerMimeProbe.DASH || fresh?.mimeType == StalkerMimeProbe.HLS) {
                         withWriter(writer, dir) { recording = false }
-                        throw java.io.IOException("Der Stalker-Stream hat sein Pufferformat geändert. Wiedergabe erneut versuchen.")
+                        throw java.io.IOException(com.nuvio.tv.core.ui.trDe("Der Stalker-Stream hat sein Pufferformat geändert. Wiedergabe erneut versuchen."))
                     }
                     if (fresh != null) { if (policy !== fresh.policy) policy?.retire(); policy = fresh.policy }
                     val address = fresh?.url ?: url

@@ -69,6 +69,55 @@ object OnDemandStreams {
         return synchronized(copies) { copies[url] }
     }
 
+    // ---------------------------------------------------------------- 0.29.1: which copy comes first
+
+    /** The provider copy a title was opened from (its group), per title: memory only. */
+    private val opened = HashMap<String, String>()
+    /** Each listed copy's place among your provider's copies (lower first), and the title it belongs to. */
+    private val ranks = object : LinkedHashMap<String, Pair<Int, String>>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Int, String>>?) = size > 300
+    }
+    @Volatile private var appContext: Context? = null
+
+    /** The same title for every episode: "tt123", "tmdb:456". */
+    internal fun titleKey(videoId: String): String =
+        if (videoId.startsWith("tmdb:", ignoreCase = true)) "tmdb:" + videoId.substringAfter(':').substringBefore(':')
+        else videoId.substringBefore(':')
+
+    /** The title was opened from this copy (a group in Movies / Series): it goes first in the stream list. */
+    fun rememberOpened(videoId: String, uid: String) {
+        if (uid.isBlank()) return
+        synchronized(copies) { opened[titleKey(videoId)] = uid }
+    }
+
+    /** A copy of yours was played: Continue and the next episode use the same copy (the same language). */
+    fun rememberPlayed(context: Context, stream: Stream) {
+        if (stream.addonName != GROUP_NAME) return
+        val url = stream.url ?: return
+        val uid = synchronized(copies) { copies[url]?.uid } ?: return
+        val key = synchronized(copies) { ranks[url]?.second } ?: return
+        runCatching {
+            context.applicationContext.getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).edit().putString(key, uid).apply()
+        }
+    }
+
+    private fun lastPlayed(key: String): String? = runCatching {
+        appContext?.getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE)?.getString(key, null)
+    }.getOrNull()
+
+    /** Where a copy of yours goes among your provider's copies (used by "Best match"); other links: 0. */
+    fun preferenceRank(stream: Stream): Int {
+        if (stream.addonName != GROUP_NAME) return 0
+        val url = stream.url ?: return 99
+        return synchronized(copies) { ranks[url]?.first } ?: 99
+    }
+
+    /** The On Demand tab's name in the app's language (the group keeps [GROUP_NAME] inside). */
+    fun displayName(addonName: String): String =
+        if (addonName == GROUP_NAME) "📡 " + com.nuvio.tv.core.ui.tr("On Demand", "On Demand", "Na zahtevo", "Na zahtjev", "Na zahtjev") else addonName
+
+    private const val LAST_PREFS = "mosaic_on_demand_last_copy"
+
     /** Where the On Demand tab goes ("FIRST", "AFTER_FIRST" or "LAST"), kept up to date from settings. */
     @Volatile
     var tabPosition: String = "LAST"
@@ -93,6 +142,7 @@ object OnDemandStreams {
         title: String,
         year: String?
     ): Flow<NetworkResult<List<AddonStreams>>> {
+        appContext = context.applicationContext
         val entry = runCatching {
             EntryPointAccessors.fromApplication(context.applicationContext, OnDemandEntryPoint::class.java)
         }.getOrNull() ?: return source
@@ -191,18 +241,22 @@ object OnDemandStreams {
             }.getOrNull()
             else -> null
         }
-        val sources = repo.sourcesFor(type, tmdbId, title, year?.take(4)?.toIntOrNull(), season, episode)
+        // 0.29.1: the copy the title was opened from, then the one you watched last, go first.
+        val key = titleKey(videoId)
+        val pins = listOfNotNull(synchronized(copies) { opened[key] }, lastPlayed(key)).distinct()
+        val sources = repo.sourcesFor(type, tmdbId, title, year?.take(4)?.toIntOrNull(), season, episode, pins)
         synchronized(copies) {
             sources.filter { it.uid.isNotEmpty() }.forEach { s ->
                 copies[s.url] = PlaylistDownloadPick(s.uid, s.season, s.episode, s.episodeId)
             }
+            sources.forEachIndexed { i, s -> ranks[s.url] = i to key }
         }
         return sources.map { s ->
             val t = s.tech
             // The provider's file info when it sends it, otherwise the quality written in the title.
             val quality = t?.quality ?: nameQuality(s.title)
             Stream(
-                name = listOfNotNull(GROUP_NAME, quality).joinToString("\n"),
+                name = listOfNotNull(displayName(GROUP_NAME), quality).joinToString("\n"),
                 title = s.label,
                 description = describe(s, quality),
                 url = s.url,
@@ -255,10 +309,11 @@ object OnDemandStreams {
     private fun describe(s: OnDemandRepository.OnDemandSource, quality: String?): String {
         val t = s.tech
         val head = "🎬 " + s.title + (s.year?.let { " ($it)" } ?: "") + (s.episodeTag?.let { " · $it" } ?: "")
+        // 0.29.1: no size here (the card's size badge shows it, it said the same twice in two units);
+        // the provider's group after its name, so you see which copy this is.
         val line2 = listOfNotNull(
-            t?.estimatedBytes?.let { "💾 ~" + formatSize(it) },
             t?.language?.let { "🗣 $it" },
-            "📡 ${s.providerName}"
+            "📡 ${s.providerName}" + (s.groupName.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
         ).joinToString(" | ")
         val video = listOfNotNull(
             quality,

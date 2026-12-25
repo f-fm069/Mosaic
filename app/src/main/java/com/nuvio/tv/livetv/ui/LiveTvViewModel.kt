@@ -614,7 +614,7 @@ class LiveTvViewModel @Inject constructor(
         }?.let { rec ->
             if (playback.playingChannel?.key != channel.key) {
                 com.nuvio.tv.livetv.record.LiveTvNotice.show(
-                    "Die Aufnahme „${rec.title}“ nutzt eine Verbindung zu diesem Anbieter. Wenn dieser Kanal nicht läuft, erlaubt dein Konto vielleicht nur eine gleichzeitig."
+                    com.nuvio.tv.core.ui.tr("The recording “${rec.title}” is using a connection to this provider. If this channel doesn't play, your account may only allow one at a time.", "Die Aufnahme „${rec.title}“ nutzt eine Verbindung zu diesem Anbieter. Wenn dieser Kanal nicht läuft, erlaubt dein Konto vielleicht nur eine gleichzeitig.", "Posnetek »${rec.title}« uporablja povezavo s tem ponudnikom. Če se ta kanal ne predvaja, vaš račun morda dovoli le eno hkrati.", "Snimak „${rec.title}“ koristi konekciju prema ovom pružaocu. Ako ovaj kanal ne radi, tvoj račun možda dozvoljava samo jednu istovremeno.", "Snimka „${rec.title}” koristi vezu prema ovom pružatelju. Ako ovaj kanal ne radi, tvoj račun možda dopušta samo jednu istodobno.")
                 )
             }
         }
@@ -1079,7 +1079,7 @@ class LiveTvViewModel @Inject constructor(
 
     /** What "from the beginning" means here: the whole show (catch-up), or from where the recording began. */
     fun restartLabel(channel: LiveChannel): String =
-        if (catchupStartPossible(channel)) "Von Anfang an ansehen" else "Vom Anfang der Aufnahme ansehen"
+        if (catchupStartPossible(channel)) com.nuvio.tv.core.ui.trDe("Von Anfang an ansehen") else com.nuvio.tv.core.ui.trDe("Vom Anfang der Aufnahme ansehen")
 
     /** Restarts the show that's on now, from its beginning (catch-up), or from the start of the running recording. */
     fun watchFromStart(channel: LiveChannel): Boolean {
@@ -1780,7 +1780,7 @@ class LiveTvViewModel @Inject constructor(
     fun toggleScheduled(channel: LiveChannel, program: EpgProgram, onResult: (String) -> Unit = com.nuvio.tv.livetv.record.LiveTvNotice::show) {
         if (scheduler.isScheduled(channel.key, program)) {
             scheduler.cancel(channel.key, program.startMs)
-            onResult("Aufnahme abgebrochen")
+            onResult(com.nuvio.tv.core.ui.trDe("Aufnahme abgebrochen"))
             return
         }
         // On now, on a channel without catch-up: record it now (sharing the connection if you're
@@ -1798,7 +1798,7 @@ class LiveTvViewModel @Inject constructor(
     fun toggleSeries(channel: LiveChannel, program: EpgProgram, newOnly: Boolean = false): String {
         scheduler.seriesFor(channel.key, titleMarks(program.title).title)?.let {
             scheduler.removeSeries(it.id)
-            return "Aufnahme von „${it.title}“ beendet"
+            return com.nuvio.tv.core.ui.tr("Recording of “${it.title}” finished", "Aufnahme von „${it.title}“ beendet", "Snemanje »${it.title}« končano", "Snimanje „${it.title}“ završeno", "Snimanje „${it.title}” završeno")
         }
         return scheduler.addSeries(channel, program, newOnly)
     }
@@ -1818,7 +1818,7 @@ class LiveTvViewModel @Inject constructor(
     fun toggleRecording(channel: LiveChannel, onResult: (String) -> Unit = com.nuvio.tv.livetv.record.LiveTvNotice::show) {
         recorder.activeFor(channel.key)?.let { running ->
             recorder.stop(running.id)
-            onResult("Aufnahme beendet. Sie ist unter Aufnahmen.")
+            onResult(com.nuvio.tv.core.ui.trDe("Aufnahme beendet. Sie ist unter Aufnahmen."))
             return
         }
         startRecording(channel, showEndStopMs(channel) ?: (System.currentTimeMillis() + 60 * 60_000L), onResult)
@@ -1848,11 +1848,11 @@ class LiveTvViewModel @Inject constructor(
         // Custom 24/7 series channels play episodes from the add-ons: recording them is off
         // (the episode can be downloaded from its series page instead).
         if (com.nuvio.tv.livetv.data.SeriesChannels.is24Ref(channel.url)) {
-            onResult("Serien-Kanäle können nicht aufgenommen werden. Lade die Folge stattdessen auf der Serienseite herunter.")
+            onResult(com.nuvio.tv.core.ui.trDe("Serien-Kanäle können nicht aufgenommen werden. Lade die Folge stattdessen auf der Serienseite herunter."))
             return
         }
-        recorder.activeFor(channel.key)?.let { onResult("Dieser Kanal wird bereits aufgenommen"); return }
-        if (!startingRecordings.add(channel.key)) { onResult("Die Aufnahme startet gerade"); return }
+        recorder.activeFor(channel.key)?.let { onResult(com.nuvio.tv.core.ui.trDe("Dieser Kanal wird bereits aufgenommen")); return }
+        if (!startingRecordings.add(channel.key)) { onResult(com.nuvio.tv.core.ui.trDe("Die Aufnahme startet gerade")); return }
         val now = System.currentTimeMillis()
         val guideOffsetMs = settings.value.epgOffsetMinutes * 60_000L
         val untilStopped = stopAtMs == null
@@ -1860,7 +1860,7 @@ class LiveTvViewModel @Inject constructor(
         val title = show?.title?.let { titleMarks(it).title } ?: channel.name
         // Roughly 2 GB an hour in HD: say so if it may not fit (an hour's worth when it has no end).
         val needed = ((if (untilStopped) 60 * 60_000L else stopAt - now) / 3_600_000.0) * 2.0 * 1024 * 1024 * 1024
-        onResult("Aufnahme „$title“ startet")
+        onResult(com.nuvio.tv.core.ui.tr("Recording “$title” is starting", "Aufnahme „$title“ startet", "Snemanje »$title« se začenja", "Snimanje „$title“ počinje", "Snimanje „$title” počinje"))
         viewModelScope.launch {
             val request = coroutineContext.job
             var handedOver = false
@@ -1888,11 +1888,11 @@ class LiveTvViewModel @Inject constructor(
                         if (rec.isRecording) playback.playFromRecording(recorder.playlistFile(rec))
                         else playback.resumeAfterRecordingFailure()
                     }
-                    val until = if (untilStopped) "du sie beendest" else formatClock(stopAt, settings.value.use24HourClock)
+                    val until = if (untilStopped) com.nuvio.tv.core.ui.trDe("du sie beendest") else formatClock(stopAt, settings.value.use24HourClock)
                     if (request.isActive) onResult(when {
-                        !rec.isRecording -> rec.problem ?: "Die Aufnahme konnte nicht starten"
-                        freeBytes < needed -> "Aufnahme „$title“ bis $until. Der Speicher ist knapp, sie kann früher enden."
-                        else -> "Aufnahme „$title“ bis $until"
+                        !rec.isRecording -> rec.problem ?: com.nuvio.tv.core.ui.trDe("Die Aufnahme konnte nicht starten")
+                        freeBytes < needed -> com.nuvio.tv.core.ui.tr("Recording “$title” until $until. Storage is low, it may end early.", "Aufnahme „$title“ bis $until. Der Speicher ist knapp, sie kann früher enden.", "Snemanje »$title« do $until. Prostora je malo, morda se konča prej.", "Snimanje „$title“ do $until. Memorija je skoro puna, može završiti ranije.", "Snimanje „$title” do $until. Pohrana je skoro puna, može završiti ranije.")
+                        else -> com.nuvio.tv.core.ui.tr("Recording “$title” until $until", "Aufnahme „$title“ bis $until", "Snemanje »$title« do $until", "Snimanje „$title“ do $until", "Snimanje „$title” do $until")
                     })
                 }
             } catch (cancelled: CancellationException) {
@@ -2035,7 +2035,7 @@ class LiveTvViewModel @Inject constructor(
         if (playback.crashedWhileStarting != key || session.crashNoticeShown) return false
         session.crashNoticeShown = true
         val name = displayChannels.value.firstOrNull { it.key == key }?.name ?: "the last channel"
-        com.nuvio.tv.livetv.record.LiveTvNotice.show("Live TV wurde beim letzten Mal geschlossen, als $name startete, deshalb wurde es nicht erneut gestartet. Wähle es, um es noch einmal zu versuchen.")
+        com.nuvio.tv.livetv.record.LiveTvNotice.show(com.nuvio.tv.core.ui.tr("Live TV closed last time while $name was starting, so it wasn't started again. Choose it to try once more.", "Live TV wurde beim letzten Mal geschlossen, als $name startete, deshalb wurde es nicht erneut gestartet. Wähle es, um es noch einmal zu versuchen.", "TV v živo se je zadnjič zaprl, ko se je zaganjal $name, zato ni bil znova zagnan. Izberite ga za nov poskus.", "TV uživo se zadnji put zatvorio dok se $name pokretao, pa nije ponovo pokrenut. Odaberi ga da pokušaš još jednom.", "TV uživo se zadnji put zatvorio dok se $name pokretao, pa nije ponovno pokrenut. Odaberi ga da pokušaš još jednom."))
         com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Start-up: the app closed while $name was starting last time; not starting it by itself")
         return true
     }
@@ -2259,10 +2259,10 @@ internal fun buildUi(
     fun countRows(list: List<LiveChannel>): Int =
         stations?.let { index -> list.distinctBy { index.station(it.key) }.size } ?: list.size
     val groups = mutableListOf<ChannelGroup>()
-        groups += ChannelGroup(ChannelGroup.SEARCH, "Suche", 0, special = true)
-        if (s.showFavoritesGroup) groups += ChannelGroup(ChannelGroup.FAVORITES, "Favoriten", countRows(favorites), special = true)
-        if (s.showRecentGroup) groups += ChannelGroup(ChannelGroup.RECENT, "Zuletzt gesehen", countRows(recent), special = true)
-        if (s.showAllChannelsGroup) groups += ChannelGroup(ChannelGroup.ALL, "Alle Kanäle", countRows(visible), special = true)
+        groups += ChannelGroup(ChannelGroup.SEARCH, com.nuvio.tv.core.ui.trDe("Suche"), 0, special = true)
+        if (s.showFavoritesGroup) groups += ChannelGroup(ChannelGroup.FAVORITES, com.nuvio.tv.core.ui.trDe("Favoriten"), countRows(favorites), special = true)
+        if (s.showRecentGroup) groups += ChannelGroup(ChannelGroup.RECENT, com.nuvio.tv.core.ui.trDe("Zuletzt gesehen"), countRows(recent), special = true)
+        if (s.showAllChannelsGroup) groups += ChannelGroup(ChannelGroup.ALL, com.nuvio.tv.core.ui.trDe("Alle Kanäle"), countRows(visible), special = true)
 
     // Your own groups first, then the playlist's groups, then the saved order on top.
     val regular = mutableListOf<ChannelGroup>()

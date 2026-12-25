@@ -413,8 +413,8 @@ private const val DEVELOPER_WORD = "#nuviodev"
 
 private fun openOnLabel(context: Context, page: String): String = when (page) {
     "LIVE_TV" -> context.getString(R.string.iptv_settings_live_tv)
-    "ON_DEMAND", "MOVIES" -> "Filme"
-    "SERIES" -> "Serien"
+    "ON_DEMAND", "MOVIES" -> com.nuvio.tv.core.ui.trDe("Filme")
+    "SERIES" -> com.nuvio.tv.core.ui.trDe("Serien")
     "SPORTS" -> context.getString(R.string.iptv_settings_sports)
     else -> context.getString(R.string.nav_home)
 }
@@ -2394,8 +2394,8 @@ internal fun LiveTvSettingsContent(
                 add(SettingsPickerOption("HOME", context.getString(R.string.nav_home)))
                 if (s.showInSidebar) add(SettingsPickerOption("LIVE_TV", context.getString(R.string.iptv_settings_live_tv)))
                 if (onDemandHas) {
-                    add(SettingsPickerOption("MOVIES", "Filme"))
-                    add(SettingsPickerOption("SERIES", "Serien"))
+                    add(SettingsPickerOption("MOVIES", com.nuvio.tv.core.ui.trDe("Filme")))
+                    add(SettingsPickerOption("SERIES", com.nuvio.tv.core.ui.trDe("Serien")))
                 }
                 add(SettingsPickerOption("SPORTS", context.getString(R.string.iptv_settings_sports)))
             },
@@ -2616,10 +2616,10 @@ internal fun LiveTvSettingsContent(
             onDismiss = close
         )
         LiveDialog.GroupSortChoice -> SettingsSingleChoiceDialog(
-            title = "Reihenfolge der Gruppen",
+            title = com.nuvio.tv.core.ui.trDe("Reihenfolge der Gruppen"),
             options = listOf(
-                SettingsPickerOption("custom", "Deine Reihenfolge", "Folgt „Gruppen neu ordnen“; was du nicht verschoben hast, bleibt in der Playlist-Reihenfolge"),
-                SettingsPickerOption("playlist", "Playlist-Reihenfolge", "Die Gruppen in der Reihenfolge, in der die Playlist sie auflistet"),
+                SettingsPickerOption("custom", com.nuvio.tv.core.ui.trDe("Deine Reihenfolge"), com.nuvio.tv.core.ui.trDe("Folgt „Gruppen neu ordnen“; was du nicht verschoben hast, bleibt in der Playlist-Reihenfolge")),
+                SettingsPickerOption("playlist", com.nuvio.tv.core.ui.trDe("Playlist-Reihenfolge"), com.nuvio.tv.core.ui.trDe("Die Gruppen in der Reihenfolge, in der die Playlist sie auflistet")),
                 SettingsPickerOption("name", "Name (A–Z)")
             ),
             selectedValue = s.groupSort.takeIf { it == "playlist" || it == "name" } ?: "custom",
@@ -3834,7 +3834,7 @@ private fun AddonChannelsDialog(
     ) {
         if (options.isEmpty()) {
             Text(
-                "Kein installiertes Add-on hat einen Live-TV-Katalog.",
+                com.nuvio.tv.core.ui.trDe("Kein installiertes Add-on hat einen Live-TV-Katalog."),
                 color = NuvioTheme.colors.TextSecondary
             )
         } else {
@@ -3862,7 +3862,7 @@ private fun AddonChannelsDialog(
             }
         }
         SettingsDialogActionRow {
-            SettingsDialogActionButton(text = "Fertig", onClick = onDismiss, primary = true)
+            SettingsDialogActionButton(text = com.nuvio.tv.core.ui.trDe("Fertig"), onClick = onDismiss, primary = true)
         }
     }
 }

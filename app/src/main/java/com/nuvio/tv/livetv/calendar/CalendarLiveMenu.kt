@@ -92,29 +92,29 @@ internal fun liveActions(
     if (st.recordedId != null && h.playRecording != null) add(MenuAction("Play the recording", null, h.playRecording))
     if (best != null && best.stopMs > now) {
         add(
-            if (st.recording) MenuAction("Aufnahme abbrechen", null, h.record)
+            if (st.recording) MenuAction(com.nuvio.tv.core.ui.trDe("Aufnahme abbrechen"), null, h.record)
             else MenuAction("Record this ${when (e.kind) { CalendarKind.MOVIE -> "movie"; CalendarKind.GAME -> "game"; else -> "episode" }}",
-                "Auf ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", h.record)
+                com.nuvio.tv.core.ui.tr("On ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", "Auf ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", "Na ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", "Na ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}", "Na ${best.channelName} · ${whenLabel(best.startMs, now, use24h)}"), h.record)
         )
     }
     if (e.kind == CalendarKind.EPISODE) {
         add(
-            if (st.series) MenuAction("Aufnahme neuer Folgen beenden", "Bereits gemachte Aufnahmen bleiben erhalten", h.series)
-            else MenuAction("Jede neue Folge aufnehmen",
-                if (over) "Ab jetzt: jede neue Folge, sobald sie in deinem Programm erscheint (keine Wiederholungen)" else "Jede neue Folge, sobald sie in deinem Programm erscheint (keine Wiederholungen)", h.series)
+            if (st.series) MenuAction(com.nuvio.tv.core.ui.trDe("Aufnahme neuer Folgen beenden"), com.nuvio.tv.core.ui.trDe("Bereits gemachte Aufnahmen bleiben erhalten"), h.series)
+            else MenuAction(com.nuvio.tv.core.ui.trDe("Jede neue Folge aufnehmen"),
+                if (over) com.nuvio.tv.core.ui.trDe("Ab jetzt: jede neue Folge, sobald sie in deinem Programm erscheint (keine Wiederholungen)") else com.nuvio.tv.core.ui.trDe("Jede neue Folge, sobald sie in deinem Programm erscheint (keine Wiederholungen)"), h.series)
         )
     }
     if (best != null && best.startMs > now) {
-        add(if (st.reminder) MenuAction("Erinnerung abbrechen", null, h.remind) else MenuAction("Erinnere mich, wenn es beginnt", "A message a minute before, with Watch", h.remind))
+        add(if (st.reminder) MenuAction(com.nuvio.tv.core.ui.trDe("Erinnerung abbrechen"), null, h.remind) else MenuAction(com.nuvio.tv.core.ui.trDe("Erinnere mich, wenn es beginnt"), "A message a minute before, with Watch", h.remind))
     }
     if (!over && (e.kind != CalendarKind.GAME || channels.size > 1) && (channels.isEmpty() || channels.any { it.stopMs > now })) {
         add(
             MenuAction(
-                "Kanal wählen",
+                com.nuvio.tv.core.ui.trDe("Kanal wählen"),
                 when (channels.size) {
-                    0 -> "In deinem Programm nicht gefunden: in allen Kanälen suchen"
-                    1 -> "Auf 1 deiner Kanäle gefunden · oder in allen suchen"
-                    else -> "Auf ${channels.size} deiner Kanäle gefunden · oder in allen suchen"
+                    0 -> com.nuvio.tv.core.ui.trDe("In deinem Programm nicht gefunden: in allen Kanälen suchen")
+                    1 -> com.nuvio.tv.core.ui.trDe("Auf 1 deiner Kanäle gefunden · oder in allen suchen")
+                    else -> com.nuvio.tv.core.ui.tr("Found on ${channels.size} of your channels · or search all", "Auf ${channels.size} deiner Kanäle gefunden · oder in allen suchen", "Najdeno na ${channels.size} vaših kanalih · ali išči po vseh", "Pronađeno na ${channels.size} tvojih kanala · ili traži na svim", "Pronađeno na ${channels.size} tvojih kanala · ili traži na svim")
                 },
                 h.choose
             )
@@ -125,19 +125,19 @@ internal fun liveActions(
             MenuAction(
                 if (h.myChannel != null) "Change the channel for this show" else "Set the channel for this show",
                 if (h.myChannel != null) "Now: ${h.myChannel} (pick \"Use the guide's channels\" to undo)"
-                else "Wenn es in deinem Programm nicht gefunden wird oder auf dem falschen Kanal",
+                else com.nuvio.tv.core.ui.trDe("Wenn es in deinem Programm nicht gefunden wird oder auf dem falschen Kanal"),
                 h.setChannel
             )
         )
     }
     if (canWait || st.waitRecord || st.waitRemind) {
         add(
-            if (st.waitRecord) MenuAction("Nicht aufnehmen, wenn es in meinem Programm ist", null, h.waitRecord)
-            else MenuAction("Aufnehmen, wenn es in meinem Programm ist", "Dein Programmführer reicht noch nicht so weit: es wird gesetzt, sobald er es tut", h.waitRecord)
+            if (st.waitRecord) MenuAction(com.nuvio.tv.core.ui.trDe("Nicht aufnehmen, wenn es in meinem Programm ist"), null, h.waitRecord)
+            else MenuAction(com.nuvio.tv.core.ui.trDe("Aufnehmen, wenn es in meinem Programm ist"), com.nuvio.tv.core.ui.trDe("Dein Programmführer reicht noch nicht so weit: es wird gesetzt, sobald er es tut"), h.waitRecord)
         )
         add(
-            if (st.waitRemind) MenuAction("Nicht erinnern, wenn es in meinem Programm ist", null, h.waitRemind)
-            else MenuAction("Erinnere mich, wenn es in meinem Programm ist", null, h.waitRemind)
+            if (st.waitRemind) MenuAction(com.nuvio.tv.core.ui.trDe("Nicht erinnern, wenn es in meinem Programm ist"), null, h.waitRemind)
+            else MenuAction(com.nuvio.tv.core.ui.trDe("Erinnere mich, wenn es in meinem Programm ist"), null, h.waitRemind)
         )
     }
 }
@@ -492,7 +492,7 @@ internal fun LiveMenuHost(state: LiveMenuState, kicker: String) {
                         )
                     )
                     CalendarNav.openLiveTv()
-                } else LiveTvNotice.show("Dieser Kanal kann es nicht von Anfang an wiederholen")
+                } else LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Dieser Kanal kann es nicht von Anfang an wiederholen"))
             },
             record = { close(); liveAct(repo, entryPoint, state, scope, e, record = true) },
             series = { close(); scope.launch { LiveTvNotice.show(repo.toggleSeries(e)) } },
@@ -540,7 +540,7 @@ internal fun LiveMenuHost(state: LiveMenuState, kicker: String) {
                 scope.launch {
                     repo.forgetSaved(saved.second)
                     state.entry = repo.rematch(e)
-                    LiveTvNotice.show("Vergessen: der Kalender wählt den Kanal wieder selbst")
+                    LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Vergessen: der Kalender wählt den Kanal wieder selbst"))
                 }
             }),
             onSearchAll = { state.picker = null; state.search = true }

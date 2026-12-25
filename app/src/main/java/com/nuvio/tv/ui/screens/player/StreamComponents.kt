@@ -259,7 +259,7 @@ internal fun StreamItem(
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
 
                     Text(
-                        text = stream.addonName,
+                        text = com.nuvio.tv.livetv.ondemand.OnDemandStreams.displayName(stream.addonName),
                         style = MaterialTheme.typography.labelSmall.copy(
                             textDirection = stream.addonName.contentTextDirection()
                         ),
@@ -501,7 +501,8 @@ internal fun AddonFilterChips(
             val isSelectable = addon in addons && chipStatus == SourceChipStatus.SUCCESS
             val requesterIdx = if (hasRefresh) i + 2 else i + 1
             SourceStatusFilterChip(
-                name = addon,
+                // 0.29.1: the On Demand tab in the app's language.
+                name = com.nuvio.tv.livetv.ondemand.OnDemandStreams.displayName(addon),
                 isSelected = selectedAddon == addon,
                 status = chipStatus,
                 isSelectable = isSelectable,

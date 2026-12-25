@@ -94,7 +94,7 @@ internal fun YouTubeSettingsContent(
     ) {
         SettingsDetailHeader(
             title = "OneTube",
-            subtitle = "Melde dich an, um deine Abos und deinen Verlauf im OneTube-Bereich zu sehen"
+            subtitle = com.nuvio.tv.core.ui.trDe("Melde dich an, um deine Abos und deinen Verlauf im OneTube-Bereich zu sehen")
         )
 
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_account)) {
@@ -102,7 +102,7 @@ internal fun YouTubeSettingsContent(
             when {
                 state.code != null -> {
                     Text(
-                        text = "Gehe auf deinem Handy oder Computer zu ${state.url} und gib ein:",
+                        text = com.nuvio.tv.core.ui.tr("On your phone or computer go to ${state.url} and enter:", "Gehe auf deinem Handy oder Computer zu ${state.url} und gib ein:", "Na telefonu ali računalniku pojdite na ${state.url} in vnesite:", "Na telefonu ili računaru idi na ${state.url} i unesi:", "Na mobitelu ili računalu idi na ${state.url} i unesi:"),
                         style = MaterialTheme.typography.bodyLarge,
                         color = NuvioTheme.colors.TextSecondary,
                         modifier = Modifier.padding(vertical = NuvioTheme.spacing.sm)
@@ -114,22 +114,22 @@ internal fun YouTubeSettingsContent(
                         modifier = Modifier.fillMaxWidth().padding(vertical = NuvioTheme.spacing.sm)
                     )
                     SettingsActionRow(
-                        title = "Abbrechen",
-                        subtitle = "Warte auf deine Bestätigung auf dem anderen Gerät",
+                        title = com.nuvio.tv.core.ui.trDe("Abbrechen"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Warte auf deine Bestätigung auf dem anderen Gerät"),
                         onClick = viewModel::cancelSignIn,
                         modifier = first
                     )
                 }
                 state.signedIn -> {
                     SettingsActionRow(
-                        title = "Angemeldet",
-                        subtitle = state.accountName ?: "Dein OneTube-Konto ist verbunden",
+                        title = com.nuvio.tv.core.ui.trDe("Angemeldet"),
+                        subtitle = state.accountName ?: com.nuvio.tv.core.ui.trDe("Dein OneTube-Konto ist verbunden"),
                         onClick = {},
                         enabled = false
                     )
                     SettingsActionRow(
-                        title = "Abmelden",
-                        subtitle = "Entfernt das Konto von diesem Gerät",
+                        title = com.nuvio.tv.core.ui.trDe("Abmelden"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Entfernt das Konto von diesem Gerät"),
                         onClick = viewModel::signOut,
                         leadingIcon = Icons.Default.Logout,
                         modifier = first
@@ -137,8 +137,8 @@ internal fun YouTubeSettingsContent(
                 }
                 else -> {
                     SettingsActionRow(
-                        title = "Anmelden",
-                        subtitle = state.error ?: "Code holen, der auf youtube.com/activate eingegeben wird",
+                        title = com.nuvio.tv.core.ui.trDe("Anmelden"),
+                        subtitle = state.error ?: com.nuvio.tv.core.ui.trDe("Code holen, der auf youtube.com/activate eingegeben wird"),
                         onClick = viewModel::startSignIn,
                         leadingIcon = Icons.Default.Login,
                         modifier = first
@@ -149,8 +149,8 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_header)) {
             SettingsToggleRow(
-                title = "Uhr",
-                subtitle = "Uhrzeit in der OneTube-Kopfzeile anzeigen",
+                title = com.nuvio.tv.core.ui.trDe("Uhr"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Uhrzeit in der OneTube-Kopfzeile anzeigen"),
                 checked = clockOn,
                 onToggle = {
                     clockOn = !clockOn
@@ -185,8 +185,8 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_playback)) {
             SettingsToggleRow(
-                title = "Vorschau oben auf der Startseite",
-                subtitle = "Details und Vorschau des ausgewählten Videos oben auf der Startseite halten. Aus: nur die Reihen.",
+                title = com.nuvio.tv.core.ui.trDe("Vorschau oben auf der Startseite"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Details und Vorschau des ausgewählten Videos oben auf der Startseite halten. Aus: nur die Reihen."),
                 checked = homeStage,
                 onToggle = {
                     homeStage = !homeStage
@@ -194,8 +194,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsToggleRow(
-                title = "Vorschaubilder mit Ton",
-                subtitle = "Vorschau abspielen, wenn du bei einem OneTube-Video pausierst",
+                title = com.nuvio.tv.core.ui.trDe("Vorschaubilder mit Ton"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Vorschau abspielen, wenn du bei einem OneTube-Video pausierst"),
                 checked = videoPreviews,
                 onToggle = {
                     videoPreviews = !videoPreviews
@@ -221,8 +221,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsToggleRow(
-                title = "Untertitel automatisch auswählen",
-                subtitle = "OneTube-Videos mit deinen bevorzugten Untertiteln starten, wenn verfügbar",
+                title = com.nuvio.tv.core.ui.trDe("Untertitel automatisch auswählen"),
+                subtitle = com.nuvio.tv.core.ui.trDe("OneTube-Videos mit deinen bevorzugten Untertiteln starten, wenn verfügbar"),
                 checked = autoSubtitles,
                 onToggle = {
                     autoSubtitles = !autoSubtitles
@@ -231,13 +231,13 @@ internal fun YouTubeSettingsContent(
             )
             SettingsActionRow(
                 title = "Inhaltsregion",
-                subtitle = "Das Land, dessen Videos in „Nachrichten“ und „Live“ erscheinen. Automatisch folgt diesem Gerät.",
+                subtitle = com.nuvio.tv.core.ui.trDe("Das Land, dessen Videos in „Nachrichten“ und „Live“ erscheinen. Automatisch folgt diesem Gerät."),
                 value = contentRegionLabel(contentRegion),
                 onClick = { showContentRegion = true }
             )
             SettingsActionRow(
-                title = "Poster pro Reihe",
-                subtitle = "Wie viele Videos in OneTube-Reihen und -Rastern nebeneinander passen",
+                title = com.nuvio.tv.core.ui.trDe("Poster pro Reihe"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Wie viele Videos in OneTube-Reihen und -Rastern nebeneinander passen"),
                 value = "$posterColumns",
                 onClick = {
                     posterColumns = if (posterColumns >= 5) 3 else posterColumns + 1
@@ -245,8 +245,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsToggleRow(
-                title = "Nächstes Video automatisch abspielen",
-                subtitle = "Wenn ein Video endet, ein ähnliches Video oder das nächste der Liste abspielen",
+                title = com.nuvio.tv.core.ui.trDe("Nächstes Video automatisch abspielen"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Wenn ein Video endet, ein ähnliches Video oder das nächste der Liste abspielen"),
                 checked = autoplay,
                 onToggle = {
                     autoplay = !autoplay
@@ -254,7 +254,7 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsActionRow(
-                title = "Gerätekompatibilität",
+                title = com.nuvio.tv.core.ui.trDe("Gerätekompatibilität"),
                 subtitle = YouTubeSettings.compatibilityDescription(context, compatibility),
                 value = YouTubeSettings.compatibilityLabel(context, compatibility),
                 onClick = {
@@ -270,8 +270,8 @@ internal fun YouTubeSettingsContent(
             SettingsActionRow(
                 title = "Videoformat",
                 subtitle = if (YouTubeSettings.compatibilityActive(context))
-                    "Auto nutzt auf diesem Gerät H.264 für flüssigere Wiedergabe. Wähle H.264, wenn das Video ruckelt."
-                else "Auto bevorzugt VP9, dann H.264 und nimmt AV1 zuletzt. Wähle H.264, wenn das Video ruckelt.",
+                    com.nuvio.tv.core.ui.trDe("Auto nutzt auf diesem Gerät H.264 für flüssigere Wiedergabe. Wähle H.264, wenn das Video ruckelt.")
+                else com.nuvio.tv.core.ui.trDe("Auto bevorzugt VP9, dann H.264 und nimmt AV1 zuletzt. Wähle H.264, wenn das Video ruckelt."),
                 value = YouTubeSettings.codecLabel(codec),
                 onClick = {
                     val before = compatibility
@@ -283,17 +283,17 @@ internal fun YouTubeSettingsContent(
                     if (before != "off" && compatibility == "off") {
                         Toast.makeText(
                             context,
-                            "Kompatibilitätsmodus aus für volle Codec-Qualität",
+                            com.nuvio.tv.core.ui.trDe("Kompatibilitätsmodus aus für volle Codec-Qualität"),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
                 }
             )
             SettingsActionRow(
-                title = "Standardqualität",
+                title = com.nuvio.tv.core.ui.trDe("Standardqualität"),
                 subtitle = if (quality <= 0 && YouTubeSettings.compatibilityActive(context))
-                    "Auto startet auf diesem Gerät derzeit mit ${YouTubeSettings.compatibilityMaxHeight(context)}p. Du kannst es weiterhin im Player ändern."
-                else "Die Videogröße, mit der gestartet wird. Du kannst sie weiterhin im Player ändern.",
+                    com.nuvio.tv.core.ui.tr("Auto currently starts at ${YouTubeSettings.compatibilityMaxHeight(context)}p on this device. You can still change it in the player.", "Auto startet auf diesem Gerät derzeit mit ${YouTubeSettings.compatibilityMaxHeight(context)}p. Du kannst es weiterhin im Player ändern.", "Samodejno se na tej napravi trenutno začne pri ${YouTubeSettings.compatibilityMaxHeight(context)}p. V predvajalniku jo lahko še vedno spremenite.", "Auto na ovom uređaju trenutno počinje na ${YouTubeSettings.compatibilityMaxHeight(context)}p. I dalje ga možeš promijeniti u playeru.", "Auto na ovom uređaju trenutačno počinje na ${YouTubeSettings.compatibilityMaxHeight(context)}p. I dalje ga možeš promijeniti u playeru.")
+                else com.nuvio.tv.core.ui.trDe("Die Videogröße, mit der gestartet wird. Du kannst sie weiterhin im Player ändern."),
                 value = YouTubeSettings.qualityLabel(quality),
                 onClick = {
                     val before = compatibility
@@ -306,21 +306,21 @@ internal fun YouTubeSettingsContent(
                         before != "off" && compatibility == "off" ->
                             Toast.makeText(
                                 context,
-                                "Kompatibilitätsmodus aus für höhere Qualität",
+                                com.nuvio.tv.core.ui.trDe("Kompatibilitätsmodus aus für höhere Qualität"),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         before == "off" && compatibility == "auto" && quality <= 0 ->
                             Toast.makeText(
                                 context,
-                                "Kompatibilitätsmodus wieder auf Automatisch",
+                                com.nuvio.tv.core.ui.trDe("Kompatibilitätsmodus wieder auf Automatisch"),
                                 Toast.LENGTH_SHORT,
                             ).show()
                     }
                 }
             )
             SettingsActionRow(
-                title = "Lautstärke-Anpassung",
-                subtitle = "Macht OneTube leiser oder lauter als die anderen Bereiche. Negativ ist leiser.",
+                title = com.nuvio.tv.core.ui.trDe("Lautstärke-Anpassung"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Macht OneTube leiser oder lauter als die anderen Bereiche. Negativ ist leiser."),
                 value = YouTubeSettings.volumeOffsetLabel(volumeOffset),
                 onClick = {
                     val choices = YouTubeSettings.volumeOffsetChoices
@@ -332,11 +332,11 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(
             title = "DeArrow",
-            subtitle = "Von der Community geschriebene Titel und Vorschaubilder statt Clickbait. Wirkt beim nächsten Laden einer Seite."
+            subtitle = com.nuvio.tv.core.ui.trDe("Von der Community geschriebene Titel und Vorschaubilder statt Clickbait. Wirkt beim nächsten Laden einer Seite.")
         ) {
             SettingsToggleRow(
-                title = "Bessere Titel",
-                subtitle = "Schlichte Titel, wo die Community einen geschrieben hat",
+                title = com.nuvio.tv.core.ui.trDe("Bessere Titel"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Schlichte Titel, wo die Community einen geschrieben hat"),
                 checked = deTitles,
                 onToggle = {
                     deTitles = !deTitles
@@ -344,8 +344,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsToggleRow(
-                title = "Bessere Vorschaubilder",
-                subtitle = "Vorschaubilder aus dem Video selbst",
+                title = com.nuvio.tv.core.ui.trDe("Bessere Vorschaubilder"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Vorschaubilder aus dem Video selbst"),
                 checked = deThumbs,
                 onToggle = {
                     deThumbs = !deThumbs
@@ -356,11 +356,11 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(
             title = stringResource(R.string.onetube_settings_feeds),
-            subtitle = "Dinge von der OneTube-Seite ausblenden. Der Verlauf zeigt immer alles, was du gesehen hast."
+            subtitle = com.nuvio.tv.core.ui.trDe("Dinge von der OneTube-Seite ausblenden. Der Verlauf zeigt immer alles, was du gesehen hast.")
         ) {
             SettingsToggleRow(
-                title = "Shorts ausblenden",
-                subtitle = "Kurze Hochformat-Videos",
+                title = com.nuvio.tv.core.ui.trDe("Shorts ausblenden"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Kurze Hochformat-Videos"),
                 checked = hideShorts,
                 onToggle = {
                     hideShorts = !hideShorts
@@ -368,8 +368,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsToggleRow(
-                title = "Gesehene Videos ausblenden",
-                subtitle = "Videos, die du größtenteils gesehen hast, auf diesem Gerät oder in deinem Konto",
+                title = com.nuvio.tv.core.ui.trDe("Gesehene Videos ausblenden"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Videos, die du größtenteils gesehen hast, auf diesem Gerät oder in deinem Konto"),
                 checked = hideWatched,
                 onToggle = {
                     hideWatched = !hideWatched
@@ -377,8 +377,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsToggleRow(
-                title = "Kommende Videos ausblenden",
-                subtitle = "Premieren und Streams, die noch nicht begonnen haben und noch nicht abgespielt werden können",
+                title = com.nuvio.tv.core.ui.trDe("Kommende Videos ausblenden"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Premieren und Streams, die noch nicht begonnen haben und noch nicht abgespielt werden können"),
                 checked = hideUpcoming,
                 onToggle = {
                     hideUpcoming = !hideUpcoming
@@ -388,14 +388,14 @@ internal fun YouTubeSettingsContent(
         }
 
         SettingsGroupCard(
-            title = "Ausgeblendete Wörter und Kanäle",
-            subtitle = "Videos mit diesen Wörtern im Titel oder Kanalnamen und diese Kanäle bleiben von der OneTube-Seite fern"
+            title = com.nuvio.tv.core.ui.trDe("Ausgeblendete Wörter und Kanäle"),
+            subtitle = com.nuvio.tv.core.ui.trDe("Videos mit diesen Wörtern im Titel oder Kanalnamen und diese Kanäle bleiben von der OneTube-Seite fern")
         ) {
             // The keyboard only opens once you choose to type, not when you scroll past the field.
             if (!addingWord) {
                 SettingsActionRow(
-                    title = "Wort oder Ausdruck hinzufügen",
-                    subtitle = "OK drücken, um eines einzugeben",
+                    title = com.nuvio.tv.core.ui.trDe("Wort oder Ausdruck hinzufügen"),
+                    subtitle = com.nuvio.tv.core.ui.trDe("OK drücken, um eines einzugeben"),
                     onClick = { addingWord = true }
                 )
             } else {
@@ -414,7 +414,7 @@ internal fun YouTubeSettingsContent(
                     value = newWord,
                     onValueChange = { newWord = it },
                     singleLine = true,
-                    label = { Text("Gib ein Wort oder einen Ausdruck ein und drücke dann Fertig") },
+                    label = { Text(com.nuvio.tv.core.ui.trDe("Gib ein Wort oder einen Ausdruck ein und drücke dann Fertig")) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
                         YouTubeSettings.addHiddenKeyword(context, newWord)
@@ -438,7 +438,7 @@ internal fun YouTubeSettingsContent(
             hiddenWords.forEach { word ->
                 SettingsActionRow(
                     title = word,
-                    subtitle = "OK drücken, um dieses Wort nicht mehr auszublenden",
+                    subtitle = com.nuvio.tv.core.ui.trDe("OK drücken, um dieses Wort nicht mehr auszublenden"),
                     onClick = {
                         YouTubeSettings.removeHiddenKeyword(context, word)
                         hiddenWords = YouTubeSettings.hiddenKeywords(context)
@@ -448,7 +448,7 @@ internal fun YouTubeSettingsContent(
             hiddenChannels.forEach { (id, name) ->
                 SettingsActionRow(
                     title = name,
-                    subtitle = "Ausgeblendeter Kanal. Zum erneuten Anzeigen OK drücken",
+                    subtitle = com.nuvio.tv.core.ui.trDe("Ausgeblendeter Kanal. Zum erneuten Anzeigen OK drücken"),
                     onClick = {
                         YouTubeSettings.unhideChannel(context, id)
                         hiddenChannels = YouTubeSettings.hiddenChannels(context)
@@ -457,7 +457,7 @@ internal fun YouTubeSettingsContent(
             }
             if (hiddenWords.isEmpty() && hiddenChannels.isEmpty()) {
                 Text(
-                    text = "Noch nichts ausgeblendet. Blende einen Kanal im OneTube-Bereich des Players aus.",
+                    text = com.nuvio.tv.core.ui.trDe("Noch nichts ausgeblendet. Blende einen Kanal im OneTube-Bereich des Players aus."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = NuvioTheme.colors.TextSecondary,
                     modifier = Modifier.padding(vertical = NuvioTheme.spacing.sm)
@@ -467,11 +467,11 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(
             title = stringResource(R.string.onetube_settings_tabs),
-            subtitle = "Wähle, welche Tabs oben auf der OneTube-Seite angezeigt werden"
+            subtitle = com.nuvio.tv.core.ui.trDe("Wähle, welche Tabs oben auf der OneTube-Seite angezeigt werden")
         ) {
             SettingsToggleRow(
-                title = "Auf dem zuletzt genutzten Tab öffnen",
-                subtitle = "Aus: die Seite öffnet immer auf dem ersten Tab",
+                title = com.nuvio.tv.core.ui.trDe("Auf dem zuletzt genutzten Tab öffnen"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Aus: die Seite öffnet immer auf dem ersten Tab"),
                 checked = rememberTab,
                 onToggle = {
                     rememberTab = !rememberTab
@@ -479,8 +479,8 @@ internal fun YouTubeSettingsContent(
                 }
             )
             SettingsActionRow(
-                title = "Reihenfolge ändern",
-                subtitle = "Wähle einen Tab und verschiebe ihn nach oben oder unten",
+                title = com.nuvio.tv.core.ui.trDe("Reihenfolge ändern"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Wähle einen Tab und verschiebe ihn nach oben oder unten"),
                 onClick = { reordering = true }
             )
             if (reordering) {
@@ -501,8 +501,8 @@ internal fun YouTubeSettingsContent(
                 SettingsToggleRow(
                     title = stringResource(tab.titleRes),
                     subtitle = when {
-                        onlyOneLeft -> "Mindestens ein Tab muss aktiv bleiben"
-                        tab.needsSignIn -> "Benötigt ein angemeldetes Konto"
+                        onlyOneLeft -> com.nuvio.tv.core.ui.trDe("Mindestens ein Tab muss aktiv bleiben")
+                        tab.needsSignIn -> com.nuvio.tv.core.ui.trDe("Benötigt ein angemeldetes Konto")
                         else -> null
                     },
                     checked = shown,
@@ -517,11 +517,11 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(
             title = stringResource(R.string.onetube_settings_sponsorblock),
-            subtitle = "Überspringt Teile von Videos, die Zuschauer markiert haben, etwa Werbeeinblendungen"
+            subtitle = com.nuvio.tv.core.ui.trDe("Überspringt Teile von Videos, die Zuschauer markiert haben, etwa Werbeeinblendungen")
         ) {
             SettingsToggleRow(
-                title = "Markierte Segmente überspringen",
-                subtitle = "Springt darüber hinweg und zeigt, was übersprungen wurde",
+                title = com.nuvio.tv.core.ui.trDe("Markierte Segmente überspringen"),
+                subtitle = com.nuvio.tv.core.ui.trDe("Springt darüber hinweg und zeigt, was übersprungen wurde"),
                 checked = sponsorOn,
                 onToggle = {
                     sponsorOn = !sponsorOn
@@ -530,8 +530,8 @@ internal fun YouTubeSettingsContent(
             )
             if (sponsorOn) {
                 SettingsToggleRow(
-                    title = "Vor dem Überspringen fragen",
-                    subtitle = "Zeigt eine Karte, wenn ein markierter Abschnitt beginnt; mit OK überspringen",
+                    title = com.nuvio.tv.core.ui.trDe("Vor dem Überspringen fragen"),
+                    subtitle = com.nuvio.tv.core.ui.trDe("Zeigt eine Karte, wenn ein markierter Abschnitt beginnt; mit OK überspringen"),
                     checked = sponsorAsk,
                     onToggle = {
                         sponsorAsk = !sponsorAsk
@@ -539,7 +539,7 @@ internal fun YouTubeSettingsContent(
                     }
                 )
                 SettingsToggleRow(
-                    title = "Hinweis beim Überspringen anzeigen",
+                    title = com.nuvio.tv.core.ui.trDe("Hinweis beim Überspringen anzeigen"),
                     subtitle = "A short message such as \"Skipped: Sponsor\"",
                     checked = sponsorNotice,
                     onToggle = {
@@ -568,7 +568,7 @@ internal fun YouTubeSettingsContent(
     if (showContentRegion) {
         SettingsSingleChoiceDialog(
             title = "Inhaltsregion",
-            subtitle = "Videos welches Landes in „Nachrichten“ und „Live“ erscheinen",
+            subtitle = com.nuvio.tv.core.ui.trDe("Videos welches Landes in „Nachrichten“ und „Live“ erscheinen"),
             options = contentRegionChoices(),
             selectedValue = contentRegion,
             onOptionSelected = { region ->
@@ -583,7 +583,7 @@ internal fun YouTubeSettingsContent(
 }
 
 private fun contentRegionChoices(): List<SettingsPickerOption<String>> =
-    (listOf(SettingsPickerOption("", "Automatisch (Gerät)")) +
+    (listOf(SettingsPickerOption("", com.nuvio.tv.core.ui.trDe("Automatisch (Gerät)"))) +
         Locale.getISOCountries()
             .map { code ->
                 SettingsPickerOption(code, runCatching {
@@ -593,7 +593,7 @@ private fun contentRegionChoices(): List<SettingsPickerOption<String>> =
         .sortedBy { it.title }
 
 private fun contentRegionLabel(region: String): String =
-    if (region.isBlank()) "Automatisch"
+    if (region.isBlank()) com.nuvio.tv.core.ui.trDe("Automatisch")
     else runCatching {
         Locale.Builder().setRegion(region).build().getDisplayCountry(Locale.getDefault())
     }.getOrNull()?.takeIf { it.isNotBlank() } ?: region

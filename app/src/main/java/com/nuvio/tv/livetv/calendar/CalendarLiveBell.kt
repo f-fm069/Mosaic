@@ -72,12 +72,12 @@ fun rememberLiveBell(program: EpgProgram?, channel: LiveChannel?): LiveBell? {
     if (movie && program.stopMs <= System.currentTimeMillis()) return null
     val on = follows.let { repo.isLiveBellOn(title, program, channel) }
     val label = when {
-        movie && on -> "Diesen Film aus dem Kalender nehmen"
-        movie -> "Glocke läuten: diesen Film in den Kalender setzen"
-        on -> "Glocke für diese Serie ausschalten"
-        else -> "Glocke läuten: dieser Serie folgen"
+        movie && on -> com.nuvio.tv.core.ui.trDe("Diesen Film aus dem Kalender nehmen")
+        movie -> com.nuvio.tv.core.ui.trDe("Glocke läuten: diesen Film in den Kalender setzen")
+        on -> com.nuvio.tv.core.ui.trDe("Glocke für diese Serie ausschalten")
+        else -> com.nuvio.tv.core.ui.trDe("Glocke läuten: dieser Serie folgen")
     }
-    return LiveBell(on = on, label = label, value = if (on) "An" else "Aus", isMovie = movie) {
+    return LiveBell(on = on, label = label, value = if (on) "An" else com.nuvio.tv.core.ui.trDe("Aus"), isMovie = movie) {
         scope.launch { LiveTvNotice.show(repo.toggleLiveBell(title, program, channel)) }
     }
 }

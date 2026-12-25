@@ -53,11 +53,11 @@ internal data class YouTubeDeviceProfile(
     /** A short explanation for the settings screen and diagnostics. */
     val reason: String
         get() = when {
-            !hasHardwareAvc -> "Eingeschränkte Hardware-Dekodierung"
-            !hasHardwareVp9 -> "Kein Hardware-VP9-Decoder"
+            !hasHardwareAvc -> com.nuvio.tv.core.ui.trDe("Eingeschränkte Hardware-Dekodierung")
+            !hasHardwareVp9 -> com.nuvio.tv.core.ui.trDe("Kein Hardware-VP9-Decoder")
             maxVp9Height != null && maxVp9Height < 1080 -> "VP9 limited to ${maxVp9Height}p"
             lowRamDevice || totalRamBytes in 1L..ONE_AND_HALF_GB -> "Low memory"
-            else -> "Volle Hardware-Dekodierung"
+            else -> com.nuvio.tv.core.ui.trDe("Volle Hardware-Dekodierung")
         }
 }
 

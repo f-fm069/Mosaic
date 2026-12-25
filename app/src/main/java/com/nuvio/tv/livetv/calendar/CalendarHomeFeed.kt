@@ -106,7 +106,7 @@ object CalendarHomeFeed {
                     videoId = e.contentId,
                     season = null,
                     episode = null,
-                    episodeTitle = appContext?.withAppLocale()?.getString(R.string.iptv_cal_out_home) ?: "Zum Ansehen zu Hause verfügbar",
+                    episodeTitle = appContext?.withAppLocale()?.getString(R.string.iptv_cal_out_home) ?: com.nuvio.tv.core.ui.trDe("Zum Ansehen zu Hause verfügbar"),
                     position = 0L,
                     duration = 0L,
                     lastWatched = at,
@@ -161,9 +161,9 @@ object CalendarHomeFeed {
         val g = e.guide ?: return null
         val now = System.currentTimeMillis()
         return when {
-            now in g.startMs until g.stopMs -> "On ${g.channelName} now"
+            now in g.startMs until g.stopMs -> com.nuvio.tv.core.ui.tr("On ${g.channelName} now", "Jetzt auf ${g.channelName}", "Zdaj na ${g.channelName}", "Sada na ${g.channelName}", "Sada na ${g.channelName}")
             aired -> null
-            g.startMs > now -> "Auf ${g.channelName} " +
+            g.startMs > now -> com.nuvio.tv.core.ui.tr("On ${g.channelName} ", "Auf ${g.channelName} ", "Na ${g.channelName} ", "Na ${g.channelName} ", "Na ${g.channelName} ") +
                 DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(g.startMs).atZone(ZoneId.systemDefault()))
             else -> null
         }

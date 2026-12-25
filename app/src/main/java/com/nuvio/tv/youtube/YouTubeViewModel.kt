@@ -777,7 +777,7 @@ class YouTubeViewModel @Inject constructor(
                 if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
             }
         }
-        throw last ?: IllegalStateException("Keine Antwort von OneTube")
+        throw last ?: IllegalStateException(com.nuvio.tv.core.ui.trDe("Keine Antwort von OneTube"))
     }
 
     private sealed interface Feed {
@@ -1041,7 +1041,7 @@ class YouTubeViewModel @Inject constructor(
                 } else {
                     current.copy(
                         busy = false,
-                        message = if (ok) "Gespeichert unter $trimmed" else "Die Playlist konnte nicht erstellt werden."
+                        message = if (ok) com.nuvio.tv.core.ui.tr("Saved as $trimmed", "Gespeichert unter $trimmed", "Shranjeno kot $trimmed", "Sačuvano kao $trimmed", "Spremljeno kao $trimmed") else com.nuvio.tv.core.ui.trDe("Die Playlist konnte nicht erstellt werden.")
                     )
                 }
             }

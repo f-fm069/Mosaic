@@ -185,7 +185,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit, onOpenIntegrations: () -> 
                     SettingsSelector(
                         title = stringResource(R.string.music_settings_autoplay),
                         detail = stringResource(R.string.music_settings_detail_radio),
-                        options = listOf("Aus", "An"),
+                        options = listOf(com.nuvio.tv.core.ui.trDe("Aus"), com.nuvio.tv.core.ui.trDe("An")),
                         selectedIndex = if (autoplay) 1 else 0,
                         onSelect = { MusicPlayer.setAutoplay(it == 1) }
                     )
@@ -226,7 +226,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit, onOpenIntegrations: () -> 
                     SettingsSelector(
                         title = stringResource(R.string.music_settings_track_transition),
                         detail = stringResource(R.string.music_settings_detail_gapless),
-                        options = listOf("Lückenlos", "Überblenden 2 s", "Überblenden 4 s"),
+                        options = listOf(com.nuvio.tv.core.ui.trDe("Lückenlos"), com.nuvio.tv.core.ui.trDe("Überblenden 2 s"), com.nuvio.tv.core.ui.trDe("Überblenden 4 s")),
                         selectedIndex = when (fadeSeconds) {
                             2 -> 1
                             4 -> 2
@@ -241,7 +241,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit, onOpenIntegrations: () -> 
                     SettingsSelector(
                         title = stringResource(R.string.music_settings_skip_silence),
                         detail = stringResource(R.string.music_settings_detail_skip_silence),
-                        options = listOf("Aus", "An"),
+                        options = listOf(com.nuvio.tv.core.ui.trDe("Aus"), com.nuvio.tv.core.ui.trDe("An")),
                         selectedIndex = if (skipSilence) 1 else 0,
                         onSelect = { MusicPlayer.setSkipSilence(it == 1) }
                     )
@@ -306,7 +306,7 @@ internal fun MusicSettingsScreen(onClose: () -> Unit, onOpenIntegrations: () -> 
                         } else {
                             stringResource(R.string.music_settings_downloads_mobile)
                         },
-                        options = listOf("Aus", "An"),
+                        options = listOf(com.nuvio.tv.core.ui.trDe("Aus"), com.nuvio.tv.core.ui.trDe("An")),
                         selectedIndex = if (wifiOnlyDownloads) 1 else 0,
                         onSelect = { MusicSettings.setWifiOnlyDownloads(it == 1) }
                     )

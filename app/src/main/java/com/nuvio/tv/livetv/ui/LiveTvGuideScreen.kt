@@ -256,7 +256,7 @@ private fun LiveTvGuideScreenBody(
     LaunchedEffect(fullscreen) {
         runCatching {
             androidx.metrics.performance.PerformanceMetricsState.getHolderForHierarchy(perfView).state
-                ?.putState("LiveTv", if (fullscreen) "Live TV im Vollbild" else "Live-TV-Programmführer")
+                ?.putState("LiveTv", if (fullscreen) com.nuvio.tv.core.ui.trDe("Live TV im Vollbild") else com.nuvio.tv.core.ui.trDe("Live-TV-Programmführer"))
         }
     }
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -1309,7 +1309,7 @@ private fun LiveTvGuideScreenBody(
             else -> false
         }
     }
-    FrameMeter("Programmführer")
+    FrameMeter(com.nuvio.tv.core.ui.trDe("Programmführer"))
     androidx.compose.runtime.CompositionLocalProvider(
         LocalShowDetails provides { key, p -> viewModel.details(key, p) },
         LocalChannelAbout provides { ch, title -> viewModel.channelAbout(ch, title) }
@@ -1436,7 +1436,7 @@ private fun LiveTvGuideScreenBody(
                 val groupsDensity = androidx.compose.ui.platform.LocalDensity.current
                 val groupsFitWidth = remember(ui.groups, groupsFullWidth, settings.showGroupCounts, playlistNames) {
                     val fontSize = (14f * guideScale(settings)).sp
-                    val longest = ui.groups.map { it.title }.plus("Suche").maxOfOrNull { t ->
+                    val longest = ui.groups.map { it.title }.plus(com.nuvio.tv.core.ui.trDe("Suche")).maxOfOrNull { t ->
                         groupsTextMeasurer.measure(
                             text = t,
                             style = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = FontWeight.SemiBold),
@@ -3111,10 +3111,10 @@ private fun GuideHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (small) 116.dp else 176.dp)
-            // Mosaic 0.29: on the grid lines (one gap to the rail, top and right); 6 dp below + the
-            // group frame's 6 dp reach = one gap between the two.
-            .padding(start = com.nuvio.tv.core.ui.MosaicGap, end = com.nuvio.tv.core.ui.MosaicGap, top = com.nuvio.tv.core.ui.MosaicGap, bottom = 6.dp)
+            .height(if (small) 128.dp else 188.dp) // 0.29.1: +12 dp for the gap below, the panel keeps its size
+            // Mosaic 0.29.1: on the grid lines (one gap to the rail, top and right). Below: one gap
+            // plus the group frame's reach, so the frame sits one gap under this panel.
+            .padding(start = com.nuvio.tv.core.ui.MosaicGap, end = com.nuvio.tv.core.ui.MosaicGap, top = com.nuvio.tv.core.ui.MosaicGap, bottom = com.nuvio.tv.core.ui.MosaicFramedStart)
             .onGloballyPositioned { onGlassBounds(it.boundsInRoot()) }
             .glass(guideInfoGlass(settings.guideInfoBackground), RoundedCornerShape(if (small) 16.dp else 20.dp))
             .padding(horizontal = 18.dp, vertical = if (small) 8.dp else 14.dp),
@@ -4464,7 +4464,7 @@ private fun ChannelContextMenu(
     onSeriesNew: (EpgProgram) -> Unit = {},
     /** The show on now can be restarted (catch-up channel). */
     canRestart: Boolean = false,
-    restartLabel: String = "Von Anfang an ansehen",
+    restartLabel: String = com.nuvio.tv.core.ui.trDe("Von Anfang an ansehen"),
     onRestart: () -> Unit = {},
     /** Record a time you pick (channels with no listings: PPV events…). */
     onScheduleRecording: () -> Unit = {},

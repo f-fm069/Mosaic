@@ -95,11 +95,11 @@ internal object LiveCaptions {
     }
 
     fun label(kind: String): String = when (kind) {
-        CC1 -> "Untertitel für Hörgeschädigte"
-        CC2 -> "Untertitel für Hörgeschädigte (CC2)"
-        CC3 -> "Untertitel für Hörgeschädigte (CC3)"
-        CC4 -> "Untertitel für Hörgeschädigte (CC4)"
-        else -> "Untertitel für Hörgeschädigte (digital)"
+        CC1 -> com.nuvio.tv.core.ui.trDe("Untertitel für Hörgeschädigte")
+        CC2 -> com.nuvio.tv.core.ui.trDe("Untertitel für Hörgeschädigte (CC2)")
+        CC3 -> com.nuvio.tv.core.ui.trDe("Untertitel für Hörgeschädigte (CC3)")
+        CC4 -> com.nuvio.tv.core.ui.trDe("Untertitel für Hörgeschädigte (CC4)")
+        else -> com.nuvio.tv.core.ui.trDe("Untertitel für Hörgeschädigte (digital)")
     }
 
     /** Short names for Stream Info: "CC1, Digital". */

@@ -84,8 +84,8 @@ class CalendarViewModel @Inject constructor(
                 when {
                     f.isAiring && on -> "${f.name} is on your Calendar"
                     f.isAiring -> "${f.name} taken off your Calendar"
-                    on -> "Glocke an: neue Folgen von ${f.name} erscheinen auf der Startseite und im Kalender"
-                    else -> "Glocke für ${f.name} ausgeschaltet"
+                    on -> com.nuvio.tv.core.ui.tr("Bell on: new episodes of ${f.name} appear on the home page and in the calendar", "Glocke an: neue Folgen von ${f.name} erscheinen auf der Startseite und im Kalender", "Zvonec vklopljen: nove epizode serije ${f.name} se prikažejo na začetni strani in v koledarju", "Zvono uključeno: nove epizode serije ${f.name} pojavljuju se na početnoj i u kalendaru", "Zvono uključeno: nove epizode serije ${f.name} pojavljuju se na početnoj i u kalendaru")
+                    else -> com.nuvio.tv.core.ui.tr("Bell off for ${f.name}", "Glocke für ${f.name} ausgeschaltet", "Zvonec za ${f.name} izklopljen", "Zvono za ${f.name} isključeno", "Zvono za ${f.name} isključeno")
                 }
             )
         }
@@ -183,7 +183,7 @@ class CalendarViewModel @Inject constructor(
     suspend fun fresh(e: CalendarEntry): CalendarEntry = repo.rematch(e)
 
     fun forgetSaved(pickKey: String) {
-        viewModelScope.launch { repo.forgetSaved(pickKey); LiveTvNotice.show("Vergessen: der Kalender findet den Kanal wieder selbst") }
+        viewModelScope.launch { repo.forgetSaved(pickKey); LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Vergessen: der Kalender findet den Kanal wieder selbst")) }
     }
 
     fun setOkAction(action: String) {

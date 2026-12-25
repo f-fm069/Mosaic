@@ -69,7 +69,7 @@ object StreamQualityRank {
                 .thenByDescending { facts[it].size ?: -1L }
                 .thenByDescending { mkv[it] }
         )
-        return Order(sorted, streams.indices.filterTo(HashSet()) { it !in kept })
+        return Order(mosaicOnDemandOrder(streams, sorted), streams.indices.filterTo(HashSet()) { it !in kept })
     }
 
     /** A Dolby Vision-only link on a screen without Dolby Vision goes to the bottom; the rest is scored by [DeviceMatchScore]. */
@@ -79,5 +79,21 @@ object StreamQualityRank {
     private fun isMkv(stream: Stream): Boolean {
         val text = listOfNotNull(stream.behaviorHints?.filename, stream.url, stream.name, stream.title).joinToString(" ")
         return MKV.containsMatchIn(text)
+    }
+
+    /**
+     * Mosaic 0.29.1: your provider's copies keep their places in the ranking, but among themselves
+     * go in the order On Demand chose (the copy you opened or watched last, then your languages),
+     * so "Best match", Play best and the next episode don't pick a copy in another language just
+     * because it is a little sharper.
+     */
+    private fun mosaicOnDemandOrder(streams: List<Stream>, sorted: List<Int>): List<Int> {
+        val group = com.nuvio.tv.livetv.ondemand.OnDemandStreams.GROUP_NAME
+        val slots = sorted.indices.filter { streams[sorted[it]].addonName == group }
+        if (slots.size < 2) return sorted
+        val out = sorted.toMutableList()
+        val mine = slots.map { sorted[it] }.sortedBy { com.nuvio.tv.livetv.ondemand.OnDemandStreams.preferenceRank(streams[it]) }
+        slots.forEachIndexed { k, slot -> out[slot] = mine[k] }
+        return out
     }
 }

@@ -650,7 +650,7 @@ fun OnDemandHomeScreen(
             title = stringResource(R.string.iptv_od_fix_poster),
             initial = OnDemandDatabase.displayTitle(item.name) + (item.year?.let { " ($it)" } ?: ""),
             hint = stringResource(R.string.iptv_od_fix_poster_hint),
-            confirmLabel = "Speichern",
+            confirmLabel = com.nuvio.tv.core.ui.trDe("Speichern"),
             onDismiss = { fixFor = null },
             onConfirm = { text ->
                 fixFor = null

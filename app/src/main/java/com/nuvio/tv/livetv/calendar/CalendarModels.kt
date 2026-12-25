@@ -86,14 +86,14 @@ enum class CalendarKind { EPISODE, MOVIE,
 
 /** Tags beside an entry. */
 enum class CalendarTag(val label: String) {
-    NEW("Neu"),
+    NEW(com.nuvio.tv.core.ui.trDe("Neu")),
     SERIES_PREMIERE("Serienpremiere"),
     SEASON_PREMIERE("Staffelpremiere"),
     SEASON_FINALE("Staffelfinale"),
     SERIES_FINALE("Serienfinale"),
-    IN_THEATERS("Im Kino"),
-    AT_HOME("Zu Hause"),
-    ON_DISC("Auf Disc"),
+    IN_THEATERS(com.nuvio.tv.core.ui.trDe("Im Kino")),
+    AT_HOME(com.nuvio.tv.core.ui.trDe("Zu Hause")),
+    ON_DISC(com.nuvio.tv.core.ui.trDe("Auf Disc")),
     ON_TV("On TV")
 }
 
@@ -319,10 +319,10 @@ object SideMenuPages {
         HOME, LIVE_TV, MOVIES, SERIES, SPORTS, YOUTUBE, SEARCH, DISCOVER, LIBRARY, CALENDAR, RECORDINGS
     )
 
-    val NAMES = mapOf(
-        HOME to "Startseite", SEARCH to "Suche", LIBRARY to "Bibliothek", CALENDAR to "Kalender", LIVE_TV to "Live TV",
-        SPORTS to "Sport", MOVIES to "Filme", SERIES to "Serien", DISCOVER to "Entdecken", RECORDINGS to "Aufnahmen",
-        YOUTUBE to "OneTube", MUSIC to "Musik", CURIO to "Curio"
+    val NAMES get() = mapOf(
+        HOME to com.nuvio.tv.core.ui.trDe("Startseite"), SEARCH to com.nuvio.tv.core.ui.trDe("Suche"), LIBRARY to com.nuvio.tv.core.ui.trDe("Bibliothek"), CALENDAR to com.nuvio.tv.core.ui.trDe("Kalender"), LIVE_TV to "Live TV",
+        SPORTS to com.nuvio.tv.core.ui.trDe("Sport"), MOVIES to com.nuvio.tv.core.ui.trDe("Filme"), SERIES to com.nuvio.tv.core.ui.trDe("Serien"), DISCOVER to com.nuvio.tv.core.ui.trDe("Entdecken"), RECORDINGS to com.nuvio.tv.core.ui.trDe("Aufnahmen"),
+        YOUTUBE to "OneTube", MUSIC to com.nuvio.tv.core.ui.trDe("Musik"), CURIO to "Curio"
     )
 
     /** The order as saved, with any page it doesn't mention in its usual place. */

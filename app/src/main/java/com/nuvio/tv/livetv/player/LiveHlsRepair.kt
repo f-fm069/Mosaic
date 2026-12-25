@@ -37,7 +37,7 @@ internal class LenientHlsPlaylistParserFactory : HlsPlaylistParserFactory {
             val bytes = HlsRepair.readPlaylist(input)
                 ?: throw ParserException.createForMalformedManifest("Not a playlist (too big: a stream sent on a playlist link?)", null)
             val text = HlsRepair.fix(bytes)
-                ?: throw ParserException.createForMalformedManifest("Keine Playlist (kein #EXTM3U)", null)
+                ?: throw ParserException.createForMalformedManifest(com.nuvio.tv.core.ui.trDe("Keine Playlist (kein #EXTM3U)"), null)
             parser.parse(uri, ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
         }
 

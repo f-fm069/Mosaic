@@ -2968,7 +2968,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
         if (networks.isEmpty() && teams.isEmpty() && league?.kind != LeagueKind.EVENT) {
             LaunchedEffect(pick.key) {
                 viewModel.repo.pickChannel(ev, pick.key)
-                LiveTvNotice.show("Gespeichert: ${ev.title} auf ${pick.name}")
+                LiveTvNotice.show(com.nuvio.tv.core.ui.tr("Saved: ${ev.title} on ${pick.name}", "Gespeichert: ${ev.title} auf ${pick.name}", "Shranjeno: ${ev.title} na ${pick.name}", "Sačuvano: ${ev.title} na ${pick.name}", "Spremljeno: ${ev.title} na ${pick.name}"))
                 onDismiss()
             }
             return
@@ -2978,7 +2978,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             LiveText("Use ${pick.name} for more games?", size = 18.sp, weight = FontWeight.Bold, maxLines = 2)
             LiveText(
                 (if (networks.isNotEmpty()) "${ev.title} is on ${networks.joinToString(", ")}. " else "") +
-                    "Wähle einen Sender oder ein Team, und deren Spiele nutzen ab jetzt ebenfalls ${pick.name} (zum Beispiel den eigenen Kanal eines Teams).",
+                    com.nuvio.tv.core.ui.tr("Choose a broadcaster or a team, and their games will use ${pick.name} from now on too (for example a team's own channel).", "Wähle einen Sender oder ein Team, und deren Spiele nutzen ab jetzt ebenfalls ${pick.name} (zum Beispiel den eigenen Kanal eines Teams).", "Izberite postajo ali ekipo in njune tekme bodo od zdaj prav tako uporabljale ${pick.name} (na primer lastni kanal ekipe).", "Odaberi TV kuću ili tim, i njihove utakmice od sada će također koristiti ${pick.name} (na primjer vlastiti kanal tima).", "Odaberi TV kuću ili momčad, i njihove utakmice od sada će također koristiti ${pick.name} (na primjer vlastiti kanal momčadi)."),
                 color = SportsLook.Dim, size = 12.sp, maxLines = 3
             )
             Spacer(Modifier.height(10.dp))
@@ -2987,7 +2987,7 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             networks.distinctBy { SportsMatcher.networkKey(it) }.take(6).forEach { n ->
                 SportsMenuRow("Yes, every $n game", firstMod()) {
                     viewModel.repo.pickChannel(ev, pick.key, forNetwork = n)
-                    LiveTvNotice.show("Gespeichert: $n Spiele nutzen ${pick.name}")
+                    LiveTvNotice.show(com.nuvio.tv.core.ui.tr("Saved: $n games use ${pick.name}", "Gespeichert: $n Spiele nutzen ${pick.name}", "Shranjeno: $n tekem uporablja ${pick.name}", "Sačuvano: $n utakmica koristi ${pick.name}", "Spremljeno: $n utakmica koristi ${pick.name}"))
                     onDismiss()
                 }
             }
@@ -2995,20 +2995,20 @@ private fun FixChannelDialog(ev: SportsEvent, matches: List<ChannelMatch>, hideS
             if (league?.kind == LeagueKind.EVENT) {
                 SportsMenuRow("Yes, every ${league.name} event", firstMod()) {
                     viewModel.repo.pickChannel(ev, pick.key, forLeague = true)
-                    LiveTvNotice.show("Gespeichert: ${league.name}-Events nutzen ${pick.name}")
+                    LiveTvNotice.show(com.nuvio.tv.core.ui.tr("Saved: ${league.name} events use ${pick.name}", "Gespeichert: ${league.name}-Events nutzen ${pick.name}", "Shranjeno: dogodki ${league.name} uporabljajo ${pick.name}", "Sačuvano: događaji ${league.name} koriste ${pick.name}", "Spremljeno: događaji ${league.name} koriste ${pick.name}"))
                     onDismiss()
                 }
             }
             teams.forEach { t ->
                 SportsMenuRow("Yes, every ${t.name} game", firstMod()) {
                     viewModel.repo.pickChannel(ev, pick.key, forTeam = t)
-                    LiveTvNotice.show("Gespeichert: ${t.name}-Spiele nutzen ${pick.name}")
+                    LiveTvNotice.show(com.nuvio.tv.core.ui.tr("Saved: ${t.name} games use ${pick.name}", "Gespeichert: ${t.name}-Spiele nutzen ${pick.name}", "Shranjeno: tekme ${t.name} uporabljajo ${pick.name}", "Sačuvano: utakmice ${t.name} koriste ${pick.name}", "Spremljeno: utakmice ${t.name} koriste ${pick.name}"))
                     onDismiss()
                 }
             }
             SportsMenuRow(com.nuvio.tv.core.ui.str(com.nuvio.tv.R.string.iptv_sports_just_this_game, "Just this game"), firstMod()) {
                 viewModel.repo.pickChannel(ev, pick.key)
-                LiveTvNotice.show("Gespeichert: ${ev.title} auf ${pick.name}")
+                LiveTvNotice.show(com.nuvio.tv.core.ui.tr("Saved: ${ev.title} on ${pick.name}", "Gespeichert: ${ev.title} auf ${pick.name}", "Shranjeno: ${ev.title} na ${pick.name}", "Sačuvano: ${ev.title} na ${pick.name}", "Spremljeno: ${ev.title} na ${pick.name}"))
                 onDismiss()
             }
         }

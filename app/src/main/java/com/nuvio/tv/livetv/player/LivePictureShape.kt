@@ -19,9 +19,9 @@ enum class PictureShape(val label: String) {
     /** Trust the flag, except on full-HD and HD widths, where it's almost always a mistake. */
     AUTO("Auto"),
     /** Always draw pixels square: 1920×800 shows as 2.40:1. */
-    REAL("Echte Größe verwenden"),
+    REAL(com.nuvio.tv.core.ui.trDe("Echte Größe verwenden")),
     /** Always follow the stream's flag, as before. */
-    STREAM("Form des Streams verwenden");
+    STREAM(com.nuvio.tv.core.ui.trDe("Form des Streams verwenden"));
 
     companion object {
         fun of(name: String?): PictureShape = entries.firstOrNull { it.name == name } ?: AUTO

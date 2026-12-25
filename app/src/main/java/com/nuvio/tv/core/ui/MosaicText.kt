@@ -22,6 +22,22 @@ fun tr(en: String, de: String, sl: String, bs: String, hr: String): String = whe
     else -> en
 }
 
+/**
+ * Mosaic 0.29.1: a text that was written in German only (settings pages, calendar, sports, Live TV
+ * messages), in the app's language: German, English, Slovenian, Bosnian or Croatian.
+ */
+fun trDe(de: String): String {
+    val lang = mosaicUiLanguage()
+    if (lang == "de") return de
+    val t = MosaicTrGerman[de] ?: return de
+    return when (lang) {
+        "sl" -> t[1]
+        "bs" -> t[2]
+        "hr" -> t[3]
+        else -> t[0]
+    }
+}
+
 private fun slavicIndex(lang: String): Int = when (lang) {
     "sl" -> 0
     "hr" -> 2

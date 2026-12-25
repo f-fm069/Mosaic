@@ -527,6 +527,8 @@ fun StreamScreen(
                             pendingDownloadInfo = playbackInfo
                         } else {
                             viewModel.persistBingeGroupForStream(stream)
+                            // 0.29.1: Continue and the next episode use the same copy of yours (its language).
+                            com.nuvio.tv.livetv.ondemand.OnDemandStreams.rememberPlayed(context, stream)
                             pendingRestoreOnResume = true
                             routePlayback(playbackInfo)
                             viewModel.onEvent(StreamScreenEvent.OnAutoPlayConsumed)
@@ -1826,7 +1828,7 @@ private fun StreamCard(
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
 
                     Text(
-                        text = stream.addonName,
+                        text = com.nuvio.tv.livetv.ondemand.OnDemandStreams.displayName(stream.addonName),
                         style = MaterialTheme.typography.labelSmall.copy(
                             textDirection = stream.addonName.contentTextDirection()
                         ),

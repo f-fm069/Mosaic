@@ -655,7 +655,7 @@ class CalendarRepository @Inject constructor(
                     background = null,
                     airMs = ev.startMs.takeIf { ev.hasTime },
                     day = d,
-                    note = if (multi) "Tag ${days.indexOf(d) + 1} von ${days.size}" else null,
+                    note = if (multi) com.nuvio.tv.core.ui.tr("Day ${days.indexOf(d) + 1} of ${days.size}", "Tag ${days.indexOf(d) + 1} von ${days.size}", "Dan ${days.indexOf(d) + 1} od ${days.size}", "Dan ${days.indexOf(d) + 1} od ${days.size}", "Dan ${days.indexOf(d) + 1} od ${days.size}") else null,
                     network = ev.broadcasts.firstOrNull() ?: league?.short,
                     reasons = setOf(CalendarReason.TEAM),
                     runtimeMin = ((end - ev.startMs) / 60_000L).toInt().takeIf { it > 0 },
@@ -798,13 +798,13 @@ class CalendarRepository @Inject constructor(
         )
         val home = dates.digital
         dates.theater?.takeIf { !it.isBefore(from) && !it.isAfter(to) }?.let { t ->
-            out += entry(t, CalendarTag.IN_THEATERS, home?.let { "Zu Hause ${fmt(it)}" } ?: "Noch nicht zum Ansehen zu Hause verfügbar")
+            out += entry(t, CalendarTag.IN_THEATERS, home?.let { com.nuvio.tv.core.ui.tr("At home ${fmt(it)}", "Zu Hause ${fmt(it)}", "Doma ${fmt(it)}", "Kod kuće ${fmt(it)}", "Kod kuće ${fmt(it)}") } ?: com.nuvio.tv.core.ui.trDe("Noch nicht zum Ansehen zu Hause verfügbar"))
         }
         home?.takeIf { !it.isBefore(from) && !it.isAfter(to) }?.let { h ->
-            out += entry(h, CalendarTag.AT_HOME, dates.theater?.let { "Im Kino ${fmt(it)}" })
+            out += entry(h, CalendarTag.AT_HOME, dates.theater?.let { com.nuvio.tv.core.ui.tr("In cinemas ${fmt(it)}", "Im Kino ${fmt(it)}", "V kinu ${fmt(it)}", "U kinu ${fmt(it)}", "U kinu ${fmt(it)}") })
         }
         if (home == null) dates.disc?.takeIf { !it.isBefore(from) && !it.isAfter(to) }?.let { b ->
-            out += entry(b, CalendarTag.ON_DISC, dates.theater?.let { "Im Kino ${fmt(it)}" })
+            out += entry(b, CalendarTag.ON_DISC, dates.theater?.let { com.nuvio.tv.core.ui.tr("In cinemas ${fmt(it)}", "Im Kino ${fmt(it)}", "V kinu ${fmt(it)}", "U kinu ${fmt(it)}", "U kinu ${fmt(it)}") })
         }
         return out
     }
@@ -828,7 +828,7 @@ class CalendarRepository @Inject constructor(
                 sources.airingOn(day, s.calendarCountry.ifBlank { "US" }, s.calendarJapanAnime)
             }.getOrNull()
             if (list == null) {
-                _airing.value = AiringToday(day, emptyList(), false, "Die heutigen Sendungen konnten nicht geladen werden. Prüfe deine Verbindung.")
+                _airing.value = AiringToday(day, emptyList(), false, com.nuvio.tv.core.ui.trDe("Die heutigen Sendungen konnten nicht geladen werden. Prüfe deine Verbindung."))
                 return@launch
             }
             val followed = follows.value.flatMap { listOfNotNull(it.id, it.imdbId) }.toSet()
@@ -996,7 +996,7 @@ class CalendarRepository @Inject constructor(
         showChannel(e.contentId)?.let { return "Using ${name(it)} for ${e.title} (you set it)" to showPickKey(e.contentId) }
         val k = pickKey(e.network) ?: return null
         val v = channelPicks.value[k] ?: return null
-        return "Immer ${name(v)} für ${e.network}" to k
+        return com.nuvio.tv.core.ui.tr("Always ${name(v)} for ${e.network}", "Immer ${name(v)} für ${e.network}", "Vedno ${name(v)} za ${e.network}", "Uvijek ${name(v)} za ${e.network}", "Uvijek ${name(v)} za ${e.network}") to k
     }
 
     /** A channel you told the Calendar to use: for a network ("Comedy Central"), or for one show. */
@@ -1255,7 +1255,7 @@ class CalendarRepository @Inject constructor(
         val ch = liveRepo.channels.value.firstOrNull { it.key == hit.channelKey } ?: return "That channel is no longer in your playlist"
         if (isRecording(hit)) {
             scheduler.cancel(hit.channelKey, hit.startMs)
-            return "Aufnahme abgebrochen"
+            return com.nuvio.tv.core.ui.trDe("Aufnahme abgebrochen")
         }
         // Moving it to another channel: the same episode isn't recorded twice.
         channelsOf(entry).filter { it.channelKey != hit.channelKey && isRecording(it) }
@@ -1268,11 +1268,11 @@ class CalendarRepository @Inject constructor(
 
     /** Sets the episode to record from your guide. Returns a message to show. */
     fun record(entry: CalendarEntry): String {
-        val g = entry.guide ?: return "Diese Folge ist nicht in deinem Programm"
+        val g = entry.guide ?: return com.nuvio.tv.core.ui.trDe("Diese Folge ist nicht in deinem Programm")
         val ch = liveRepo.channels.value.firstOrNull { it.key == g.channelKey } ?: return "That channel is no longer in your playlist"
         if (isRecording(entry)) {
             scheduler.cancel(g.channelKey, g.startMs)
-            return "Aufnahme abgebrochen"
+            return com.nuvio.tv.core.ui.trDe("Aufnahme abgebrochen")
         }
         return scheduler.add(ch, EpgProgram(startMs = g.startMs, stopMs = g.stopMs, title = g.title))
     }
@@ -1345,10 +1345,10 @@ class CalendarRepository @Inject constructor(
         val exists = reminders.value.any { it.channelKey == hit.channelKey && it.startMs == hit.startMs }
         return if (exists) {
             prefs.removeReminder(hit.channelKey, hit.startMs)
-            "Erinnerung abgebrochen"
+            com.nuvio.tv.core.ui.trDe("Erinnerung abgebrochen")
         } else {
             prefs.addReminder(com.nuvio.tv.livetv.model.Reminder(hit.channelKey, hit.channelName, hit.title.ifBlank { e.title }, hit.startMs))
-            "Du wirst erinnert, wenn ${e.title} auf ${hit.channelName} beginnt"
+            com.nuvio.tv.core.ui.tr("You'll be reminded when ${e.title} starts on ${hit.channelName}", "Du wirst erinnert, wenn ${e.title} auf ${hit.channelName} beginnt", "Opomnjeni boste, ko se ${e.title} začne na ${hit.channelName}", "Bit ćeš podsjećen kad ${e.title} počne na ${hit.channelName}", "Bit ćeš podsjećen kad ${e.title} počne na ${hit.channelName}")
         }
     }
 
@@ -1367,7 +1367,7 @@ class CalendarRepository @Inject constructor(
         }
         if (on) ensureOnCalendar(e)
         val what = if (kind == CalendarPlan.RECORD) "record it" else "remind you"
-        return if (on) "${e.title}: set to $what as soon as it's in your guide" else "Abgebrochen"
+        return if (on) "${e.title}: set to $what as soon as it's in your guide" else com.nuvio.tv.core.ui.trDe("Abgebrochen")
     }
 
     /**
@@ -1392,11 +1392,11 @@ class CalendarRepository @Inject constructor(
                 val start = tag.substringAfterLast('|').toLongOrNull() ?: return@forEach
                 if (start > now) scheduler.cancel(ch, start)
             }
-            return "Aufnahme neuer Folgen von ${e.title} beendet"
+            return com.nuvio.tv.core.ui.tr("Stopped recording new episodes of ${e.title}", "Aufnahme neuer Folgen von ${e.title} beendet", "Snemanje novih epizod serije ${e.title} ustavljeno", "Snimanje novih epizoda serije ${e.title} zaustavljeno", "Snimanje novih epizoda serije ${e.title} zaustavljeno")
         }
         ensureOnCalendar(e)
         applyPlans()
-        return "Jede neue Folge von ${e.title} wird aufgenommen, sobald sie in deinem Programm erscheint"
+        return com.nuvio.tv.core.ui.tr("Every new episode of ${e.title} will be recorded as soon as it appears in your guide", "Jede neue Folge von ${e.title} wird aufgenommen, sobald sie in deinem Programm erscheint", "Vsaka nova epizoda serije ${e.title} bo posneta, takoj ko se pojavi v vašem sporedu", "Svaka nova epizoda serije ${e.title} bit će snimljena čim se pojavi u tvom programu", "Svaka nova epizoda serije ${e.title} bit će snimljena čim se pojavi u tvom programu")
     }
 
     /** A plan needs the show on the Calendar (to know its episodes): its bell is rung if it isn't. */
@@ -1518,13 +1518,13 @@ class CalendarRepository @Inject constructor(
     /** Rings or un-rings the bell from Live TV. Returns a message to show. */
     suspend fun toggleLiveBell(t: LiveTitle, p: EpgProgram, ch: com.nuvio.tv.livetv.model.LiveChannel?): String {
         if (t.kind == "series") {
-            val id = t.followId ?: return "„${t.name}“ zum Folgen nicht gefunden"
+            val id = t.followId ?: return com.nuvio.tv.core.ui.tr("Couldn't find “${t.name}” to follow", "„${t.name}“ zum Folgen nicht gefunden", "»${t.name}« ni bilo mogoče najti za spremljanje", "„${t.name}“ nije pronađeno za praćenje", "„${t.name}” nije pronađeno za praćenje")
             val existing = follows.value.firstOrNull { it.id == id || (t.imdb != null && (it.id == t.imdb || it.imdbId == t.imdb)) }
             val on = toggleFollow(existing ?: CalendarFollow(id = id, type = "series", name = t.name, poster = t.poster, imdbId = t.imdb))
-            return if (on) "Glocke an: neue Folgen von ${t.name} erscheinen auf der Startseite und im Kalender" else "Glocke für ${t.name} ausgeschaltet"
+            return if (on) com.nuvio.tv.core.ui.tr("Bell on: new episodes of ${t.name} appear on the home page and in the calendar", "Glocke an: neue Folgen von ${t.name} erscheinen auf der Startseite und im Kalender", "Zvonec vklopljen: nove epizode serije ${t.name} se prikažejo na začetni strani in v koledarju", "Zvono uključeno: nove epizode serije ${t.name} pojavljuju se na početnoj i u kalendaru", "Zvono uključeno: nove epizode serije ${t.name} pojavljuju se na početnoj i u kalendaru") else com.nuvio.tv.core.ui.tr("Bell off for ${t.name}", "Glocke für ${t.name} ausgeschaltet", "Zvonec za ${t.name} izklopljen", "Zvono za ${t.name} isključeno", "Zvono za ${t.name} isključeno")
         }
         if (ch == null) return "Couldn't tell which channel this is on"
-        if (p.stopMs <= System.currentTimeMillis()) return "Dieser Film wurde bereits ausgestrahlt"
+        if (p.stopMs <= System.currentTimeMillis()) return com.nuvio.tv.core.ui.trDe("Dieser Film wurde bereits ausgestrahlt")
         val id = CalendarFollow.airingId(ch.key, p.startMs)
         val existing = follows.value.firstOrNull { it.id == id }
         val on = toggleFollow(existing ?: CalendarFollow(

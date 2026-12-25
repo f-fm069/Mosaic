@@ -276,7 +276,7 @@ class LiveTvPlaybackController @Inject constructor(
         val p = _player ?: return false
         replayCache.baseDir = timeshift.baseDir
         if (!replayCache.hasRoomFor(120)) return false
-        val session = replayCache.start(url, channel.headers, keepMinutes = null, reconnect = false, label = "Catch-up speichern", refreshStream = bufferResolver(channel), policy = stalkerMediaPolicy, mimeType = stalkerMimeType) ?: return false
+        val session = replayCache.start(url, channel.headers, keepMinutes = null, reconnect = false, label = com.nuvio.tv.core.ui.trDe("Catch-up speichern"), refreshStream = bufferResolver(channel), policy = stalkerMediaPolicy, mimeType = stalkerMimeType) ?: return false
         com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Catch-up: Wiederholung wird beim Abspielen gespeichert, für sofortiges Springen")
         p.stop()
         replayJob?.cancel()
@@ -987,7 +987,7 @@ class LiveTvPlaybackController @Inject constructor(
             }
             if (!(f.exists() && f.length() > 0)) {
                 com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Pause buffer: nothing recorded after ${waited / 1000}s; back to live")
-                com.nuvio.tv.livetv.record.LiveTvNotice.show("Dieser Kanal konnte zum Pausieren nicht aufgenommen werden, daher geht es zurück zu Live")
+                com.nuvio.tv.livetv.record.LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Dieser Kanal konnte zum Pausieren nicht aufgenommen werden, daher geht es zurück zu Live"))
                 goLive()
                 return@launch
             }
@@ -2049,11 +2049,11 @@ class LiveTvPlaybackController @Inject constructor(
                         ", redirect to ${locationHost ?: "none"}, DNS setting ${com.nuvio.tv.livetv.data.ForkDns.choice}"
                 )
                 return when (cause.responseCode) {
-                    401, 403 -> "Der Anbieter hat den Stream abgelehnt (HTTP ${cause.responseCode}): Kontolimit, abgelaufen oder gesperrt"
-                    404 -> "Stream nicht gefunden (HTTP 404). Probiere in den Playlist-Einstellungen ein anderes Stream-Format"
-                    429, 456, 458, 509 -> "Zu viele Verbindungen auf diesem Konto (HTTP ${cause.responseCode})"
+                    401, 403 -> com.nuvio.tv.core.ui.tr("The provider refused the stream (HTTP ${cause.responseCode}): account limit, expired or blocked", "Der Anbieter hat den Stream abgelehnt (HTTP ${cause.responseCode}): Kontolimit, abgelaufen oder gesperrt", "Ponudnik je zavrnil tok (HTTP ${cause.responseCode}): omejitev računa, potekel ali blokiran", "Pružalac je odbio stream (HTTP ${cause.responseCode}): ograničenje računa, istekao ili blokiran", "Pružatelj je odbio stream (HTTP ${cause.responseCode}): ograničenje računa, istekao ili blokiran")
+                    404 -> com.nuvio.tv.core.ui.trDe("Stream nicht gefunden (HTTP 404). Probiere in den Playlist-Einstellungen ein anderes Stream-Format")
+                    429, 456, 458, 509 -> com.nuvio.tv.core.ui.tr("Too many connections on this account (HTTP ${cause.responseCode})", "Zu viele Verbindungen auf diesem Konto (HTTP ${cause.responseCode})", "Preveč povezav na tem računu (HTTP ${cause.responseCode})", "Previše konekcija na ovom računu (HTTP ${cause.responseCode})", "Previše veza na ovom računu (HTTP ${cause.responseCode})")
                     in 500..599 -> "Provider's server error (HTTP ${cause.responseCode})"
-                    else -> "Der Anbieter antwortete mit HTTP ${cause.responseCode}"
+                    else -> com.nuvio.tv.core.ui.tr("The provider answered with HTTP ${cause.responseCode}", "Der Anbieter antwortete mit HTTP ${cause.responseCode}", "Ponudnik je odgovoril s HTTP ${cause.responseCode}", "Pružalac je odgovorio s HTTP ${cause.responseCode}", "Pružatelj je odgovorio s HTTP ${cause.responseCode}")
                 }
             }
             cause = cause.cause
@@ -2065,12 +2065,12 @@ class LiveTvPlaybackController @Inject constructor(
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ->
-                "Der Anbieter sendet diesen Kanal gerade nicht richtig"
+                com.nuvio.tv.core.ui.trDe("Der Anbieter sendet diesen Kanal gerade nicht richtig")
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
-                "Der Anbieter ist gerade nicht erreichbar"
+                com.nuvio.tv.core.ui.trDe("Der Anbieter ist gerade nicht erreichbar")
             PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
-                "Der Anbieter hat den Stream dieses Kanals gerade nicht"
+                com.nuvio.tv.core.ui.trDe("Der Anbieter hat den Stream dieses Kanals gerade nicht")
             PlaybackException.ERROR_CODE_DRM_SYSTEM_ERROR,
             PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED,
             PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED,
@@ -2078,7 +2078,7 @@ class LiveTvPlaybackController @Inject constructor(
             PlaybackException.ERROR_CODE_DRM_DISALLOWED_OPERATION,
             PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED,
             PlaybackException.ERROR_CODE_DRM_LICENSE_EXPIRED ->
-                "Dieser Kanal ist geschützt und konnte nicht entsperrt werden"
+                com.nuvio.tv.core.ui.trDe("Dieser Kanal ist geschützt und konnte nicht entsperrt werden")
             PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
             PlaybackException.ERROR_CODE_DECODING_FAILED,
@@ -2087,8 +2087,8 @@ class LiveTvPlaybackController @Inject constructor(
             PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED,
             PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
             PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ->
-                "Dieser Fernseher konnte Bild oder Ton dieses Kanals nicht abspielen"
-            else -> "Dieser Kanal läuft gerade nicht"
+                com.nuvio.tv.core.ui.trDe("Dieser Fernseher konnte Bild oder Ton dieses Kanals nicht abspielen")
+            else -> com.nuvio.tv.core.ui.trDe("Dieser Kanal läuft gerade nicht")
         }
     }
 
@@ -2300,7 +2300,7 @@ class LiveTvPlaybackController @Inject constructor(
                 p.prepare()
                 p.playWhenReady = true
             } else {
-                scheduleReconnect("Catch-up startete nicht: der Anbieter hat für diese Sendung nichts geliefert")
+                scheduleReconnect(com.nuvio.tv.core.ui.trDe("Catch-up startete nicht: der Anbieter hat für diese Sendung nichts geliefert"))
             }
             return
         }
@@ -2669,7 +2669,7 @@ class LiveTvPlaybackController @Inject constructor(
     /** For an empty Subtitles menu: why. */
     fun captionsNote(): String? = when {
         subtitleTracks().isNotEmpty() || moreCaptionTracks().isNotEmpty() -> null
-        else -> "Keine Untertitel auf diesem Kanal"
+        else -> com.nuvio.tv.core.ui.trDe("Keine Untertitel auf diesem Kanal")
     }
 
     /** Stream Info: which captions the channel carries. */
@@ -2679,10 +2679,10 @@ class LiveTvPlaybackController @Inject constructor(
         val subs = tracksOf(C.TRACK_TYPE_TEXT).filter { it.kind == null }
         if (subs.isNotEmpty()) return subs.joinToString(", ") { it.label }
         return when {
-            LiveCaptions.noneFound() -> "In diesem Stream keine gefunden"
-            LiveCaptions.watching() -> "Wird geprüft…"
-            tracksOf(C.TRACK_TYPE_TEXT).isEmpty() -> "Keine"
-            else -> "Für diesen Stream-Typ nicht geprüft"
+            LiveCaptions.noneFound() -> com.nuvio.tv.core.ui.trDe("In diesem Stream keine gefunden")
+            LiveCaptions.watching() -> com.nuvio.tv.core.ui.trDe("Wird geprüft…")
+            tracksOf(C.TRACK_TYPE_TEXT).isEmpty() -> com.nuvio.tv.core.ui.trDe("Keine")
+            else -> com.nuvio.tv.core.ui.trDe("Für diesen Stream-Typ nicht geprüft")
         }
     }
 
@@ -3240,7 +3240,7 @@ class LiveTvPlaybackController @Inject constructor(
                     return
                 }
                 // A live stream should never end; treat it as a dropped connection.
-                scheduleReconnect("Stream beendet")
+                scheduleReconnect(com.nuvio.tv.core.ui.trDe("Stream beendet"))
             }
         }
 

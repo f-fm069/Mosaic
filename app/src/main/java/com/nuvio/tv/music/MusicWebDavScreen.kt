@@ -112,7 +112,7 @@ internal fun MusicWebDavScreen(
         error = null
         MusicWebDav.list(context, browseUrl).fold(
             onSuccess = { entries = it },
-            onFailure = { error = it.message ?: "Der Ordner konnte nicht gelesen werden." }
+            onFailure = { error = it.message ?: com.nuvio.tv.core.ui.trDe("Der Ordner konnte nicht gelesen werden.") }
         )
         loading = false
     }
@@ -483,7 +483,7 @@ private fun webDavSong(entry: WebDavEntry): Song = Song(
 private fun folderLabel(url: String, rootUrl: String): String {
     if (url == rootUrl) return "Music library"
     val decoded = runCatching { java.net.URLDecoder.decode(url, "UTF-8") }.getOrDefault(url)
-    return decoded.trimEnd('/').substringAfterLast('/').ifBlank { "Ordner" }
+    return decoded.trimEnd('/').substringAfterLast('/').ifBlank { com.nuvio.tv.core.ui.trDe("Ordner") }
 }
 
 private fun parentUrl(url: String): String {

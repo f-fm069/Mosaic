@@ -477,12 +477,12 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
             pm.hasSystemFeature("amazon.hardware.fire_tv")
         val hasTouch = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
         if (isTv || !hasTouch) return
-        val de = com.nuvio.tv.core.ui.mosaicUiLanguage() == "de"
+        val de = com.nuvio.tv.core.ui.mosaicUiLanguage() in setOf("de", "sl", "bs", "hr") // 0.29.1: the translations come from trDe
         runCatching {
             android.app.AlertDialog.Builder(this)
-                .setTitle(if (de) "Mosaic ist eine TV-App" else "Mosaic is a TV app")
+                .setTitle(if (de) com.nuvio.tv.core.ui.trDe("Mosaic ist eine TV-App") else "Mosaic is a TV app")
                 .setMessage(
-                    if (de) "Mosaic ist für Fernseher mit Fernbedienung gemacht, zum Beispiel Android TV, Nvidia Shield oder Fire TV. Auf Handys und Tablets lässt sich die App nicht richtig bedienen."
+                    if (de) com.nuvio.tv.core.ui.trDe("Mosaic ist für Fernseher mit Fernbedienung gemacht, zum Beispiel Android TV, Nvidia Shield oder Fire TV. Auf Handys und Tablets lässt sich die App nicht richtig bedienen.")
                     else "Mosaic is made for TVs with a remote, such as Android TV, Nvidia Shield or Fire TV. It can't be used properly on phones and tablets."
                 )
                 .setPositiveButton("OK", null)
@@ -1547,14 +1547,14 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                             } else null
                             pages.SEARCH -> if (id !in hiddenPages) DrawerItem(route = Screen.Search.route, label = strNavSearch, iconRes = R.raw.sidebar_search) else null
                             pages.LIBRARY -> if (id !in hiddenPages) DrawerItem(route = Screen.Library.route, label = strNavLibrary, iconRes = R.raw.sidebar_library) else null
-                            pages.CALENDAR -> if (calendarInSidebar && id !in hiddenPages) DrawerItem(route = Screen.Calendar.route, label = "Kalender", icon = Icons.Default.DateRange) else null
+                            pages.CALENDAR -> if (calendarInSidebar && id !in hiddenPages) DrawerItem(route = Screen.Calendar.route, label = com.nuvio.tv.core.ui.trDe("Kalender"), icon = Icons.Default.DateRange) else null
                             // Live TV's dot: something is recording (Recordings opens from the guide).
-                            pages.LIVE_TV -> if (liveTvInSidebar) DrawerItem(route = Screen.LiveTv.route, label = "Live TV", icon = Icons.Default.LiveTv, badge = recordingNow && !recordingsInSidebar) else null
-                            pages.RECORDINGS -> if (recordingsInSidebar && id !in hiddenPages) DrawerItem(route = Screen.Recordings.route, label = "Aufnahmen", icon = Icons.Default.RadioButtonChecked, badge = recordingNow) else null
-                            pages.SPORTS -> if (sportsInSidebar) DrawerItem(route = Screen.Sports.route, label = "Sport", icon = Icons.Default.EmojiEvents) else null
+                            pages.LIVE_TV -> if (liveTvInSidebar) DrawerItem(route = Screen.LiveTv.route, label = com.nuvio.tv.core.ui.trDe("Live TV"), icon = Icons.Default.LiveTv, badge = recordingNow && !recordingsInSidebar) else null
+                            pages.RECORDINGS -> if (recordingsInSidebar && id !in hiddenPages) DrawerItem(route = Screen.Recordings.route, label = com.nuvio.tv.core.ui.trDe("Aufnahmen"), icon = Icons.Default.RadioButtonChecked, badge = recordingNow) else null
+                            pages.SPORTS -> if (sportsInSidebar) DrawerItem(route = Screen.Sports.route, label = com.nuvio.tv.core.ui.trDe("Sport"), icon = Icons.Default.EmojiEvents) else null
                             // Movies and Series are two menu pages (each only when your provider has some).
-                            pages.MOVIES -> if (onDemandInSidebar && onDemandHasMovies && id !in hiddenPages) DrawerItem(route = Screen.OnDemand.route, label = "Filme", icon = Icons.Default.Movie) else null
-                            pages.SERIES -> if (onDemandInSidebar && onDemandHasSeries && id !in hiddenPages) DrawerItem(route = Screen.OnDemandSeries.route, label = "Serien", icon = Icons.Default.VideoLibrary) else null
+                            pages.MOVIES -> if (onDemandInSidebar && onDemandHasMovies && id !in hiddenPages) DrawerItem(route = Screen.OnDemand.route, label = com.nuvio.tv.core.ui.trDe("Filme"), icon = Icons.Default.Movie) else null
+                            pages.SERIES -> if (onDemandInSidebar && onDemandHasSeries && id !in hiddenPages) DrawerItem(route = Screen.OnDemandSeries.route, label = com.nuvio.tv.core.ui.trDe("Serien"), icon = Icons.Default.VideoLibrary) else null
                             // YouTube fork: OneTube and Music are ordinary menu pages now, so
                             // Menu & Features can switch them off and move them like the rest.
                             pages.YOUTUBE -> if (id !in hiddenPages) DrawerItem(route = Screen.YouTube.route, label = "OneTube", icon = Icons.Default.PlayCircle) else null

@@ -393,7 +393,7 @@ class OnDemandRepository @Inject constructor(
                     }.forEach { it.await() }
                 }
                 val left = runCatching { db.countNeedingGenres() }.getOrDefault(0)
-                _genreProgress.value = if (left > 0) "Genres werden hinzugefügt… ${"%,d".format(left)} to go" else null
+                _genreProgress.value = if (left > 0) com.nuvio.tv.core.ui.tr("Adding genres… ${"%,d".format(left)} to go", "Genres werden hinzugefügt… ${"%,d".format(left)} to go", "Dodajam žanre … še ${"%,d".format(left)}", "Dodajem žanrove… još ${"%,d".format(left)}", "Dodajem žanrove… još ${"%,d".format(left)}") else null
                 // Show the first genres soon after you switch to By genre, then every few hundred.
                 if (added >= if (shownOnce) 400 else 40) { _genreUpdates.value++; added = 0; shownOnce = true }
             }
@@ -489,7 +489,7 @@ class OnDemandRepository @Inject constructor(
                                 M3uVodEntry(
                                     name = name,
                                     logo = attrs["tvg-logo"]?.trim()?.takeIf { it.startsWith("http", ignoreCase = true) },
-                                    group = (attrs["group-title"] ?: extGroup)?.trim()?.ifEmpty { null } ?: "Ohne Kategorie",
+                                    group = (attrs["group-title"] ?: extGroup)?.trim()?.ifEmpty { null } ?: com.nuvio.tv.core.ui.trDe("Ohne Kategorie"),
                                     url = url
                                 )
                             )
@@ -596,7 +596,7 @@ class OnDemandRepository @Inject constructor(
         if (kind == VodKind.MOVIE) {
             val categories = client.vodCategories().associate { it.id to it.name }.toMutableMap()
             val movies = client.movies()
-            movies.forEach { if (!it.isSeries) categories.putIfAbsent(it.categoryId.orEmpty(), "Ohne Kategorie") }
+            movies.forEach { if (!it.isSeries) categories.putIfAbsent(it.categoryId.orEmpty(), com.nuvio.tv.core.ui.trDe("Ohne Kategorie")) }
             ensureCurrentStalker(pl)
             prefs.withCurrentPlaylist(pl) { db.replace(pl.id, kind, categories.toList(), movies.asSequence().filterNot { it.isSeries }.map { movie ->
                 VodItem(pl.id, kind, movie.id, movie.title, movie.poster, movie.categoryId.orEmpty(),
@@ -612,7 +612,7 @@ class OnDemandRepository @Inject constructor(
             }
             val categories = (nativeCategories.map { "CLASSIC:${it.id}" to it.name } + vodCategories.map { "VOD:${it.id}" to it.name }).toMap().toMutableMap()
             val series = client.series()
-            series.forEach { categories.putIfAbsent("${it.variant.name}:${it.categoryId.orEmpty()}", "Ohne Kategorie") }
+            series.forEach { categories.putIfAbsent("${it.variant.name}:${it.categoryId.orEmpty()}", com.nuvio.tv.core.ui.trDe("Ohne Kategorie")) }
             ensureCurrentStalker(pl)
             prefs.withCurrentPlaylist(pl) { db.replace(pl.id, kind, categories.toList(), series.asSequence().map { show ->
                 VodItem(pl.id, kind, "${show.variant.name}:${show.id}", show.title, show.poster, "${show.variant.name}:${show.categoryId.orEmpty()}",
@@ -632,7 +632,7 @@ class OnDemandRepository @Inject constructor(
             val arr = org.json.JSONArray(getText("$api&action=$catAction", pl.userAgent, refreshHttp))
             for (i in 0 until arr.length()) {
                 val c = arr.optJSONObject(i) ?: continue
-                categories += c.optString("category_id") to c.optString("category_name").ifBlank { "Sonstiges" }
+                categories += c.optString("category_id") to c.optString("category_name").ifBlank { com.nuvio.tv.core.ui.trDe("Sonstiges") }
             }
         }
         _status.value = OnDemandStatus(true, text(if (kind == VodKind.MOVIE) R.string.iptv_status_importing_movies else R.string.iptv_status_importing_series, pl.name), silent = quietImport)
@@ -723,7 +723,7 @@ class OnDemandRepository @Inject constructor(
         }
         response.use { r ->
             if (!r.isSuccessful) { onStop(IllegalStateException("HTTP ${r.code}")); return@sequence }
-            val body = r.body ?: run { onStop(IllegalStateException("Leere Antwort")); return@sequence }
+            val body = r.body ?: run { onStop(IllegalStateException(com.nuvio.tv.core.ui.trDe("Leere Antwort"))); return@sequence }
             JsonReader(body.charStream()).use { reader ->
                 // Panels don't always send perfectly valid JSON; be forgiving.
                 reader.isLenient = true
@@ -1009,7 +1009,7 @@ class OnDemandRepository @Inject constructor(
                     val episodeRef = episode.stream.copy(sourceIdentity = identity)
                     val number = episode.number ?: episodeIndex + 1
                     episodes += VodEpisode(season.number ?: episode.seasonNumber ?: seasonIndex + 1,
-                        number, episode.id, "", episode.title.ifBlank { "Folge $number" }, episode.plot, episode.poster,
+                        number, episode.id, "", episode.title.ifBlank { com.nuvio.tv.core.ui.tr("Episode $number", "Folge $number", "Epizoda $number", "Epizoda $number", "Epizoda $number") }, episode.plot, episode.poster,
                         com.nuvio.stalker.StalkerPlaybackLocator(pl.id, episodeRef).encode(),
                         stalkerRef = episodeRef, playlistId = pl.id)
                 }
@@ -1049,7 +1049,7 @@ class OnDemandRepository @Inject constructor(
                         episode = num,
                         id = id,
                         ext = ext,
-                        title = e.optString("title").ifBlank { "Folge $num" },
+                        title = e.optString("title").ifBlank { com.nuvio.tv.core.ui.tr("Episode $num", "Folge $num", "Epizoda $num", "Epizoda $num", "Epizoda $num") },
                         plot = einfo?.optString("plot")?.takeIf { it.isNotBlank() },
                         image = einfo?.optString("movie_image")?.takeIf { it.startsWith("http") },
                         url = "${pl.xtreamBase()}/series/${enc(pl.xtreamUsername)}/${enc(pl.xtreamPassword)}/$id.$ext",
@@ -1132,7 +1132,9 @@ class OnDemandRepository @Inject constructor(
         val uid: String = "",
         val season: Int? = null,
         val episode: Int? = null,
-        val episodeId: String? = null
+        val episodeId: String? = null,
+        /** 0.29.1: the provider's group (list) the copy is in, shown on the card. */
+        val groupName: String = ""
     )
 
     /**
@@ -1145,7 +1147,9 @@ class OnDemandRepository @Inject constructor(
         title: String,
         year: Int?,
         season: Int?,
-        episode: Int?
+        episode: Int?,
+        /** 0.29.1: copies to put first (the one the title was opened from, then the one watched last). */
+        pins: List<String> = emptyList()
     ): List<OnDemandSource> = withContext(Dispatchers.IO) {
         val kind = when (type.lowercase()) {
             "movie" -> VodKind.MOVIE
@@ -1154,6 +1158,13 @@ class OnDemandRepository @Inject constructor(
         }
         if (!contentReady()) return@withContext emptyList()
         val candidates = LinkedHashMap<String, VodItem>()
+        // 0.29.1: the pinned copies are always asked about, even when name and TMDB id don't match.
+        pins.forEach { uid ->
+            val parts = uid.split(':', limit = 3)
+            if (parts.size == 3 && parts[0] == kind.key) {
+                runCatching { db.item(parts[1], kind, parts[2]) }.getOrNull()?.let { candidates[it.uid] = it }
+            }
+        }
         tmdbId?.let { id -> runCatching { db.byTmdb(kind, id) }.getOrDefault(emptyList()).forEach { candidates[it.uid] = it } }
         if (title.isNotBlank()) {
             runCatching { db.byTitle(kind, title) }.getOrDefault(emptyList())
@@ -1197,7 +1208,17 @@ class OnDemandRepository @Inject constructor(
         // same time (they used to go one after another, so six slow answers added up to minutes).
         // A Stalker portal's copies still go one at a time: a portal works through one session,
         // and parallel requests can upset it.
-        val ranked = allowed.sortedByDescending { qualityRank(qualityOf(it.name).orEmpty()) }
+        // 0.29.1: pinned copies first, then your languages (see [CopyLanguage]), then quality.
+        fun pinOf(uid: String): Int = pins.indexOf(uid).let { if (it < 0) Int.MAX_VALUE else it }
+        val groupNames = HashMap<String, String>()
+        fun groupOf(item: VodItem): String = groupNames.getOrPut(item.uid) {
+            runCatching { db.categoryName(item.playlistId, item.kind, item.categoryId) }.getOrNull().orEmpty()
+        }
+        val langOrder = CopyLanguage.order()
+        fun langOf(item: VodItem, audio: String? = null): Int = CopyLanguage.rank(CopyLanguage.of(item.name, groupOf(item), audio), langOrder)
+        val ranked = allowed.sortedWith(
+            compareBy<VodItem>({ pinOf(it.uid) }, { langOf(it) }).thenByDescending { qualityRank(qualityOf(it.name).orEmpty()) }
+        )
         val out = ArrayList<OnDemandSource>()
         var attempted = 0
         for (batchAll in ranked.chunked(6)) {
@@ -1216,8 +1237,17 @@ class OnDemandRepository @Inject constructor(
             }
             out += batchOut
         }
-        // Highest quality first (4K, 1080p, 720p, SD); copies with no hint keep their order, last.
-        out.sortedByDescending { sourceRank(it) }.take(6)
+        // Pinned copies, then your languages, then highest quality (4K, 1080p, 720p, SD); copies with
+        // no hint keep their order, last.
+        val byUid = allowed.associateBy { it.uid }
+        out.map { src -> byUid[src.uid]?.let { src.copy(groupName = groupOf(it)) } ?: src }
+            .sortedWith(
+                compareBy<OnDemandSource>(
+                    { pinOf(it.uid) },
+                    { src -> byUid[src.uid]?.let { langOf(it, src.tech?.language) } ?: CopyLanguage.UNKNOWN }
+                ).thenByDescending { sourceRank(it) }
+            )
+            .take(6)
     }
 
     /** One provider copy for the stream list, or null when it doesn't have that movie or episode. */
@@ -1266,7 +1296,7 @@ class OnDemandRepository @Inject constructor(
         val request = Request.Builder().url(url).header("User-Agent", userAgent.ifBlank { LiveTvRepository.DEFAULT_UA }).build()
         client.newCall(request).execute().use { r ->
             if (!r.isSuccessful) error("HTTP ${r.code}")
-            return r.body?.string() ?: error("Leere Antwort")
+            return r.body?.string() ?: error(com.nuvio.tv.core.ui.trDe("Leere Antwort"))
         }
     }
 

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -237,6 +238,29 @@ internal fun ListManagerContent(
             else -> all.filter { it.group == selected }
         }
     }
+    // 0.29.1: where focus goes after switching or moving a list (it used to jump up to the tabs).
+    var refocus by remember(area) { mutableStateOf<ListRefocus?>(null) }
+    val toggleReqs = remember(area) { HashMap<String, FocusRequester>() }
+    val upReqs = remember(area) { HashMap<String, FocusRequester>() }
+    val downReqs = remember(area) { HashMap<String, FocusRequester>() }
+    androidx.compose.runtime.LaunchedEffect(visible) {
+        val r = refocus ?: return@LaunchedEffect
+        val requester = when (r) {
+            is ListRefocus.Toggle -> {
+                val target = r.nextId?.takeIf { id -> visible.any { it.id == id } }
+                    ?: visible.getOrNull(r.index.coerceAtMost(visible.lastIndex))?.id
+                target?.let { requesterOf(toggleReqs, it) }
+            }
+            is ListRefocus.Move -> requesterOf(if (r.up) upReqs else downReqs, r.id)
+        }
+        refocus = null
+        if (requester == null) return@LaunchedEffect
+        // The rows may need a frame or two to be laid out after the list changed.
+        repeat(4) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (runCatching { requester.requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
     val shownCount = all.count { it.shown }
     val selectedLabel = when {
         q.isNotEmpty() -> null
@@ -398,6 +422,7 @@ internal fun ListManagerContent(
                     )
                 }
                 items(visible, key = { "l:" + it.id }) { list ->
+                    val idx = visible.indexOfFirst { it.id == list.id }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -409,14 +434,23 @@ internal fun ListManagerContent(
                                 subtitle = "${list.count} $unit",
                                 checked = list.shown,
                                 compact = true,
+                                modifier = Modifier.focusRequester(requesterOf(toggleReqs, list.id)),
                                 onToggle = {
+                                    // 0.29.1: focus goes on to the list below (the switched one may move away).
+                                    refocus = ListRefocus.Toggle(visible.getOrNull(idx + 1)?.id, idx)
                                     if (list.shown) viewModel.apply(area, show = emptyList(), hide = listOf(list))
                                     else viewModel.apply(area, show = listOf(list), hide = emptyList())
                                 }
                             )
                         }
-                        MoveButton(text = "▲", onClick = { viewModel.move(area, all, visible, list.id, -1) })
-                        MoveButton(text = "▼", onClick = { viewModel.move(area, all, visible, list.id, 1) })
+                        MoveButton(text = "▲", modifier = Modifier.focusRequester(requesterOf(upReqs, list.id)), onClick = {
+                            refocus = ListRefocus.Move(list.id, up = true)
+                            viewModel.move(area, all, visible, list.id, -1)
+                        })
+                        MoveButton(text = "▼", modifier = Modifier.focusRequester(requesterOf(downReqs, list.id)), onClick = {
+                            refocus = ListRefocus.Move(list.id, up = false)
+                            viewModel.move(area, all, visible, list.id, 1)
+                        })
                     }
                 }
                 item(key = "auto_new") {
@@ -442,10 +476,10 @@ internal fun ListManagerContent(
 
 /** A small ▲ / ▼ button, so the list names get the room. */
 @Composable
-private fun MoveButton(text: String, onClick: () -> Unit) {
+private fun MoveButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     androidx.tv.material3.Button(
         onClick = onClick,
-        modifier = Modifier.width(44.dp).height(36.dp),
+        modifier = modifier.width(44.dp).height(36.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         colors = androidx.tv.material3.ButtonDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
@@ -457,3 +491,14 @@ private fun MoveButton(text: String, onClick: () -> Unit) {
         }
     }
 }
+
+/** 0.29.1: where focus goes once the list has changed. */
+private sealed interface ListRefocus {
+    /** A list was switched on or off: on to the one that was below it (or the same place). */
+    data class Toggle(val nextId: String?, val index: Int) : ListRefocus
+    /** A list was moved: stays on its ▲ or ▼. */
+    data class Move(val id: String, val up: Boolean) : ListRefocus
+}
+
+private fun requesterOf(map: HashMap<String, FocusRequester>, id: String): FocusRequester =
+    map.getOrPut(id) { FocusRequester() }

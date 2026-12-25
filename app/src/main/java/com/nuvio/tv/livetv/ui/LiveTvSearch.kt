@@ -521,7 +521,7 @@ private fun ChannelQuickMenu(channel: LiveChannel, viewModel: LiveTvViewModel, p
         "group" -> GroupPickerDialog(
             channel = channel,
             groups = viewModel.copyTargets(channel),
-            title = "„${channel.name}“ kopieren nach…",
+            title = com.nuvio.tv.core.ui.tr("Copy “${channel.name}” to…", "„${channel.name}“ kopieren nach…", "Kopiraj »${channel.name}« v …", "Kopiraj „${channel.name}“ u…", "Kopiraj „${channel.name}” u…"),
             onDismiss = onDismiss,
             onPick = { g -> viewModel.copyToGroup(g.id, channel); onDismiss() },
             onNewGroup = { step = "newgroup" }

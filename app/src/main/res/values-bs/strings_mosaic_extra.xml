@@ -1037,7 +1037,7 @@
     <string name="player_engine_switch_message">Video će se ponovo učitati od mjesta gdje si stao.</string>
     <string name="player_sync_line">Sinhroniziraj liniju</string>
     <string name="subtitle_timing_press_sync">Pritisni Sync kada čuješ dijalošku liniju.</string>
-    <string name="subtitle_timing_sync_button">Sync</string>
+    <string name="subtitle_timing_sync_button">Sinhronizuj</string>
     <string name="subtitle_timing_select_addon_first">Prvo odaberi titl iz addona.</string>
     <string name="subtitle_auto_sync_select_addon_track">Odaberi titl iz addona da koristiš automatsku sinhronizaciju.</string>
     <string name="subtitle_auto_sync_applied">Sinhronizacija primijenjena: %1$s</string>
@@ -2724,7 +2724,7 @@
     <string name="iptv_repository_status_expires_today">\"%1$s\" ističe danas</string>
     <string name="iptv_repository_status_expires_tomorrow">\"%1$s\" ističe sutra</string>
     <string name="iptv_repository_status_reading_addon_channels">"Čitanje kanala iz tvojih addona…"</string>
-    <string name="iptv_settings_live_tv">"Live TV"</string>
+    <string name="iptv_settings_live_tv">"TV uživo"</string>
     <string name="iptv_settings_playlists_tv_guide_and_channel_options">"Playliste, TV vodič i opcije kanala"</string>
     <string name="iptv_settings_your_playlists_guides_channels_groups_and_parental_controls">"Tvoje playliste, vodiči, kanali, grupe i roditeljska kontrola"</string>
     <string name="iptv_settings_setup">"Podešavanje"</string>
@@ -4282,7 +4282,7 @@
     <string name="music_spotify_imported_tracks">"Uvezeno %1$d od %2$d pjesama iz %3$d Spotify playlisti."</string>
     <string name="music_spotify_playlist_progress">"%1$s (%2$d od %3$d)?"</string>
     <string name="music_spotify_track_progress">"%1$s: %2$d od %3$d?"</string>
-    <string name="party_title">Watch party</string>
+    <string name="party_title">Zajedničko gledanje</string>
     <string name="party_settings_description">Pridruži se prijateljima kodom zabave</string>
     <string name="party_start_title">Gledajte zajedno</string>
     <string name="party_start_description">Pozovi prijatelje. Svako reprodukuje iz svojih izvora i ostaje usklađen.</string>

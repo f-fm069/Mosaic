@@ -47,7 +47,7 @@ internal fun settingsSearchIndex(
             id = "category:${section.category.name}",
             title = section.title,
             subtitle = when (section.category) {
-                SettingsCategory.LIVE_TV -> "Live TV: Playlists, Programmführer und Aufnahmen"
+                SettingsCategory.LIVE_TV -> com.nuvio.tv.core.ui.trDe("Live TV: Playlists, Programmführer und Aufnahmen")
                 else -> "Einstellungsseite"
             },
             category = section.category,
@@ -62,7 +62,7 @@ internal fun settingsSearchIndex(
             results += SettingsSearchResult(
                 id = "playback:${entry.section.name}",
                 title = entry.title,
-                subtitle = "Wiedergabe · ${entry.description}",
+                subtitle = com.nuvio.tv.core.ui.tr("Playback · ${entry.description}", "Wiedergabe · ${entry.description}", "Predvajanje · ${entry.description}", "Reprodukcija · ${entry.description}", "Reprodukcija · ${entry.description}"),
                 category = SettingsCategory.PLAYBACK,
                 icon = visible[SettingsCategory.PLAYBACK]?.icon,
                 playbackSection = entry.section,
@@ -75,7 +75,7 @@ internal fun settingsSearchIndex(
         results += SettingsSearchResult(
             id = "content:addons",
             title = "Addons",
-            subtitle = "Inhalte & Entdecken · Add-ons, Kataloge und Sammlungen",
+            subtitle = com.nuvio.tv.core.ui.trDe("Inhalte & Entdecken · Add-ons, Kataloge und Sammlungen"),
             category = SettingsCategory.CONTENT_DISCOVERY,
             icon = visible[SettingsCategory.CONTENT_DISCOVERY]?.icon,
             route = SettingsSearchRoute.Addons,
@@ -85,7 +85,7 @@ internal fun settingsSearchIndex(
             results += SettingsSearchResult(
                 id = "content:cloudstream",
                 title = "Plugins",
-                subtitle = "Inhalte & Entdecken · CloudStream-Erweiterungen und Repositories",
+                subtitle = com.nuvio.tv.core.ui.trDe("Inhalte & Entdecken · CloudStream-Erweiterungen und Repositories"),
                 category = SettingsCategory.CONTENT_DISCOVERY,
                 icon = visible[SettingsCategory.CONTENT_DISCOVERY]?.icon,
                 route = SettingsSearchRoute.CloudStream,
@@ -152,114 +152,114 @@ private data class PlaybackSearchEntry(
 private val playbackEntries = listOf(
     PlaybackSearchEntry(
         PlaybackSection.PLAYER, "Player",
-        "Standard-Player, interne Engine und Ausweichlösung", "player exo exoplayer mpv engine"
+        com.nuvio.tv.core.ui.trDe("Standard-Player, interne Engine und Ausweichlösung"), "player exo exoplayer mpv engine"
     ),
     PlaybackSearchEntry(
         PlaybackSection.STREAM_SELECTION, "Stream Selection",
-        "Wie ein Stream gewählt wird, wenn du auf Abspielen drückst", "stream auto play source selection"
+        com.nuvio.tv.core.ui.trDe("Wie ein Stream gewählt wird, wenn du auf Abspielen drückst"), "stream auto play source selection"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.UP_NEXT, "Als Nächstes",
-        "Nächste Folge automatisch abspielen und Nachspann", "next episode autoplay"
+        PlaybackSection.UP_NEXT, com.nuvio.tv.core.ui.trDe("Als Nächstes"),
+        com.nuvio.tv.core.ui.trDe("Nächste Folge automatisch abspielen und Nachspann"), "next episode autoplay"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.SKIP_SEGMENTS, "Segmente überspringen",
-        "Intros, Rückblicke und Abspänne überspringen", "skip intro recap credits"
+        PlaybackSection.SKIP_SEGMENTS, com.nuvio.tv.core.ui.trDe("Segmente überspringen"),
+        com.nuvio.tv.core.ui.trDe("Intros, Rückblicke und Abspänne überspringen"), "skip intro recap credits"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.PLAYER_INTERFACE, "Player-Oberfläche",
-        "Einblendungen, Uhr, Wiedergabeinfos und Player-Knöpfe", "overlay osd clock controls buttons playback info resolution codec speed hide clean minimal"
+        PlaybackSection.PLAYER_INTERFACE, com.nuvio.tv.core.ui.trDe("Player-Oberfläche"),
+        com.nuvio.tv.core.ui.trDe("Einblendungen, Uhr, Wiedergabeinfos und Player-Knöpfe"), "overlay osd clock controls buttons playback info resolution codec speed hide clean minimal"
     ),
     PlaybackSearchEntry(
         PlaybackSection.AUDIO, "Audio",
-        "Sprachen, Dekodierung und Audioausgabe", "audio sound passthrough downmix language"
+        com.nuvio.tv.core.ui.trDe("Sprachen, Dekodierung und Audioausgabe"), "audio sound passthrough downmix language"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.SUBTITLES, "Untertitel",
-        "Sprache, Stil und Darstellungsmodus", "subtitle subtitles cc captions closed captions"
+        PlaybackSection.SUBTITLES, com.nuvio.tv.core.ui.trDe("Untertitel"),
+        com.nuvio.tv.core.ui.trDe("Sprache, Stil und Darstellungsmodus"), "subtitle subtitles cc captions closed captions"
     ),
     PlaybackSearchEntry(
         PlaybackSection.VIDEO, "Video",
-        "Bildrate anpassen, Dolby Vision und HDR", "video hdr dolby vision frame rate afr resolution"
+        com.nuvio.tv.core.ui.trDe("Bildrate anpassen, Dolby Vision und HDR"), "video hdr dolby vision frame rate afr resolution"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.CAPABILITIES, "Gerätefähigkeiten",
-        "Was dieses Gerät dekodieren und weitergeben kann", "format check codec capabilities hdr dts passthrough"
+        PlaybackSection.CAPABILITIES, com.nuvio.tv.core.ui.trDe("Gerätefähigkeiten"),
+        com.nuvio.tv.core.ui.trDe("Was dieses Gerät dekodieren und weitergeben kann"), "format check codec capabilities hdr dts passthrough"
     ),
     PlaybackSearchEntry(
-        PlaybackSection.BUFFER_NETWORK, "Puffer & Netzwerk",
-        "Speicher und wie Streams abgerufen werden", "buffer cache network memory"
+        PlaybackSection.BUFFER_NETWORK, com.nuvio.tv.core.ui.trDe("Puffer & Netzwerk"),
+        com.nuvio.tv.core.ui.trDe("Speicher und wie Streams abgerufen werden"), "buffer cache network memory"
     )
 )
 
 private val integrationEntries = listOf(
     SettingsSearchResult(
-        "integration:tmdb", "TMDB", "Filme und Serien · eigener Key, Metadaten und Poster",
+        "integration:tmdb", "TMDB", com.nuvio.tv.core.ui.trDe("Filme und Serien · eigener Key, Metadaten und Poster"),
         SettingsCategory.TMDB, keywords = "tmdb metadata posters artwork key"
     ),
     SettingsSearchResult(
-        "integration:mdblist", "MDBList", "Integration · Bewertungen und Listen",
+        "integration:mdblist", "MDBList", com.nuvio.tv.core.ui.trDe("Integration · Bewertungen und Listen"),
         SettingsCategory.INTEGRATION, keywords = "mdblist ratings list"
     ),
     SettingsSearchResult(
-        "integration:animeskip", "AnimeSkip", "Integration · Anime-Intros und Abspänne überspringen",
+        "integration:animeskip", "AnimeSkip", com.nuvio.tv.core.ui.trDe("Integration · Anime-Intros und Abspänne überspringen"),
         SettingsCategory.INTEGRATION, keywords = "anime skip intro outro"
     )
 )
 
 private val trackingEntries = listOf(
     SettingsSearchResult(
-        "tracking:trakt", "Trakt", "Tracking · Fortschritt und Scrobbling",
+        "tracking:trakt", "Trakt", com.nuvio.tv.core.ui.trDe("Tracking · Fortschritt und Scrobbling"),
         SettingsCategory.TRACKING, keywords = "trakt scrobble progress"
     ),
     SettingsSearchResult(
-        "tracking:simkl", "Simkl", "Tracking · Fortschritt und Listen",
+        "tracking:simkl", "Simkl", com.nuvio.tv.core.ui.trDe("Tracking · Fortschritt und Listen"),
         SettingsCategory.TRACKING, keywords = "simkl scrobble progress"
     ),
     SettingsSearchResult(
-        "tracking:mdblist", "MDBList", "Tracking · Bewertungen und Listen",
+        "tracking:mdblist", "MDBList", com.nuvio.tv.core.ui.trDe("Tracking · Bewertungen und Listen"),
         SettingsCategory.TRACKING, keywords = "mdblist ratings list"
     )
 )
 
 private val youTubeEntries = listOf(
     SettingsSearchResult(
-        "youtube:account", "OneTube-Konto", "OneTube · Anmeldung und Profile",
+        "youtube:account", com.nuvio.tv.core.ui.trDe("OneTube-Konto"), com.nuvio.tv.core.ui.trDe("OneTube · Anmeldung und Profile"),
         SettingsCategory.YOUTUBE, keywords = "youtube onetube account login sign in"
     ),
     SettingsSearchResult(
-        "youtube:playback", "OneTube-Wiedergabe", "OneTube · Videoqualität und Player",
+        "youtube:playback", com.nuvio.tv.core.ui.trDe("OneTube-Wiedergabe"), com.nuvio.tv.core.ui.trDe("OneTube · Videoqualität und Player"),
         SettingsCategory.YOUTUBE, keywords = "youtube onetube playback quality"
     ),
     SettingsSearchResult(
-        "youtube:history", "OneTube-Verlauf", "OneTube · Wiedergabeverlauf und Abos",
+        "youtube:history", com.nuvio.tv.core.ui.trDe("OneTube-Verlauf"), com.nuvio.tv.core.ui.trDe("OneTube · Wiedergabeverlauf und Abos"),
         SettingsCategory.YOUTUBE, keywords = "youtube onetube history subscriptions"
     ),
     SettingsSearchResult(
-        "youtube:continue-watching-home", "OneTube Weiterschauen",
-        "OneTube · Angefangene Videos, in einer Reihe auf der Startseite",
+        "youtube:continue-watching-home", com.nuvio.tv.core.ui.trDe("OneTube Weiterschauen"),
+        com.nuvio.tv.core.ui.trDe("OneTube · Angefangene Videos, in einer Reihe auf der Startseite"),
         SettingsCategory.YOUTUBE, keywords = "youtube onetube continue watching home row resume"
     )
 )
 
 private val liveTvEntries = listOf(
     SettingsSearchResult(
-        "livetv:playlists", "Live-TV-Playlists", "Live TV · M3U- und Xtream-Quellen",
+        "livetv:playlists", "Live-TV-Playlists", com.nuvio.tv.core.ui.trDe("Live TV · M3U- und Xtream-Quellen"),
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv playlist m3u xtream stalker provider"
     ),
     SettingsSearchResult(
-        "livetv:guides", "TV Guide", "Live TV · XMLTV-Programmführer und EPG",
+        "livetv:guides", "TV Guide", com.nuvio.tv.core.ui.trDe("Live TV · XMLTV-Programmführer und EPG"),
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv guide epg xmltv"
     ),
     SettingsSearchResult(
-        "livetv:sync", "Live-TV-Einrichtung synchronisieren", "Live TV · Einrichtung auf jedem Fernseher gleich halten",
+        "livetv:sync", com.nuvio.tv.core.ui.trDe("Live-TV-Einrichtung synchronisieren"), com.nuvio.tv.core.ui.trDe("Live TV · Einrichtung auf jedem Fernseher gleich halten"),
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv sync setup backup nuvio account"
     ),
     SettingsSearchResult(
-        "livetv:recordings", "Aufnahmen", "Live TV · Geplante und fertige Aufnahmen",
+        "livetv:recordings", com.nuvio.tv.core.ui.trDe("Aufnahmen"), com.nuvio.tv.core.ui.trDe("Live TV · Geplante und fertige Aufnahmen"),
         SettingsCategory.LIVE_TV, route = SettingsSearchRoute.LiveTv,
         keywords = "live tv recordings dvr"
     )
@@ -267,36 +267,36 @@ private val liveTvEntries = listOf(
 
 private val menuEntries = listOf(
     SettingsSearchResult(
-        "menu:order", "Menü-Reihenfolge", "Menü & Funktionen · Reihenfolge des Seitenmenüs",
+        "menu:order", com.nuvio.tv.core.ui.trDe("Menü-Reihenfolge"), com.nuvio.tv.core.ui.trDe("Menü & Funktionen · Reihenfolge des Seitenmenüs"),
         SettingsCategory.SIDE_MENU, keywords = "menu order sidebar pages"
     ),
     SettingsSearchResult(
-        "menu:hidden", "Ausgeblendete Seiten", "Menü & Funktionen · Seiten ausschalten",
+        "menu:hidden", com.nuvio.tv.core.ui.trDe("Ausgeblendete Seiten"), com.nuvio.tv.core.ui.trDe("Menü & Funktionen · Seiten ausschalten"),
         SettingsCategory.SIDE_MENU, keywords = "menu hide pages features"
     )
 )
 
 private val accountEntries = listOf(
     SettingsSearchResult(
-        "account:signin", "Nuvio-Konto", "Konto · Anmeldung und Synchronisierungsstatus",
+        "account:signin", com.nuvio.tv.core.ui.trDe("Nuvio-Konto"), com.nuvio.tv.core.ui.trDe("Konto · Anmeldung und Synchronisierungsstatus"),
         SettingsCategory.ACCOUNT, keywords = "account sign in login qr nuvio sync"
     ),
     SettingsSearchResult(
-        "account:profiles", "Profile", "Konto · Profile, PIN und Kinder",
+        "account:profiles", "Profile", com.nuvio.tv.core.ui.trDe("Konto · Profile, PIN und Kinder"),
         SettingsCategory.PROFILES, keywords = "profile profiles pin kids avatar"
     )
 )
 
 private val profileEntries = listOf(
     SettingsSearchResult(
-        "profiles:manage", "Profile verwalten", "Profile · Profile hinzufügen, bearbeiten und sperren",
+        "profiles:manage", com.nuvio.tv.core.ui.trDe("Profile verwalten"), com.nuvio.tv.core.ui.trDe("Profile · Profile hinzufügen, bearbeiten und sperren"),
         SettingsCategory.PROFILES, keywords = "profile profiles pin kids avatar manage"
     )
 )
 
 private val advancedEntries = listOf(
     SettingsSearchResult(
-        "advanced:mode", "Zu Erweitert wechseln", "Erweitert · Alle Einstellungen anzeigen",
+        "advanced:mode", com.nuvio.tv.core.ui.trDe("Zu Erweitert wechseln"), com.nuvio.tv.core.ui.trDe("Erweitert · Alle Einstellungen anzeigen"),
         SettingsCategory.ADVANCED, keywords = "advanced essential mode experience"
     )
 )

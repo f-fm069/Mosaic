@@ -80,25 +80,25 @@ internal fun SettingsSearchOverlay(
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
             ) {
                 SettingsDetailHeader(
-                    title = "Einstellungen durchsuchen",
-                    subtitle = "Einstellung nach Namen finden — Untertitel, HDR, Puffer, CloudStream…"
+                    title = com.nuvio.tv.core.ui.trDe("Einstellungen durchsuchen"),
+                    subtitle = com.nuvio.tv.core.ui.trDe("Einstellung nach Namen finden — Untertitel, HDR, Puffer, CloudStream…")
                 )
 
                 NuvioTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = "Einstellungen durchsuchen…",
+                    placeholder = com.nuvio.tv.core.ui.trDe("Einstellungen durchsuchen…"),
                     focusRequester = fieldFocus,
                     imeAction = androidx.compose.ui.text.input.ImeAction.Search
                 )
 
                 when {
                     query.isBlank() -> SettingsNote(
-                        text = "Probiere „Untertitel“, „Audio“, „HDR“, „Puffer“, „Plugins“ oder „CloudStream“."
+                        text = com.nuvio.tv.core.ui.trDe("Probiere „Untertitel“, „Audio“, „HDR“, „Puffer“, „Plugins“ oder „CloudStream“.")
                     )
                     results.isEmpty() -> SettingsNote(
-                        text = "Keine Einstellung passt zu „$query“."
+                        text = com.nuvio.tv.core.ui.tr("No setting matches “$query”.", "Keine Einstellung passt zu „$query“.", "Nobena nastavitev se ne ujema z »$query«.", "Nijedna postavka ne odgovara „$query“.", "Nijedna postavka ne odgovara „$query”.")
                     )
                     else -> LazyColumn(
                         modifier = Modifier
@@ -121,7 +121,7 @@ internal fun SettingsSearchOverlay(
                 }
 
                 Text(
-                    text = "Drücke Zurück, um die Suche zu schließen.",
+                    text = com.nuvio.tv.core.ui.trDe("Drücke Zurück, um die Suche zu schließen."),
                     style = MaterialTheme.typography.bodySmall,
                     color = NuvioTheme.colors.TextTertiary
                 )

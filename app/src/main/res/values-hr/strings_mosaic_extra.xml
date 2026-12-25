@@ -583,7 +583,7 @@
     <string name="iptv_ge_tag_new">"NOVO"</string>
     <string name="iptv_gg_title">"Prikaz vodiča"</string>
     <string name="iptv_gg_hint">"Vodič se mijenja dok ideš"</string>
-    <string name="iptv_gg_info_panel">"Info panel"</string>
+    <string name="iptv_gg_info_panel">"Info ploča"</string>
     <string name="iptv_gg_show_info">"Prikaži info panel"</string>
     <string name="iptv_gg_show_info_hint">"Isključeno sakriva sve"</string>
     <string name="iptv_gg_poster">"Poster"</string>
@@ -1020,7 +1020,7 @@
     <string name="iptv_repository_status_expires_today">\"%1$s\" istječe danas</string>
     <string name="iptv_repository_status_expires_tomorrow">\"%1$s\" istječe sutra</string>
     <string name="iptv_repository_status_reading_addon_channels">"Čitanje kanala iz tvojih addona…"</string>
-    <string name="iptv_settings_live_tv">"Live TV"</string>
+    <string name="iptv_settings_live_tv">"TV uživo"</string>
     <string name="iptv_settings_playlists_tv_guide_and_channel_options">"Playliste, TV vodič i opcije kanala"</string>
     <string name="iptv_settings_your_playlists_guides_channels_groups_and_parental_controls">"Tvoje playliste, vodiči, kanali, grupe i roditeljska kontrola"</string>
     <string name="iptv_settings_setup">"Postavljanje"</string>
@@ -2580,7 +2580,7 @@
     <string name="music_spotify_imported_tracks">"Uvezeno %1$d od %2$d pjesama iz %3$d Spotify playlisti."</string>
     <string name="music_spotify_playlist_progress">"%1$s (%2$d od %3$d)?"</string>
     <string name="music_spotify_track_progress">"%1$s: %2$d od %3$d?"</string>
-    <string name="party_title">Watch party</string>
+    <string name="party_title">Zajedničko gledanje</string>
     <string name="party_settings_description">Pridruži se prijateljima kodom zabave</string>
     <string name="party_start_title">Gledajte zajedno</string>
     <string name="party_start_description">Pozovi prijatelje. Svako reproduciraje iz svojih izvora i ostaje usklađen.</string>

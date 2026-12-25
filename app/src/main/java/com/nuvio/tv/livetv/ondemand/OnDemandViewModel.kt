@@ -1284,12 +1284,12 @@ class OnDemandViewModel @Inject constructor(
     private fun specialKey(kind: VodKind, what: String) = "mosaic.$what:${kind.key}"
     private fun isSpecial(uid: String) = uid.startsWith("mosaic.")
     private fun specialTitle(kind: VodKind, what: String): String {
-        val de = com.nuvio.tv.core.ui.mosaicUiLanguage() == "de"
+        val de = com.nuvio.tv.core.ui.mosaicUiLanguage() in setOf("de", "sl", "bs", "hr") // 0.29.1: the translations come from trDe
         return when (what) {
-            "mine" -> if (de) "Meine Liste" else "My List"
-            "history" -> if (de) "Verlauf" else "History"
-            "all" -> if (kind == VodKind.SERIES) (if (de) "Alle Serien" else "All Series") else (if (de) "Alle Filme" else "All Movies")
-            else -> if (de) "Zuletzt hinzugefügt" else "Recently Added"
+            "mine" -> if (de) com.nuvio.tv.core.ui.trDe("Meine Liste") else "My List"
+            "history" -> if (de) com.nuvio.tv.core.ui.trDe("Verlauf") else "History"
+            "all" -> if (kind == VodKind.SERIES) (if (de) com.nuvio.tv.core.ui.trDe("Alle Serien") else "All Series") else (if (de) com.nuvio.tv.core.ui.trDe("Alle Filme") else "All Movies")
+            else -> if (de) com.nuvio.tv.core.ui.trDe("Zuletzt hinzugefügt") else "Recently Added"
         }
     }
 

@@ -422,22 +422,22 @@ object YouTubeSettings {
         YouTubeCompatibility.deviceProfile(context).compatibilityHeight
 
     fun compatibilityLabel(context: Context, mode: String = compatibilityMode(context)): String = when (mode) {
-        COMPATIBILITY_ON -> "An"
-        COMPATIBILITY_OFF -> "Aus"
+        COMPATIBILITY_ON -> com.nuvio.tv.core.ui.trDe("An")
+        COMPATIBILITY_OFF -> com.nuvio.tv.core.ui.trDe("Aus")
         else -> if (compatibilityActive(context)) "Auto (${compatibilityMaxHeight(context)}p)" else "Auto"
     }
 
     fun compatibilityDescription(context: Context, mode: String = compatibilityMode(context)): String = when (mode) {
         COMPATIBILITY_ON ->
-            "Immer H.264 bevorzugen und die Startqualität begrenzen, für flüssigere Wiedergabe."
+            com.nuvio.tv.core.ui.trDe("Immer H.264 bevorzugen und die Startqualität begrenzen, für flüssigere Wiedergabe.")
         COMPATIBILITY_OFF ->
-            "Volle Codec- und Qualitätsauswahl. Wähle Automatisch, damit das Gerät wieder selbst entscheidet."
+            com.nuvio.tv.core.ui.trDe("Volle Codec- und Qualitätsauswahl. Wähle Automatisch, damit das Gerät wieder selbst entscheidet.")
         else -> {
             val profile = YouTubeCompatibility.deviceProfile(context)
             if (profile.needsCompatibility) {
                 "This device starts with H.264 and ${profile.compatibilityHeight}p (${profile.reason.lowercase()})."
             } else {
-                "Dieses Gerät kann seine besten Codecs und die höchste Auflösung nutzen."
+                com.nuvio.tv.core.ui.trDe("Dieses Gerät kann seine besten Codecs und die höchste Auflösung nutzen.")
             }
         }
     }

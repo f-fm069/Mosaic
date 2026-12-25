@@ -98,10 +98,10 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         SideMenuPages.HOME -> {
             val off = id in hidden && startRoute != null
             PageRow("Home", if (startRoute == null) "Continue Watching, new-episode cards and your rows. To take Home off the menu, open the app on another page first (above)."
-                else "Weiterschauen, Karten für neue Folgen und deine Reihen. Aus: Die Startseite verlässt das Menü, und alles, was zur Startseite zurückführen würde, geht zur Startseite der App.",
+                else com.nuvio.tv.core.ui.trDe("Weiterschauen, Karten für neue Folgen und deine Reihen. Aus: Die Startseite verlässt das Menü, und alles, was zur Startseite zurückführen würde, geht zur Startseite der App."),
                 !off) {
                 if (!off && startRoute == null) {
-                    LiveTvNotice.show("Wähle zuerst unter „App öffnen auf“ eine andere Seite")
+                    LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Wähle zuerst unter „App öffnen auf“ eine andere Seite"))
                     dialog = "start"
                 } else setHidden(id, !off)
             }
@@ -114,25 +114,25 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         SideMenuPages.LIBRARY -> PageRow("Library", "Your saved movies and shows", id !in hidden) { setHidden(id, id !in hidden) }
         SideMenuPages.DISCOVER -> PageRow(
             "Discover", "Browse by genre, network and more", discover != DiscoverLocation.OFF,
-            value = when (discover) { DiscoverLocation.IN_SIDEBAR -> "Im Menü"; DiscoverLocation.IN_SEARCH -> "In der Suche"; DiscoverLocation.OFF -> "Aus" }
+            value = when (discover) { DiscoverLocation.IN_SIDEBAR -> com.nuvio.tv.core.ui.trDe("Im Menü"); DiscoverLocation.IN_SEARCH -> com.nuvio.tv.core.ui.trDe("In der Suche"); DiscoverLocation.OFF -> com.nuvio.tv.core.ui.trDe("Aus") }
         ) { dialog = "discover" }
         SideMenuPages.CALENDAR -> {
             val mode = when { id in hidden -> "OFF"; s.calendarInMenu -> "ALWAYS"; else -> "BELL" }
             PageRow(
-                "Kalender",
+                com.nuvio.tv.core.ui.trDe("Kalender"),
                 when (mode) {
-                    "OFF" -> "Aus: keine Glocken auf Serienseiten, keine Karten für neue Folgen auf der Startseite"
-                    "ALWAYS" -> "Erscheinungstermine deiner Serien und Filme, Glocken auf Serienseiten und Karten für neue Folgen auf der Startseite"
-                    else -> "Erscheint von selbst im Menü, sobald deine Serien (Verlauf, Bibliothek oder Glocke) kommende Folgen haben"
+                    "OFF" -> com.nuvio.tv.core.ui.trDe("Aus: keine Glocken auf Serienseiten, keine Karten für neue Folgen auf der Startseite")
+                    "ALWAYS" -> com.nuvio.tv.core.ui.trDe("Erscheinungstermine deiner Serien und Filme, Glocken auf Serienseiten und Karten für neue Folgen auf der Startseite")
+                    else -> com.nuvio.tv.core.ui.trDe("Erscheint von selbst im Menü, sobald deine Serien (Verlauf, Bibliothek oder Glocke) kommende Folgen haben")
                 },
                 mode != "OFF",
-                value = when (mode) { "OFF" -> "Aus"; "ALWAYS" -> "Immer im Menü"; else -> "Automatisch" }
+                value = when (mode) { "OFF" -> com.nuvio.tv.core.ui.trDe("Aus"); "ALWAYS" -> com.nuvio.tv.core.ui.trDe("Immer im Menü"); else -> com.nuvio.tv.core.ui.trDe("Automatisch") }
             ) { dialog = "calendar" }
         }
-        SideMenuPages.LIVE_TV -> PageRow("Live TV", "Der Programmführer, Aufnahmen, die Live-TV-Reihe auf der Startseite und Kanäle in der Suche", s.showInSidebar) {
+        SideMenuPages.LIVE_TV -> PageRow("Live TV", com.nuvio.tv.core.ui.trDe("Der Programmführer, Aufnahmen, die Live-TV-Reihe auf der Startseite und Kanäle in der Suche"), s.showInSidebar) {
             update { it.copy(showInSidebar = !it.showInSidebar) }
         }
-        SideMenuPages.SPORTS -> PageRow("Sports", "Die Sportseite, Spiel-Erinnerungen und Spielstände in der Infoleiste", sportsSettings.showInSidebar) {
+        SideMenuPages.SPORTS -> PageRow("Sports", com.nuvio.tv.core.ui.trDe("Die Sportseite, Spiel-Erinnerungen und Spielstände in der Infoleiste"), sportsSettings.showInSidebar) {
             sports.updateSettings { it.copy(showInSidebar = !it.showInSidebar) }
         }
         SideMenuPages.MOVIES, SideMenuPages.SERIES -> {
@@ -140,43 +140,44 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             val has = if (movies) onDemandHasMovies else onDemandHasSeries
             val master = s.onDemandEnabled && s.onDemandInSidebar
             PageRow(
-                if (movies) "Filme" else "Serien",
+                if (movies) com.nuvio.tv.core.ui.trDe("Filme") else com.nuvio.tv.core.ui.trDe("Serien"),
                 when {
-                    !master -> "On Demand ist ausgeschaltet oder nicht im Menü (Einstellungen → Filme)"
-                    has -> if (movies) "Die Filme deines Anbieters als eigene Seite im Menü" else "Die Serien deines Anbieters als eigene Seite im Menü"
-                    else -> "Erscheint, sobald dein Anbieter ${if (movies) "Filme" else "Serien"} hat (Einstellungen → Filme)"
+                    !master -> com.nuvio.tv.core.ui.trDe("On Demand ist ausgeschaltet oder nicht im Menü (Einstellungen → Filme)")
+                    has -> if (movies) com.nuvio.tv.core.ui.trDe("Die Filme deines Anbieters als eigene Seite im Menü") else com.nuvio.tv.core.ui.trDe("Die Serien deines Anbieters als eigene Seite im Menü")
+                    else -> if (movies) com.nuvio.tv.core.ui.tr("Appears as soon as your provider has movies (Settings → Movies)", "Erscheint, sobald dein Anbieter Filme hat (Einstellungen → Filme)", "Prikaže se, ko ima vaš ponudnik filme (Nastavitve → Filmi)", "Pojavljuje se čim tvoj pružalac ima filmove (Postavke → Filmovi)", "Pojavljuje se čim tvoj pružatelj ima filmove (Postavke → Filmovi)")
+                        else com.nuvio.tv.core.ui.tr("Appears as soon as your provider has series (Settings → Movies)", "Erscheint, sobald dein Anbieter Serien hat (Einstellungen → Filme)", "Prikaže se, ko ima vaš ponudnik serije (Nastavitve → Filmi)", "Pojavljuje se čim tvoj pružalac ima serije (Postavke → Filmovi)", "Pojavljuje se čim tvoj pružatelj ima serije (Postavke → Filmovi)")
                 },
                 id !in hidden
             ) { setHidden(id, id !in hidden) }
         }
         SideMenuPages.RECORDINGS -> PageRow(
-            "Aufnahmen",
-            if (s.recordingsInSidebar) "Im Menü, sobald etwas aufgenommen oder zur Aufnahme vorgemerkt ist. Immer auch in Live TV (● beim ⚙ des Programmführers)"
-            else "Nur aus dem Menü: Aufnehmen funktioniert weiter, und Aufnahmen sind immer in Live TV (● beim ⚙ des Programmführers)",
+            com.nuvio.tv.core.ui.trDe("Aufnahmen"),
+            if (s.recordingsInSidebar) com.nuvio.tv.core.ui.trDe("Im Menü, sobald etwas aufgenommen oder zur Aufnahme vorgemerkt ist. Immer auch in Live TV (● beim ⚙ des Programmführers)")
+            else com.nuvio.tv.core.ui.trDe("Nur aus dem Menü: Aufnehmen funktioniert weiter, und Aufnahmen sind immer in Live TV (● beim ⚙ des Programmführers)"),
             s.recordingsInSidebar
         ) { update { it.copy(recordingsInSidebar = !it.recordingsInSidebar) } }
         SideMenuPages.YOUTUBE -> PageRow(
             "OneTube",
-            "Der OneTube-YouTube-Bereich: Startseite, Abos, Suche, Playlists und Wiedergabe",
+            com.nuvio.tv.core.ui.trDe("Der OneTube-YouTube-Bereich: Startseite, Abos, Suche, Playlists und Wiedergabe"),
             id !in hidden
         ) { setHidden(id, id !in hidden) }
         SideMenuPages.MUSIC -> PageRow(
             musicLabel,
-            "YouTube-Music-Durchsuchen, Wiedergabe, Songtexte, Downloads, Bibliothek und Party",
+            com.nuvio.tv.core.ui.trDe("YouTube-Music-Durchsuchen, Wiedergabe, Songtexte, Downloads, Bibliothek und Party"),
             id !in hidden
         ) { setHidden(id, id !in hidden) }
         else -> PageRow(id, "", true) {}
     }
 
     val startChoices = buildList {
-        add("HOME" to "Startseite")
+        add("HOME" to com.nuvio.tv.core.ui.trDe("Startseite"))
         if (s.showInSidebar) add("LIVE_TV" to "Live TV")
         // Mosaic 0.28.0: Live TV, playing the last channel full screen ("Im Vollbild starten").
-        if (s.showInSidebar) add("LAST_CHANNEL" to "Letzter Sender im Vollbild")
+        if (s.showInSidebar) add("LAST_CHANNEL" to com.nuvio.tv.core.ui.trDe("Letzter Sender im Vollbild"))
         if (SideMenuPages.YOUTUBE !in hidden) add("YOUTUBE" to "OneTube")
         if (sportsSettings.showInSidebar) add("SPORTS" to "Sports")
-        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasMovies && SideMenuPages.MOVIES !in hidden) add("MOVIES" to "Filme")
-        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasSeries && SideMenuPages.SERIES !in hidden) add("SERIES" to "Serien")
+        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasMovies && SideMenuPages.MOVIES !in hidden) add("MOVIES" to com.nuvio.tv.core.ui.trDe("Filme"))
+        if (s.onDemandEnabled && s.onDemandInSidebar && onDemandHasSeries && SideMenuPages.SERIES !in hidden) add("SERIES" to com.nuvio.tv.core.ui.trDe("Serien"))
         if (SideMenuPages.CALENDAR !in hidden) add("CALENDAR" to "Calendar")
         if (SideMenuPages.LIBRARY !in hidden) add("LIBRARY" to "Library")
         if (SideMenuPages.SEARCH !in hidden) add("SEARCH" to "Search")
@@ -186,13 +187,13 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         s.openOn == "LIVE_TV" && s.autoPlayLastChannel -> "LAST_CHANNEL"
         else -> s.openOn
     }
-    val startLabel = startChoices.firstOrNull { it.first == startValue }?.second ?: "Startseite"
+    val startLabel = startChoices.firstOrNull { it.first == startValue }?.second ?: com.nuvio.tv.core.ui.trDe("Startseite")
 
     val first = initialFocusRequester ?: remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(
-            title = "Menü & Funktionen",
-            subtitle = "Was in der App ist, die Reihenfolge im Seitenmenü und die Seite, auf der sie öffnet. Eine ausgeschaltete Seite ist überall aus."
+            title = com.nuvio.tv.core.ui.trDe("Menü & Funktionen"),
+            subtitle = com.nuvio.tv.core.ui.trDe("Was in der App ist, die Reihenfolge im Seitenmenü und die Seite, auf der sie öffnet. Eine ausgeschaltete Seite ist überall aus.")
         )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -200,10 +201,10 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
             item(key = "start") {
-                SettingsGroupCard(title = "Beim Start der App") {
+                SettingsGroupCard(title = com.nuvio.tv.core.ui.trDe("Beim Start der App")) {
                     SettingsActionRow(
-                        title = "App öffnen auf",
-                        subtitle = "Die App öffnet direkt auf dieser Seite; Zurück öffnet wie gewohnt das Menü. Wirkt beim nächsten Start der App.",
+                        title = com.nuvio.tv.core.ui.trDe("App öffnen auf"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Die App öffnet direkt auf dieser Seite; Zurück öffnet wie gewohnt das Menü. Wirkt beim nächsten Start der App."),
                         value = startLabel,
                         onClick = { dialog = "start" },
                         modifier = Modifier.focusRequester(first)
@@ -239,16 +240,16 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 }
             }
             item(key = "look") {
-                SettingsGroupCard(title = "Wie das Menü aussieht") {
+                SettingsGroupCard(title = com.nuvio.tv.core.ui.trDe("Wie das Menü aussieht")) {
                     SettingsToggleRow(
-                        title = "Linie über Live TV",
-                        subtitle = "Die dünne Linie zwischen den Nuvio-Seiten und den Live-TV-Seiten. Aus: die Seiten rücken etwas näher zusammen.",
+                        title = com.nuvio.tv.core.ui.trDe("Linie über Live TV"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Die dünne Linie zwischen den Nuvio-Seiten und den Live-TV-Seiten. Aus: die Seiten rücken etwas näher zusammen."),
                         checked = s.sideMenuLine,
                         onToggle = { update { it.copy(sideMenuLine = !it.sideMenuLine) } }
                     )
                     SettingsToggleRow(
-                        title = "Menü zum Einpassen verkleinern",
-                        subtitle = "Wenn mehr Seiten da sind, als auf den Bildschirm passen, wird das Menü etwas kleiner, damit alles ohne Scrollen sichtbar ist. Aus: das Menü scrollt.",
+                        title = com.nuvio.tv.core.ui.trDe("Menü zum Einpassen verkleinern"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Wenn mehr Seiten da sind, als auf den Bildschirm passen, wird das Menü etwas kleiner, damit alles ohne Scrollen sichtbar ist. Aus: das Menü scrollt."),
                         checked = s.sideMenuFit,
                         onToggle = { update { it.copy(sideMenuFit = !it.sideMenuFit) } }
                     )
@@ -257,11 +258,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             item(key = "reset") {
                 SettingsGroupCard {
                     SettingsActionRow(
-                        title = "Übliche Reihenfolge wiederherstellen",
-                        subtitle = "Startseite, Entdecken, Suche, Bibliothek, Kalender, Live TV, Sports, On Demand, Aufnahmen",
+                        title = com.nuvio.tv.core.ui.trDe("Übliche Reihenfolge wiederherstellen"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Startseite, Entdecken, Suche, Bibliothek, Kalender, Live TV, Sports, On Demand, Aufnahmen"),
                         onClick = {
                             update { it.copy(sideMenuOrder = "") }
-                            LiveTvNotice.show("Menü-Reihenfolge zurückgesetzt")
+                            LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Menü-Reihenfolge zurückgesetzt"))
                         }
                     )
                 }
@@ -271,7 +272,7 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
 
     when (dialog) {
         "start" -> SettingsSingleChoiceDialog(
-            title = "App öffnen auf",
+            title = com.nuvio.tv.core.ui.trDe("App öffnen auf"),
             options = startChoices.map { SettingsPickerOption(it.first, it.second) },
             selectedValue = startValue,
             onOptionSelected = { v ->
@@ -287,11 +288,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             onDismiss = { dialog = null }
         )
         "discover" -> SettingsSingleChoiceDialog(
-            title = "Entdecken",
+            title = com.nuvio.tv.core.ui.trDe("Entdecken"),
             options = listOf(
-                SettingsPickerOption(DiscoverLocation.IN_SIDEBAR, "Im Menü", "Eigene Seite im Seitenmenü"),
-                SettingsPickerOption(DiscoverLocation.IN_SEARCH, "In der Suche", "A tab on the Search page"),
-                SettingsPickerOption(DiscoverLocation.OFF, "Aus", null)
+                SettingsPickerOption(DiscoverLocation.IN_SIDEBAR, com.nuvio.tv.core.ui.trDe("Im Menü"), com.nuvio.tv.core.ui.trDe("Eigene Seite im Seitenmenü")),
+                SettingsPickerOption(DiscoverLocation.IN_SEARCH, com.nuvio.tv.core.ui.trDe("In der Suche"), "A tab on the Search page"),
+                SettingsPickerOption(DiscoverLocation.OFF, com.nuvio.tv.core.ui.trDe("Aus"), null)
             ),
             selectedValue = discover,
             onOptionSelected = { v -> scope.launch { layout.setDiscoverLocation(v) }; dialog = null },
@@ -300,9 +301,9 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
         "on_demand" -> SettingsSingleChoiceDialog(
             title = "On Demand",
             options = listOf(
-                SettingsPickerOption("ON", "An", "Im Menü, in der Suche und in der Streamliste"),
-                SettingsPickerOption("NO_MENU", "Nur aus dem Menü", "Keine Seite im Menü; weiterhin in der Suche und in der Streamliste"),
-                SettingsPickerOption("OFF", "Aus", "Nirgends: keine Seite, keine Suchergebnisse, nicht in der Streamliste")
+                SettingsPickerOption("ON", "An", com.nuvio.tv.core.ui.trDe("Im Menü, in der Suche und in der Streamliste")),
+                SettingsPickerOption("NO_MENU", com.nuvio.tv.core.ui.trDe("Nur aus dem Menü"), com.nuvio.tv.core.ui.trDe("Keine Seite im Menü; weiterhin in der Suche und in der Streamliste")),
+                SettingsPickerOption("OFF", com.nuvio.tv.core.ui.trDe("Aus"), com.nuvio.tv.core.ui.trDe("Nirgends: keine Seite, keine Suchergebnisse, nicht in der Streamliste"))
             ),
             selectedValue = when { !s.onDemandEnabled -> "OFF"; s.onDemandInSidebar -> "ON"; else -> "NO_MENU" },
             onOptionSelected = { v ->
@@ -312,11 +313,11 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
             onDismiss = { dialog = null }
         )
         "calendar" -> SettingsSingleChoiceDialog(
-            title = "Kalender",
+            title = com.nuvio.tv.core.ui.trDe("Kalender"),
             options = listOf(
-                SettingsPickerOption("BELL", "Automatisch", "Im Menü, sobald deine Serien kommende Folgen haben"),
-                SettingsPickerOption("ALWAYS", "Immer im Menü", "Einschließlich „Heute im Programm“, bevor du etwas verfolgst"),
-                SettingsPickerOption("OFF", "Aus", "Kein Kalender, keine Glocken, keine Karten für neue Folgen auf der Startseite")
+                SettingsPickerOption("BELL", com.nuvio.tv.core.ui.trDe("Automatisch"), com.nuvio.tv.core.ui.trDe("Im Menü, sobald deine Serien kommende Folgen haben")),
+                SettingsPickerOption("ALWAYS", com.nuvio.tv.core.ui.trDe("Immer im Menü"), com.nuvio.tv.core.ui.trDe("Einschließlich „Heute im Programm“, bevor du etwas verfolgst")),
+                SettingsPickerOption("OFF", com.nuvio.tv.core.ui.trDe("Aus"), com.nuvio.tv.core.ui.trDe("Kein Kalender, keine Glocken, keine Karten für neue Folgen auf der Startseite"))
             ),
             selectedValue = when { SideMenuPages.CALENDAR in hidden -> "OFF"; s.calendarInMenu -> "ALWAYS"; else -> "BELL" },
             onOptionSelected = { v ->
@@ -386,8 +387,8 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
     val first = initialFocusRequester ?: remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(
-            title = "Kalender",
-            subtitle = "Wann neue Folgen deiner Serien und deine Filme erscheinen (Serien mit Glocke, deine Bibliothek und was du gerade schaust)"
+            title = com.nuvio.tv.core.ui.trDe("Kalender"),
+            subtitle = com.nuvio.tv.core.ui.trDe("Wann neue Folgen deiner Serien und deine Filme erscheinen (Serien mit Glocke, deine Bibliothek und was du gerade schaust)")
         )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -395,17 +396,17 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
             item(key = "home") {
-                SettingsGroupCard(title = "Auf der Startseite") {
+                SettingsGroupCard(title = com.nuvio.tv.core.ui.trDe("Auf der Startseite")) {
                     SettingsToggleRow(
-                        "Karten für neue Folgen",
+                        com.nuvio.tv.core.ui.trDe("Karten für neue Folgen"),
                         "A card in Continue Watching when a new episode of a show whose bell you rang is out. OK finds its sources.",
                         s.calendarNewEpisodeCards,
                         { update { it.copy(calendarNewEpisodeCards = !it.calendarNewEpisodeCards) } },
                         modifier = Modifier.focusRequester(first)
                     )
                     SettingsToggleRow(
-                        "Deine Serien in der Reihe „Demnächst“",
-                        "Die nächsten Folgen deiner Serien in der kommenden Woche, in der Reihe „Demnächst“ der Startseite",
+                        com.nuvio.tv.core.ui.trDe("Deine Serien in der Reihe „Demnächst“"),
+                        com.nuvio.tv.core.ui.trDe("Die nächsten Folgen deiner Serien in der kommenden Woche, in der Reihe „Demnächst“ der Startseite"),
                         s.calendarUpcomingRow,
                         { update { it.copy(calendarUpcomingRow = !it.calendarUpcomingRow) } }
                     )
@@ -418,33 +419,33 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 }
             }
             item(key = "detail_pages") {
-                SettingsGroupCard(title = "Serien- und Filmseiten") {
+                SettingsGroupCard(title = com.nuvio.tv.core.ui.trDe("Serien- und Filmseiten")) {
                     SettingsToggleRow(
-                        "Live-TV-Optionen-Knopf",
-                        "Der Live-TV-Knopf unter den Knöpfen auf einer Serien- oder Filmseite (aufnehmen, erinnern, Kanal). Aus blendet ihn aus; bereits gesetzte Aufnahmen und Erinnerungen bleiben.",
+                        com.nuvio.tv.core.ui.trDe("Live-TV-Optionen-Knopf"),
+                        com.nuvio.tv.core.ui.trDe("Der Live-TV-Knopf unter den Knöpfen auf einer Serien- oder Filmseite (aufnehmen, erinnern, Kanal). Aus blendet ihn aus; bereits gesetzte Aufnahmen und Erinnerungen bleiben."),
                         s.pageLiveTvOptions,
                         { update { it.copy(pageLiveTvOptions = !it.pageLiveTvOptions) } }
                     )
                 }
             }
             item(key = "page") {
-                SettingsGroupCard(title = "Der Kalender") {
+                SettingsGroupCard(title = com.nuvio.tv.core.ui.trDe("Der Kalender")) {
                     SettingsToggleRow(
-                        "Spiele der Teams, denen du folgst",
-                        "Spiele deiner Sport-Teams mit dem Kanal, der sie zeigt (nicht ganze Ligen). Spielstände folgen „Ergebnisse ausblenden“ in den Sports-Einstellungen",
+                        com.nuvio.tv.core.ui.trDe("Spiele der Teams, denen du folgst"),
+                        com.nuvio.tv.core.ui.trDe("Spiele deiner Sport-Teams mit dem Kanal, der sie zeigt (nicht ganze Ligen). Spielstände folgen „Ergebnisse ausblenden“ in den Sports-Einstellungen"),
                         s.calendarSports,
                         { update { it.copy(calendarSports = !it.calendarSports) } }
                     )
                     SettingsToggleRow(
-                        "Spoiler ausblenden",
-                        "Folgen nach der nächsten, die du schauen würdest, zeigen keine Titel oder Bilder",
+                        com.nuvio.tv.core.ui.trDe("Spoiler ausblenden"),
+                        com.nuvio.tv.core.ui.trDe("Folgen nach der nächsten, die du schauen würdest, zeigen keine Titel oder Bilder"),
                         s.calendarHideSpoilers,
                         { update { it.copy(calendarHideSpoilers = !it.calendarHideSpoilers) } }
                     )
                     SettingsActionRow(
-                        title = "Öffnet in",
-                        subtitle = "Die Liste nach Tag, Woche oder Monat",
-                        value = when (s.calendarView) { "MONTH" -> "Monat"; "WEEK" -> "Woche"; else -> "Liste" },
+                        title = com.nuvio.tv.core.ui.trDe("Öffnet in"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Die Liste nach Tag, Woche oder Monat"),
+                        value = when (s.calendarView) { "MONTH" -> com.nuvio.tv.core.ui.trDe("Monat"); "WEEK" -> com.nuvio.tv.core.ui.trDe("Woche"); else -> com.nuvio.tv.core.ui.trDe("Liste") },
                         onClick = {
                             update {
                                 it.copy(calendarView = when (it.calendarView) { "MONTH" -> "LIST"; "WEEK" -> "MONTH"; else -> "WEEK" })
@@ -452,22 +453,22 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                         }
                     )
                     SettingsActionRow(
-                        title = "Folge im Programmführer wählen",
+                        title = com.nuvio.tv.core.ui.trDe("Folge im Programmführer wählen"),
                         subtitle = "OK on an episode that's in your Live TV guide opens its Live TV options (watch, record, remind) or the show's page",
                         value = if (s.calendarOkAction == "PAGE") "Show page" else "Live TV options",
                         onClick = { update { it.copy(calendarOkAction = if (it.calendarOkAction == "PAGE") "LIVE" else "PAGE") } }
                     )
                     var savedOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     SettingsActionRow(
-                        title = "Gespeicherte Kanäle",
-                        subtitle = "Kanäle, die du dem Kalender für einen Sender oder eine Serie genannt hast: ändern oder vergessen",
-                        value = "Öffnen",
+                        title = com.nuvio.tv.core.ui.trDe("Gespeicherte Kanäle"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Kanäle, die du dem Kalender für einen Sender oder eine Serie genannt hast: ändern oder vergessen"),
+                        value = com.nuvio.tv.core.ui.trDe("Öffnen"),
                         onClick = { savedOpen = true }
                     )
                     if (savedOpen) com.nuvio.tv.livetv.calendar.CalendarSavedChannelsDialog(onDismiss = { savedOpen = false })
                     SettingsActionRow(
-                        title = "Dein Land",
-                        subtitle = "Für „Heute im Programm“ und Kinostarts",
+                        title = com.nuvio.tv.core.ui.trDe("Dein Land"),
+                        subtitle = com.nuvio.tv.core.ui.trDe("Für „Heute im Programm“ und Kinostarts"),
                         value = countries.firstOrNull { it.first == s.calendarCountry }?.second ?: s.calendarCountry,
                         onClick = {
                             val i = countries.indexOfFirst { it.first == s.calendarCountry }
@@ -475,8 +476,8 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                         }
                     )
                     SettingsToggleRow(
-                        "Heute im Programm: Nachrichten und Talkshows auslassen",
-                        "Auch Sport- und Panel-Sendungen",
+                        com.nuvio.tv.core.ui.trDe("Heute im Programm: Nachrichten und Talkshows auslassen"),
+                        com.nuvio.tv.core.ui.trDe("Auch Sport- und Panel-Sendungen"),
                         s.calendarSkipNewsTalk,
                         { update { it.copy(calendarSkipNewsTalk = !it.calendarSkipNewsTalk) } }
                     )
@@ -490,15 +491,15 @@ fun CalendarSettingsContent(initialFocusRequester: FocusRequester? = null) {
                 }
             }
             item(key = "data") {
-                SettingsGroupCard(title = "Deine Serien") {
+                SettingsGroupCard(title = com.nuvio.tv.core.ui.trDe("Deine Serien")) {
                     SettingsActionRow(
-                        title = "Alle Serien erneut abfragen",
-                        subtitle = if (state.loading) "Wird abgefragt…" else
+                        title = com.nuvio.tv.core.ui.trDe("Alle Serien erneut abfragen"),
+                        subtitle = if (state.loading) com.nuvio.tv.core.ui.trDe("Wird abgefragt…") else
                             "${state.showCount} shows and movies on your Calendar · ${follows.size} bell${if (follows.size == 1) "" else "s"} rung" +
                                 if (hiddenShows.isNotEmpty()) " · ${hiddenShows.size} hidden" else "",
                         onClick = {
                             calendar.refresh(force = true)
-                            LiveTvNotice.show("Deine Serien werden erneut abgefragt")
+                            LiveTvNotice.show(com.nuvio.tv.core.ui.trDe("Deine Serien werden erneut abgefragt"))
                         }
                     )
                 }

@@ -662,15 +662,16 @@ internal fun catalogRowTitle(
         else -> row.apiType.replaceFirstChar { it.uppercase() }
     }
     // Mosaic 0.29: plural type in German ("Beliebt – Filme").
-    val de = com.nuvio.tv.core.ui.mosaicUiLanguage() == "de"
-    val type = if (de) when (row.apiType.lowercase()) { "movie" -> "Filme"; "series" -> "Serien"; else -> typeLabel } else typeLabel
+    // 0.29.1: also Slovenian, Bosnian and Croatian.
+    val de = com.nuvio.tv.core.ui.mosaicUiLanguage() in setOf("de", "sl", "bs", "hr")
+    val type = if (de) when (row.apiType.lowercase()) { "movie" -> com.nuvio.tv.core.ui.trDe("Filme"); "series" -> com.nuvio.tv.core.ui.trDe("Serien"); else -> typeLabel } else typeLabel
     return "$catalogName – $type"
 }
 
 /** Mosaic 0.29: the add-ons' usual English catalogue names in German. */
 private fun mosaicCatalogName(name: String): String {
-    if (com.nuvio.tv.core.ui.mosaicUiLanguage() != "de") return name
-    return when (name.trim().lowercase()) {
+    if (com.nuvio.tv.core.ui.mosaicUiLanguage() !in setOf("de", "sl", "bs", "hr")) return name
+    return com.nuvio.tv.core.ui.trDe(when (name.trim().lowercase()) {
         "popular" -> "Beliebt"
         "top rated" -> "Am besten bewertet"
         "trending" -> "Im Trend"
@@ -681,8 +682,8 @@ private fun mosaicCatalogName(name: String): String {
         "now playing" -> "Im Kino"
         "on the air" -> "Läuft gerade"
         "airing today" -> "Heute im TV"
-        else -> name
-    }
+        else -> return name
+    })
 }
 
 internal fun CatalogRow.key(): String {

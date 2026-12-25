@@ -844,6 +844,8 @@ private fun PlaybackNavHost(
                 onPlayClick = { videoId, contentType, contentId, title, poster, backdrop, logo, season, episode, episodeName, genres, year, runtime, contentLanguage ->
                   // Live TV fork: Play shows every source, also for titles opened from On Demand.
                   val onDemandUid = savedState.get<String>(com.nuvio.tv.livetv.ondemand.OnDemandPlay.KEY)
+                  // 0.29.1: the copy this title was opened from goes first in the stream list.
+                  onDemandUid?.let { com.nuvio.tv.livetv.ondemand.OnDemandStreams.rememberOpened(videoId, it) }
                   val openStreams = {
                     navController.navigate(
                         Screen.Stream.createRoute(
@@ -912,6 +914,7 @@ private fun PlaybackNavHost(
                   }
                 },
                 onPlayManuallyClick = { videoId, contentType, contentId, title, poster, backdrop, logo, season, episode, episodeName, genres, year, runtime, contentLanguage ->
+                    savedState.get<String>(com.nuvio.tv.livetv.ondemand.OnDemandPlay.KEY)?.let { com.nuvio.tv.livetv.ondemand.OnDemandStreams.rememberOpened(videoId, it) }
                     navController.navigate(
                         Screen.Stream.createRoute(
                             videoId = videoId,
@@ -935,6 +938,7 @@ private fun PlaybackNavHost(
                     )
                 },
                 onPlayStartFromBeginningClick = { videoId, contentType, contentId, title, poster, backdrop, logo, season, episode, episodeName, genres, year, runtime, contentLanguage ->
+                    savedState.get<String>(com.nuvio.tv.livetv.ondemand.OnDemandPlay.KEY)?.let { com.nuvio.tv.livetv.ondemand.OnDemandStreams.rememberOpened(videoId, it) }
                     navController.navigate(
                         Screen.Stream.createRoute(
                             videoId = videoId,
