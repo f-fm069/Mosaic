@@ -83,6 +83,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import com.nuvio.tv.core.ui.glidePillHost
 import com.nuvio.tv.core.ui.glidePillTarget
 import androidx.compose.ui.draw.clip
@@ -1106,8 +1107,11 @@ private fun Content(
                         LazyRow(
                             state = rowState,
                             // Room round the cards for the focus ring, so it is not clipped at the row's edge.
-                            contentPadding = PaddingValues(horizontal = 16.mpx, vertical = 24.mpx),
+                            // Mosaic 0.29: the row's visible area reaches 12 dp further left (into the page
+                            // margin) so a focused card's frame isn't cut off; the cards stay where they were.
+                            contentPadding = PaddingValues(start = 16.mpx + MosaicFocusRoom, end = 16.mpx, top = 24.mpx, bottom = 24.mpx),
                             modifier = Modifier
+                                .mosaicReachLeft(MosaicFocusRoom)
                                 .then(
                                     if (rowIndex == firstRowIndex && firstRowFocus != null) {
                                         Modifier.focusRequester(firstRowFocus)
@@ -1220,8 +1224,8 @@ private fun Content(
                 LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Fixed(gridColumnCount),
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    contentPadding = PaddingValues(start = 16.mpx, end = 16.mpx, top = 16.mpx, bottom = 36.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f).mosaicReachLeft(MosaicFocusRoom),
+                    contentPadding = PaddingValues(start = 16.mpx + MosaicFocusRoom, end = 16.mpx, top = 16.mpx, bottom = 36.dp),
                     horizontalArrangement = Arrangement.spacedBy(28.mpx),
                     verticalArrangement = Arrangement.spacedBy(34.mpx)
                 ) {
@@ -2355,4 +2359,20 @@ private fun ItemCard(item: YtItem, viewModel: YouTubeViewModel, modifier: Modifi
             }
         }
     }
+}
+
+
+/** Mosaic 0.29: how far a row/grid may show to the left of the page margin (room for the focus frame). */
+private val MosaicFocusRoom = 12.dp
+
+/** Mosaic 0.29: lays the element out [extra] wider and shifted left by it, so its clip reaches into the margin. */
+private fun Modifier.mosaicReachLeft(extra: androidx.compose.ui.unit.Dp): Modifier = this.layout { measurable, constraints ->
+    val e = extra.roundToPx()
+    val wide = if (constraints.hasBoundedWidth) constraints.copy(
+        minWidth = (constraints.minWidth + e).coerceAtMost(constraints.maxWidth + e),
+        maxWidth = constraints.maxWidth + e
+    ) else constraints
+    val placeable = measurable.measure(wide)
+    val w = if (constraints.hasBoundedWidth) (placeable.width - e).coerceAtLeast(0) else placeable.width
+    layout(w, placeable.height) { placeable.place(-e, 0) }
 }
