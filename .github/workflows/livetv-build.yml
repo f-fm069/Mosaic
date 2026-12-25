@@ -197,9 +197,9 @@ jobs:
           # Downloads as the .apk itself instead of a zip.
           archive: false
           if-no-files-found: error
-          # Deleted after a day (the Actions tab of a public repo can be seen by any signed-in
-          # GitHub user).
-          retention-days: 1
+          # Kept 7 days (user's choice). Note: the Actions tab of a public repo can be seen by
+          # any signed-in GitHub user.
+          retention-days: 7
 
       # Test build: also copied to your Google Drive, in "Nuvio + IPTV test builds" (private,
       # only you can see it). Set up once with the "Connect Google Drive (test builds)"
