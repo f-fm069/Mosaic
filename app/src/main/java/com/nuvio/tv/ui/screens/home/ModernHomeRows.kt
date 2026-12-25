@@ -706,7 +706,7 @@ internal fun ModernRowSection(
         }
 
         val density = LocalDensity.current
-        val rowStartPadding = 24.dp
+        val rowStartPadding = com.nuvio.tv.core.ui.MosaicGap + 8.dp // Mosaic 0.29: lined up with the hero text; inside the row, so the focus frame has room
         val context = LocalContext.current
         val imageLoader = context.imageLoader
 
