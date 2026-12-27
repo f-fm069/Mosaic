@@ -28,6 +28,12 @@ private val FrameEdge = Color.White.copy(alpha = 0.08f)
  * (The rail sits 14 dp from the left edge; the user wanted every gap like that one.)
  */
 val MosaicGap = 12.dp
+/**
+ * 0.29.1+: how far the pills in a group list keep inside its frame, on top of the frame's own reach,
+ * so a pill's round ends follow the frame's 30 dp corners instead of covering them.
+ */
+val MosaicFrameInset = 9.dp
+
 /** How far a [mosaicGlassFrame] reaches beyond its content on each side. */
 val MosaicFramePad = 6.dp
 /** Mosaic 0.29: Filme, Serien and Live TV group lists all this wide (85 % of the old 300). */

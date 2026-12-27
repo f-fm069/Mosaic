@@ -4047,6 +4047,9 @@ private fun GroupColumn(
             .padding(end = com.nuvio.tv.core.ui.MosaicFramedStart, bottom = com.nuvio.tv.core.ui.MosaicFramedStart) // frame pad + the one gap (to the channels; and above the screen edge)
             // Mosaic 0.29: the groups in a floating glass frame like the menu (only as tall as the list).
             .mosaicGlassFrame(matchMenuHeight = false)
+            // 0.29.1+: the search pill and group pills sit far enough inside the frame that their
+            // round ends follow its corners instead of covering them.
+            .padding(com.nuvio.tv.core.ui.MosaicFrameInset)
             .onPreviewKeyEvent { e ->
                 if (hiddenPending != null) {
                     // Manage visibility: OK toggles, Left hides all, Right shows all, Back saves.
@@ -4291,7 +4294,7 @@ private fun PlaylistHeader(
 @Composable
 private fun GroupSearchButton(modifier: Modifier, onFocusChange: (Boolean) -> Unit = {}, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(liveCorner())
+    val shape = RoundedCornerShape(50) // a pill like the groups, so its ends follow the frame's corners
     val colors = liveCellColors(focused = focused, idle = guideSurface(), idleText = NuvioTheme.colors.TextPrimary)
     Row(
         modifier = modifier

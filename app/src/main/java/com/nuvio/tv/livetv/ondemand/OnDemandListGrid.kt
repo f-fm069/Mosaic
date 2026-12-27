@@ -305,7 +305,7 @@ internal fun OnDemandListGrid(
         if (listWidth > 1.dp) LazyColumn(
             state = listState,
             // Mosaic 0.29: the lists in a floating glass frame like the menu.
-            modifier = Modifier.padding(start = com.nuvio.tv.core.ui.MosaicFramedStart).width(listWidth).fillMaxHeight().mosaicGlassFrame().padding(top = 16.dp, bottom = 14.dp), // list stays inside its frame
+            modifier = Modifier.padding(start = com.nuvio.tv.core.ui.MosaicFramedStart).width(listWidth).fillMaxHeight().mosaicGlassFrame().padding(start = com.nuvio.tv.core.ui.MosaicFrameInset, end = com.nuvio.tv.core.ui.MosaicFrameInset, top = 16.dp, bottom = 14.dp), // list stays inside its frame
             verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 32.dp) // Mosaic 0.29: same gap left and right
         ) {
