@@ -139,13 +139,14 @@ private fun orderedForMosaic(shown: List<SettingsCategory>): List<SettingsCatego
 @Suppress("UNUSED_PARAMETER")
 internal fun List<SettingsCategory>.startsNewGroup(index: Int): Boolean = false
 
-/** Mosaic 0.29: the headings of the settings rail, on the first page of each group. */
-internal val MOSAIC_RAIL_HEADINGS: Map<SettingsCategory, Pair<String, String>> = mapOf(
-    SettingsCategory.PLAYLISTS to ("SET UP" to "EINRICHTEN"),
-    SettingsCategory.LIVE_TV to ("AREAS" to "BEREICHE"),
-    SettingsCategory.PLAYBACK to ("GENERAL" to "ALLGEMEIN"),
-    SettingsCategory.BACKUP to ("MAINTENANCE" to "WARTUNG")
+/** Mosaic 0.29: the headings of the settings rail, on the first page of each group (0.29.3: all five languages). */
+internal val MOSAIC_RAIL_HEADINGS: Map<SettingsCategory, List<String>> = mapOf(
+    // English, German, Slovenian, Bosnian, Croatian
+    SettingsCategory.PLAYLISTS to listOf("SET UP", "EINRICHTEN", "NASTAVITEV", "POSTAVLJANJE", "POSTAVLJANJE"),
+    SettingsCategory.LIVE_TV to listOf("AREAS", "BEREICHE", "PODROČJA", "OBLASTI", "PODRUČJA"),
+    SettingsCategory.PLAYBACK to listOf("GENERAL", "ALLGEMEIN", "SPLOŠNO", "OPĆENITO", "OPĆENITO"),
+    SettingsCategory.BACKUP to listOf("MAINTENANCE", "WARTUNG", "VZDRŽEVANJE", "ODRŽAVANJE", "ODRŽAVANJE")
 )
 
 internal fun mosaicRailHeading(category: SettingsCategory): String? =
-    MOSAIC_RAIL_HEADINGS[category]?.let { (en, de) -> com.nuvio.tv.core.ui.tr(en, de) }
+    MOSAIC_RAIL_HEADINGS[category]?.let { t -> com.nuvio.tv.core.ui.tr(t[0], t[1], t[2], t[3], t[4]) }
