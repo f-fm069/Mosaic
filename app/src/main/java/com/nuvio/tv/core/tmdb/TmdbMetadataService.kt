@@ -225,6 +225,7 @@ class TmdbMetadataService(
                     genre.name.trim().takeIf { name -> name.isNotBlank() }
                 } ?: emptyList()
                 val description = details?.overview?.takeIf { it.isNotBlank() }
+                    ?: fallbackOverview(numericId, tmdbType, normalizedLanguage)
                 val status = details?.status?.trim()?.takeIf { it.isNotBlank() }
                 val releaseInfo = if (tmdbType == "tv") {
                     details?.firstAirDate.yearPart()?.let { startYear ->
@@ -1214,6 +1215,33 @@ class TmdbMetadataService(
         return "https://image.tmdb.org/t/p/$size$clean"
     }
 
+    /**
+     * Mosaic 0.29.3: when TMDB has no description in the chosen language, a related language is
+     * tried before English (Croatian -> Bosnian -> Serbian, and so on). Cyrillic texts are skipped.
+     * Titles are not touched. One extra request, only when the description is missing.
+     */
+    private suspend fun fallbackOverview(numericId: Int, tmdbType: String, normalizedLanguage: String): String? {
+        val order = OVERVIEW_FALLBACK_LANGUAGES[normalizedLanguage.substringBefore("-").lowercase(Locale.US)]
+            ?: return null
+        return runCatching {
+            val translations = when (tmdbType) {
+                "tv" -> tmdbApi.getTvOverviewTranslations(numericId, TMDB_API_KEY)
+                else -> tmdbApi.getMovieOverviewTranslations(numericId, TMDB_API_KEY)
+            }.body()?.translations.orEmpty()
+            order.firstNotNullOfOrNull { lang ->
+                translations.firstNotNullOfOrNull { t ->
+                    t.data?.overview?.trim()
+                        ?.takeIf { t.language.equals(lang, ignoreCase = true) && it.isNotBlank() && !it.containsCyrillic() }
+                }
+            }
+        }.getOrElse {
+            Log.w(TAG, "Failed to fetch description fallback for $numericId: ${it.message}")
+            null
+        }
+    }
+
+    private fun String.containsCyrillic(): Boolean = any { it in '\u0400'..'\u04FF' }
+
     private fun normalizeTmdbLanguage(language: String?): String {
         val raw = language
             ?.trim()
@@ -1587,6 +1615,15 @@ private data class Sextuple<A, B, C, D, E, F>(
     val fourth: D,
     val fifth: E,
     val sixth: F
+)
+
+// Mosaic 0.29.3: languages tried for a missing description, after the chosen one and before the
+// source's own (mostly English) text. English is last so it still comes from TMDB if there.
+private val OVERVIEW_FALLBACK_LANGUAGES = mapOf(
+    "hr" to listOf("bs", "sr", "en"),
+    "bs" to listOf("hr", "sr", "en"),
+    "sl" to listOf("hr", "bs", "en"),
+    "de" to listOf("en")
 )
 
 // Fallback regions for language codes that don't carry a region tag (e.g. "fr"

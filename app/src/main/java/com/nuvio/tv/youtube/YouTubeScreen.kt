@@ -464,14 +464,17 @@ fun YouTubeScreen(
                             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                             .drawWithContent {
                                 drawContent()
-                                // Tabs fade out at both ends of the strip instead of showing arrows.
+                                // Tabs fade out at an end of the strip only while tabs are hidden
+                                // there (0.29.3: the first tab was always faded on the left).
                                 val w = size.width.coerceAtLeast(1f)
-                                drawRect(
+                                val fadeStart = tabScrollState.value > 0
+                                val fadeEnd = tabScrollState.value < tabScrollState.maxValue
+                                if (fadeStart || fadeEnd) drawRect(
                                     androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                        0f to Color.Transparent,
+                                        0f to if (fadeStart) Color.Transparent else Color.Black,
                                         (14.mpx.toPx() / w).coerceIn(0f, 0.2f) to Color.Black,
                                         (1f - 46.mpx.toPx() / w).coerceIn(0.5f, 1f) to Color.Black,
-                                        1f to Color.Transparent
+                                        1f to if (fadeEnd) Color.Transparent else Color.Black
                                     ),
                                     blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
                                 )
@@ -1096,7 +1099,7 @@ private fun Content(
                 Column {
                     if (row.title.isNotBlank()) {
                         Text(
-                            row.title,
+                            oneTubeRowTitle(row.title),
                             color = OtInk,
                             fontSize = 33.msp,
                             fontWeight = FontWeight.Bold,
@@ -2375,4 +2378,20 @@ private fun Modifier.mosaicReachLeft(extra: androidx.compose.ui.unit.Dp): Modifi
     val placeable = measurable.measure(wide)
     val w = if (constraints.hasBoundedWidth) (placeable.width - e).coerceAtLeast(0) else placeable.width
     layout(w, placeable.height) { placeable.place(-e, 0) }
+}
+
+
+/**
+ * 0.29.3: YouTube sends some row names only in English. Only the word "New" at the start of a
+ * row name is translated ("New Videos" -> "Neue Videos" / "Novi Videos"); the rest stays as sent.
+ */
+@Composable
+private fun oneTubeRowTitle(title: String): String {
+    val m = Regex("^New(?=\\s)").find(title) ?: return title
+    val word = when (com.nuvio.tv.core.ui.mosaicUiLanguage()) {
+        "de" -> "Neue"
+        "sl", "bs", "hr" -> "Novi"
+        else -> return title
+    }
+    return word + title.substring(m.range.last + 1)
 }

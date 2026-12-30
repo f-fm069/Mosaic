@@ -318,6 +318,20 @@ interface TmdbApi {
         @Query("api_key") apiKey: String
     ): Response<TmdbFullResponse>
 
+    /** Mosaic 0.29.3: every language's description of a movie, in one request. */
+    @GET("movie/{movie_id}/translations")
+    suspend fun getMovieOverviewTranslations(
+        @Path("movie_id") movieId: Int,
+        @Query("api_key") apiKey: String
+    ): Response<TmdbOverviewTranslationsResponse>
+
+    /** Mosaic 0.29.3: every language's description of a series, in one request. */
+    @GET("tv/{tv_id}/translations")
+    suspend fun getTvOverviewTranslations(
+        @Path("tv_id") tvId: Int,
+        @Query("api_key") apiKey: String
+    ): Response<TmdbOverviewTranslationsResponse>
+
     /** A movie's title and year with every other name it goes by, in one request. */
     @GET("movie/{movie_id}?append_to_response=alternative_titles,translations")
     suspend fun getMovieNames(
@@ -882,4 +896,20 @@ data class TmdbKeywordsBlock(
 data class TmdbFullExternalIds(
     @Json(name = "imdb_id") val imdbId: String? = null,
     @Json(name = "tvdb_id") val tvdbId: Int? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbOverviewTranslationsResponse(
+    @Json(name = "translations") val translations: List<TmdbOverviewTranslation>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbOverviewTranslation(
+    @Json(name = "iso_639_1") val language: String? = null,
+    @Json(name = "data") val data: TmdbOverviewTranslationData? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbOverviewTranslationData(
+    @Json(name = "overview") val overview: String? = null
 )

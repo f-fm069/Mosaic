@@ -54,8 +54,9 @@ class TmdbSettingsDataStore @Inject constructor(
                 enabled = prefs[enabledKey] ?: false,
                 modernHomeEnabled = prefs[modernHomeEnabledKey] ?: true, // Mosaic 0.29: German texts on the start page (TMDB)
                 enrichContinueWatching = prefs[enrichContinueWatchingKey] ?: true,
-                // Mosaic: until chosen, the TV's own language (German on a German TV), not English.
-                language = prefs[languageKey] ?: java.util.Locale.getDefault().language.ifBlank { "en" },
+                // Mosaic 0.29.3: until chosen, the app's language (was the TV's own language, so a
+                // Croatian app on an English TV showed English descriptions).
+                language = prefs[languageKey] ?: com.nuvio.tv.core.ui.mosaicUiLanguage().ifBlank { "en" },
                 useArtwork = prefs[useArtworkKey] ?: true,
                 useBasicInfo = prefs[useBasicInfoKey] ?: true,
                 useDetails = prefs[useDetailsKey] ?: true,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -147,14 +148,27 @@ internal fun ModernSidebarBlurPanel(
             // Mosaic 0.29: no fade or zoom: folded, the same panel is the slim rail (cut to width outside).
             .clip(panelShape)
             .then(expandedPanelBlurModifier)
-            .background(brush = panelBackgroundBrush, shape = panelShape)
-            .then(
+            // Mosaic 0.29.3: background and edge are drawn in the width that is visible right now,
+            // with round corners there. They were drawn at full menu width and only cut to the
+            // rail width outside, so on some TVs the folded rail was cut square on the right.
+            .drawBehind {
+                val railPx = MosaicRailWidth.toPx()
+                val p = sidebarExpandProgress.coerceIn(0f, 1f)
+                val visibleWidth = (railPx + (size.width - railPx) * p).coerceIn(minOf(railPx, size.width), size.width)
+                val outline = panelShape.createOutline(
+                    androidx.compose.ui.geometry.Size(visibleWidth, size.height),
+                    layoutDirection,
+                    this
+                )
+                drawOutline(outline, brush = panelBackgroundBrush)
                 if (panelBorderColor != Color.Transparent) {
-                    Modifier.border(width = NuvioStrokes.tokens.hairline, color = panelBorderColor, shape = panelShape)
-                } else {
-                    Modifier
+                    drawOutline(
+                        outline,
+                        color = panelBorderColor,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = NuvioStrokes.tokens.hairline.toPx())
+                    )
                 }
-            )
+            }
             .padding(vertical = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs)
     ) {
         // Names, logo and highlights come in as the menu opens; the icons stay where they are.
