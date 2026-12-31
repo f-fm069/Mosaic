@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Mosaic 0.29: translations added for strings that had none (fell back to English). -->
 <resources>
-    <string name="about_made_with_love">Mosaic od f-fm069. Hvala Adi Jenku, Alexu Awoodu, Bati &amp; Daleu na povratnim informacijama.</string>
+    <string name="about_made_with_love">Mosaic – razvio f-fm069\nPosebna zahvala za ideje i testiranje: Adin · Alex · Armin · Bato · Dale</string>
     <string name="account_error_qr_login_missing_setup">Serveru za QR prijavu nedostaje postavka. Ažuriraj SQL postavku za TV prijavu.</string>
     <string name="account_error_qr_login_outdated">Usluga za QR prijavu je zastarjela. Ponovo primijeni SQL postavku za TV prijavu.</string>
     <string name="ambient_mode_music_subtitle">Dozvoli pokretanje čuvara ekrana dok muzika svira u pozadini</string>
