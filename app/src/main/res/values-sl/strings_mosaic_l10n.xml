@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Mosaic 0.29: translations added for strings that had none (fell back to English). -->
 <resources>
-    <string name="about_made_with_love">Mosaic – razvil f-fm069\nPosebna zahvala za ideje in testiranje: Adin · Alex · Armin · Bato · Dale</string>
+    <string name="about_made_with_love">Mosaic Video Entertainment App – razvil f-fm069\nPosebna zahvala za ideje in testiranje: Adin · Alex · Armin · Bato · Dale</string>
     <string name="ambient_mode_music_subtitle">Dovoli zagon ohranjevalnika zaslona, medtem ko se glasba predvaja v ozadju</string>
     <string name="ambient_mode_music_title">Ohranjevalnik zaslona med glasbo</string>
     <plurals name="ambient_mode_timeout_minutes">
